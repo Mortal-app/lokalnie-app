@@ -15,6 +15,7 @@ import '../services/photo_moderation.dart';
 import '../utils/base64_image_cache.dart';
 import '../utils/flutter_runtime.dart';
 import '../services/local_image_compressor.dart';
+import '../services/nominatim_places.dart';
 import '../theme/widzew_ui.dart';
 import '../widgets/announcement_photo.dart';
 import '../widgets/fade_slide_in.dart';
@@ -52,9 +53,13 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
   String? _imageUrl;
   String? _imageBase64;
   var _uploading = false;
+  var _photoBusy = false;
   final _publishGuard = OnceSubmitGuard();
   var _photoReviewSuggested = false;
   var _photoMarkedForReview = false;
+  Timer? _placeDebounce;
+  var _placeLookupGen = 0;
+  List<String> _placeSuggestions = const [];
 
   static const _categories = Announcement.formCategories;
 
@@ -135,11 +140,47 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
     });
   }
 
+  void _onPlaceChanged(String value) {
+    _subDistrict = value.trim().isEmpty
+        ? Announcement.subDistricts.first
+        : value.trim();
+    if (isFlutterWidgetTest) {
+      _persistDraft();
+      return;
+    }
+    _placeDebounce?.cancel();
+    _placeDebounce = Timer(WidzewUi.searchDebounce, () {
+      if (!mounted) return;
+      _persistDraft();
+      unawaited(_lookupPlace(value));
+    });
+  }
+
+  Future<void> _lookupPlace(String value) async {
+    final gen = ++_placeLookupGen;
+    final suggestions = await NominatimPlaces.lookup(value);
+    if (!mounted || gen != _placeLookupGen) return;
+    setState(() => _placeSuggestions = suggestions);
+  }
+
+  void _applyPlaceSuggestion(String suggestion) {
+    _placeDebounce?.cancel();
+    _placeLookupGen += 1;
+    _placeController.value = TextEditingValue(
+      text: suggestion,
+      selection: TextSelection.collapsed(offset: suggestion.length),
+    );
+    _subDistrict = suggestion;
+    setState(() => _placeSuggestions = const []);
+    _persistDraft();
+  }
+
   @override
   void dispose() {
     _titleController.dispose();
     _descriptionController.dispose();
     _priceController.dispose();
+    _placeDebounce?.cancel();
     _placeController.dispose();
     super.dispose();
   }
@@ -332,17 +373,22 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
         _imageUrl = null;
         _imageBase64 = null;
         _photoMarkedForReview = false;
+        _photoBusy = !isFlutterWidgetTest;
       });
       if (!isFlutterWidgetTest) {
         final encoded = await LocalImageCompressor.encodeListingBase64(path);
         if (!mounted) return;
-        if (encoded != null && encoded.isNotEmpty) {
-          setState(() => _imageBase64 = encoded);
-        }
+        setState(() {
+          _photoBusy = false;
+          if (encoded != null && encoded.isNotEmpty) {
+            _imageBase64 = encoded;
+          }
+        });
       }
       await _refreshPhotoModeration();
     } catch (_) {
       if (!mounted) return;
+      setState(() => _photoBusy = false);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Nie udało się wybrać zdjęcia. Spróbuj ponownie.'),
@@ -368,6 +414,7 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
           key: _formKey,
           child: ListView(
             key: const ValueKey('add-announcement-list'),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: WidzewUi.insetsWide.copyWith(
               bottom: WidzewUi.scrollBottom,
             ),
@@ -406,13 +453,31 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
                   prefixIcon: Icon(Icons.location_on_outlined),
                 ),
                 textCapitalization: TextCapitalization.sentences,
-                onChanged: (value) {
-                  _subDistrict = value.trim().isEmpty
-                      ? Announcement.subDistricts.first
-                      : value.trim();
-                  _persistDraft();
-                },
+                onChanged: _onPlaceChanged,
               ),
+              if (_placeSuggestions.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Material(
+                  key: const ValueKey('place-suggestions'),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  shape: WidzewUi.shape,
+                  child: Column(
+                    children: [
+                      for (final suggestion in _placeSuggestions)
+                        ListTile(
+                          dense: true,
+                          leading: const Icon(Icons.place_outlined, size: 18),
+                          title: Text(
+                            suggestion,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          onTap: () => _applyPlaceSuggestion(suggestion),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
                 initialValue: _category,
@@ -494,13 +559,28 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
                 const Text('Podgląd zdjęcia'),
                 const SizedBox(height: 8),
                 AnnouncementPhotoFrame(
-                  overlay: Align(
-                    alignment: Alignment.topRight,
-                    child: IconButton.filled(
-                      tooltip: 'Usuń wybrane zdjęcie',
-                      onPressed: _clearPhoto,
-                      icon: const Icon(Icons.close),
-                    ),
+                  overlay: Stack(
+                    children: [
+                      if (_photoBusy)
+                        const ColoredBox(
+                          color: Color(0x66000000),
+                          child: Center(
+                            child: SizedBox(
+                              width: 28,
+                              height: 28,
+                              child: CircularProgressIndicator(strokeWidth: 2.4),
+                            ),
+                          ),
+                        ),
+                      Align(
+                        alignment: Alignment.topRight,
+                        child: IconButton.filled(
+                          tooltip: 'Usuń wybrane zdjęcie',
+                          onPressed: _photoBusy ? null : _clearPhoto,
+                          icon: const Icon(Icons.close),
+                        ),
+                      ),
+                    ],
                   ),
                   child: _showFilePreview
                       ? Image.file(
@@ -549,10 +629,19 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
                 const SizedBox(height: 8),
               ],
               OutlinedButton.icon(
-                onPressed: _pickImage,
-                icon: const Icon(Icons.photo_library_outlined),
+                key: const ValueKey('add-announcement-photo'),
+                onPressed: _photoBusy ? null : _pickImage,
+                icon: _photoBusy
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.photo_library_outlined),
                 label: Text(
-                  _hasPhoto ? 'Zmień zdjęcie' : 'Dodaj zdjęcie',
+                  _photoBusy
+                      ? 'Przygotowuję miniaturkę…'
+                      : (_hasPhoto ? 'Zmień zdjęcie' : 'Dodaj zdjęcie'),
                 ),
               ),
               if (_hasPhoto && _photoReviewSuggested) ...[

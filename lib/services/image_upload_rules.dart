@@ -2,7 +2,7 @@
 class ImageUploadRules {
   static const maxBytes = 150 * 1024;
   static const maxSourceBytes = 5 * 1024 * 1024;
-  static const maxWidth = 400;
+  static const maxWidth = 1024;
   static const maxBase64Chars = 220000;
   static const allowedExtensions = ['jpg', 'jpeg', 'png', 'webp'];
   static const allowedContentTypes = [

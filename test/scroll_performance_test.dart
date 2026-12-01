@@ -16,6 +16,7 @@ import 'package:lokalnie_widzew/screens/home_screen.dart';
 import 'package:lokalnie_widzew/screens/saved_announcements_screen.dart';
 import 'package:lokalnie_widzew/screens/tradesperson_catalog_screen.dart';
 import 'package:lokalnie_widzew/services/local_image_compressor.dart';
+import 'package:lokalnie_widzew/services/nominatim_places.dart';
 import 'package:lokalnie_widzew/theme/widzew_ui.dart';
 import 'package:lokalnie_widzew/utils/base64_image_cache.dart';
 import 'package:lokalnie_widzew/widgets/announcement_card.dart';
@@ -104,8 +105,12 @@ void main() {
     expect(Base64ImageCache.length, greaterThan(0));
   });
 
-  test('search debounce is 250 ms for live typing', () {
-    expect(WidzewUi.searchDebounce, const Duration(milliseconds: 250));
+  test('search debounce is 350 ms for live typing', () {
+    expect(WidzewUi.searchDebounce, const Duration(milliseconds: 350));
+  });
+
+  test('Nominatim suggestions stay off the widget-test path', () async {
+    expect(await NominatimPlaces.lookup('Piotrkowska Łódź'), isEmpty);
   });
 
   testWidgets('saved list lazily builds keyed cards with photos', (

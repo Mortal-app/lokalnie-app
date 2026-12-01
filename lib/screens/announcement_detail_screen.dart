@@ -260,6 +260,7 @@ class _AnnouncementDetailScreenState extends State<AnnouncementDetailScreen> {
       ),
       body: ListView(
         key: const ValueKey('announcement-detail-list'),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
         children: [
           Hero(

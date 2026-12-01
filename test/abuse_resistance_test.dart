@@ -55,6 +55,14 @@ void main() {
     expect(watch, contains("orderBy('publishedAt', descending: true)"));
     expect(watch, contains('asBroadcastStream()'));
     expect(AnnouncementsFirestore.pageSize, 80);
+    final cache = File(
+      'lib/services/firestore_local_cache.dart',
+    ).readAsStringSync();
+    expect(cache, contains('persistenceEnabled: true'));
+    expect(
+      File('lib/main.dart').readAsStringSync(),
+      contains('FirestoreLocalCache.apply()'),
+    );
   });
 
   test('Dart sources do not embed keystore files or store passwords', () {

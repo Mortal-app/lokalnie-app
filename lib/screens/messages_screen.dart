@@ -190,15 +190,20 @@ class _ChatScreenState extends State<ChatScreen> {
         body: Column(
           children: [
             Expanded(
-              child: widget.messages.isEmpty
-                  ? EmptyAnnouncements(
-                      message: context.tr('messagesEmpty'),
-                      hint: context.tr('chatEmptyHint'),
-                      icon: Icons.chat_bubble_outline,
-                      fill: true,
-                    )
-                  : ListView.builder(
+              child: MediaQuery.removeViewInsets(
+                context: context,
+                removeBottom: true,
+                child: widget.messages.isEmpty
+                    ? EmptyAnnouncements(
+                        message: context.tr('messagesEmpty'),
+                        hint: context.tr('chatEmptyHint'),
+                        icon: Icons.chat_bubble_outline,
+                        fill: true,
+                      )
+                    : ListView.builder(
                       padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
                       scrollCacheExtent: WidzewUi.listCacheExtent,
                       shrinkWrap: false,
                       physics: const ClampingScrollPhysics(),
@@ -221,6 +226,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         );
                       },
                     ),
+              ),
             ),
             SafeArea(
               top: false,

@@ -573,6 +573,7 @@ import 'services/app_settings_firestore.dart';
 import 'services/pro_subscription_service.dart';
 import 'services/user_session_firestore.dart';
 import 'models/pro_subscription.dart';
+import 'services/firestore_local_cache.dart';
 import 'services/firestore_ping.dart';
 import 'services/app_system_settings.dart';
 import 'services/local_push_service.dart';
@@ -600,6 +601,7 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  FirestoreLocalCache.apply();
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   unawaited(FirebaseSession.ensureSignedIn());
   unawaited(FirebaseSession.initMessaging());

@@ -21,7 +21,7 @@ void main() {
     );
     expect(ImageUploadRules.contentTypeFor('a.png'), 'image/png');
     expect(ImageUploadRules.contentTypeFor('a.jpeg'), 'image/jpeg');
-    expect(ImageUploadRules.maxWidth, 400);
+    expect(ImageUploadRules.maxWidth, 1024);
     expect(ImageUploadRules.maxBytes, 150 * 1024);
   });
 
@@ -33,7 +33,7 @@ void main() {
     );
   });
 
-  test('listing thumbnail stays within 400px and 150 KB', () {
+  test('listing thumbnail stays within 1024px and 150 KB', () {
     final source = img.Image(width: 1600, height: 1200);
     img.fill(source, color: img.ColorRgb8(200, 40, 40));
     final jpeg = Uint8List.fromList(img.encodeJpg(source, quality: 95));
@@ -43,6 +43,8 @@ void main() {
     final decoded = img.decodeImage(compressed);
     expect(decoded, isNotNull);
     expect(decoded!.width, lessThanOrEqualTo(LocalImageCompressor.listingMaxWidth));
+    expect(decoded.height, lessThanOrEqualTo(LocalImageCompressor.listingMaxWidth));
+    expect(LocalImageCompressor.jpegQuality, 74);
     final encoded = LocalImageCompressor.encodeListingBase64FromBytes(jpeg);
     expect(encoded, isNotNull);
     expect(encoded!.length, lessThanOrEqualTo(ImageUploadRules.maxBase64Chars));
