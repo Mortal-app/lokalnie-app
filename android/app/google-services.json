@@ -12,7 +12,20 @@
           "package_name": "com.lokalniewidzew.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "425824923906-smoe2u4r6fm8kfop3i4nuirr3tdifkka.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.lokalniewidzew.app",
+            "certificate_hash": "f15d5d8cf279e23173b88cef0ecfa26e2d786679"
+          }
+        },
+        {
+          "client_id": "425824923906-5bog72p2vrbj6ho49ltvk754kjvglscv.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDEVWJExrj_LlZiFy2CWCtXybon5BAE4dA"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "425824923906-5bog72p2vrbj6ho49ltvk754kjvglscv.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "425824923906-cfmbf0trnr2uv46a1d4au26fjqe71d6a.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.lokalniewidzew.app"
+              }
+            }
+          ]
         }
       }
     },
@@ -31,7 +56,12 @@
           "package_name": "pl.patryk.lokalnie"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "425824923906-5bog72p2vrbj6ho49ltvk754kjvglscv.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDEVWJExrj_LlZiFy2CWCtXybon5BAE4dA"
@@ -39,7 +69,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "425824923906-5bog72p2vrbj6ho49ltvk754kjvglscv.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "425824923906-cfmbf0trnr2uv46a1d4au26fjqe71d6a.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.lokalniewidzew.app"
+              }
+            }
+          ]
         }
       }
     }

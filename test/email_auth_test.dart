@@ -6,6 +6,7 @@ import 'package:lokalnie_widzew/main.dart';
 import 'package:lokalnie_widzew/services/app_store.dart';
 import 'package:lokalnie_widzew/services/email_auth_service.dart';
 import 'package:lokalnie_widzew/services/firebase_session.dart';
+import 'package:lokalnie_widzew/services/google_auth_service.dart';
 import 'package:lokalnie_widzew/services/network_gate.dart';
 import 'package:lokalnie_widzew/widgets/account_section.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -60,9 +61,13 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     EmailAuthService.resetDebug();
+    GoogleAuthService.clearDebugAccount();
   });
 
-  tearDown(EmailAuthService.resetDebug);
+  tearDown(() {
+    EmailAuthService.resetDebug();
+    GoogleAuthService.clearDebugAccount();
+  });
 
   test('validation covers empty, invalid email and weak password', () {
     expect(
@@ -267,5 +272,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Lokalnie'), findsWidgets);
     expect(FirebaseSession.hasEmailAccount, isTrue);
+  });
+
+  testWidgets('guest profile shows Google sign-in and debug login works', (
+    tester,
+  ) async {
+    _enlarge(tester);
+    await tester.pumpWidget(_host());
+    expect(find.byKey(const ValueKey('account-google-button')), findsOneWidget);
+    expect(find.text('Kontynuuj z Google'), findsOneWidget);
+    expect(find.text('lub e-mail'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('account-google-button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Zalogowano: google-test@example.com'), findsOneWidget);
+    expect(find.byKey(const ValueKey('account-google-button')), findsNothing);
+    expect(find.byKey(const ValueKey('account-logout-button')), findsOneWidget);
+    expect(FirebaseSession.usesGoogle, isTrue);
+    expect(FirebaseSession.usesPassword, isFalse);
+    expect(GoogleAuthService.debugSignedIn, isTrue);
+    expect(find.textContaining('Zalogowano przez Google'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('account-logout-button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Gość — sesja na tym telefonie'), findsOneWidget);
+    expect(find.byKey(const ValueKey('account-google-button')), findsOneWidget);
+    expect(FirebaseSession.isAnonymous, isTrue);
+    expect(GoogleAuthService.debugSignedIn, isFalse);
   });
 }

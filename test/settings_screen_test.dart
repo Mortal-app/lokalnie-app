@@ -25,6 +25,8 @@ Widget _localizedSettings({
   VoidCallback? onContact,
   VoidCallback? onSystemNotifications,
   ValueChanged<String>? onDeleteAccount,
+  String accountEmail = '',
+  bool accountUsesPassword = false,
   bool isProActive = false,
   String proStatus = 'Nieaktywny',
   String? proExpiry,
@@ -49,6 +51,8 @@ Widget _localizedSettings({
         onOpenContact: onContact,
         onOpenSystemNotificationSettings: onSystemNotifications,
         onDeleteAccount: onDeleteAccount,
+        accountEmail: accountEmail,
+        accountUsesPassword: accountUsesPassword,
       ),
     ),
   );
@@ -243,6 +247,54 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(deleted, 1);
+  });
+
+  testWidgets('Google account deletes without a password field', (tester) async {
+    _largeSurface(tester);
+    var passwordArg = 'unset';
+    await tester.pumpWidget(
+      _localizedSettings(
+        onDeleteAccount: (value) => passwordArg = value,
+        accountEmail: 'google-test@example.com',
+        accountUsesPassword: false,
+      ),
+    );
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('settings-delete-account')),
+      240,
+      scrollable: _settingsScrollable(),
+    );
+    await tester.tap(find.byKey(const ValueKey('settings-delete-account')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('settings-delete-password')), findsNothing);
+    await tester.tap(
+      find.byKey(const ValueKey('settings-delete-account-confirm')),
+    );
+    await tester.pumpAndSettle();
+    expect(passwordArg, '');
+  });
+
+  testWidgets('email account still asks for password before delete', (
+    tester,
+  ) async {
+    _largeSurface(tester);
+    await tester.pumpWidget(
+      _localizedSettings(
+        onDeleteAccount: (_) {},
+        accountEmail: 'ania@example.com',
+        accountUsesPassword: true,
+      ),
+    );
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('settings-delete-account')),
+      240,
+      scrollable: _settingsScrollable(),
+    );
+    await tester.tap(find.byKey(const ValueKey('settings-delete-account')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('settings-delete-password')), findsOneWidget);
   });
 
   testWidgets('full app settings expose the new play-ready actions', (

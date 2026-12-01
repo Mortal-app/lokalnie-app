@@ -53,6 +53,7 @@ class ProfileScreen extends StatelessWidget {
   final ValueChanged<String>? onDeleteAccount;
   final bool accountIsAnonymous;
   final String accountEmail;
+  final bool accountUsesPassword;
   final VoidCallback? onAccountSessionChanged;
   final ValueChanged<String>? onAccountDisplayName;
   final VoidCallback onClearCachedAnnouncements;
@@ -361,6 +362,7 @@ class ProfileScreen extends StatelessWidget {
     this.onDeleteAccount,
     this.accountIsAnonymous = true,
     this.accountEmail = '',
+    this.accountUsesPassword = false,
     this.onAccountSessionChanged,
     this.onAccountDisplayName,
     required this.onClearCachedAnnouncements,
@@ -697,6 +699,7 @@ class ProfileScreen extends StatelessWidget {
           onRestoreDefaults: onRestoreDefaults,
           onDeleteAccount: onDeleteAccount,
           accountEmail: accountEmail,
+          accountUsesPassword: accountUsesPassword,
           onVersionTileTap: onVersionTileTap,
           neighborhoodNotificationsEnabled: neighborhoodNotificationsEnabled,
           onNeighborhoodNotificationsChanged:

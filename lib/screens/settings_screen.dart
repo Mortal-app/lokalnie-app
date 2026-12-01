@@ -37,6 +37,7 @@ class SettingsScreen extends StatelessWidget {
   final VoidCallback? onOpenSystemNotificationSettings;
   final ValueChanged<String>? onDeleteAccount;
   final String accountEmail;
+  final bool accountUsesPassword;
 
   const SettingsScreen({
     super.key,
@@ -59,6 +60,7 @@ class SettingsScreen extends StatelessWidget {
     this.onOpenSystemNotificationSettings,
     this.onDeleteAccount,
     this.accountEmail = '',
+    this.accountUsesPassword = false,
   });
 
   Future<void> _confirmRestore(BuildContext context) async {
@@ -86,7 +88,7 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Future<void> _confirmDeleteAccount(BuildContext context) async {
-    final needsPassword = accountEmail.isNotEmpty;
+    final needsPassword = accountUsesPassword && accountEmail.isNotEmpty;
     final password = await showDialog<String>(
       context: context,
       barrierDismissible: true,

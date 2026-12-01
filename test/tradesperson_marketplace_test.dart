@@ -56,7 +56,7 @@ void main() {
   });
 
   test('pro flag and expiry date round-trip through json', () {
-    final expiry = DateTime(2026, 12, 1, 12);
+    final expiry = DateTime(2027, 12, 1, 12);
     final account = TradespersonAccount(
       isTradesperson: true,
       isPro: true,

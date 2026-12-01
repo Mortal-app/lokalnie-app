@@ -188,10 +188,10 @@ void main() {
       final gradle = File('android/app/build.gradle.kts').readAsStringSync();
       expect(gradle, contains('applicationId = "pl.patryk.lokalnie"'));
       expect(gradle, contains('namespace = "pl.patryk.lokalnie"'));
-      expect(File('pubspec.yaml').readAsStringSync(), contains('version: 1.0.1+2'));
-      expect(AppInfo.version, '1.0.1');
-      expect(AppInfo.buildNumber, '2');
-      expect(AppInfo.fullVersion, 'v1.0.1+2');
+      expect(File('pubspec.yaml').readAsStringSync(), contains('version: 1.0.2+3'));
+      expect(AppInfo.version, '1.0.2');
+      expect(AppInfo.buildNumber, '3');
+      expect(AppInfo.fullVersion, 'v1.0.2+3');
       final firebase = File('firebase.json').readAsStringSync();
       expect(firebase, isNot(contains('"storage"')));
     });

@@ -12,14 +12,14 @@ Ostatnia aktualizacja zestawienia: 1 grudnia 2026.
 |---|---|
 | Plik AAB | `c:\Users\Patryk\lokalnie_widzew\build\app\outputs\bundle\release\app-release.aab` |
 | Ścieżka względna | `build\app\outputs\bundle\release\app-release.aab` |
-| `versionName` | `1.0.1` |
-| `versionCode` | `2` |
-| Wersja pubspec | `1.0.1+2` |
+| `versionName` | `1.0.2` |
+| `versionCode` | `3` |
+| Wersja pubspec | `1.0.2+3` |
 | Application ID | `pl.patryk.lokalnie` |
 | Nazwa | Lokalnie |
 | Język karty | polski |
 | Kategoria (propozycja) | Styl życia (ew. Dom) |
-| Rozmiar ostatniego AAB | ok. 69.8 MB |
+| Rozmiar ostatniego AAB | ok. 70.0 MB |
 
 W Konsoli: **Testowanie i publikowanie → Produkcja** (albo test wewnętrzny) → **Utwórz nową wersję** → wgraj AAB.
 
@@ -61,7 +61,7 @@ Co możesz zrobić
 • przeglądać katalog fachowców i giełdę zleceń
 
 Konto
-Startujesz od razu, bez obowiązkowej rejestracji. Opcjonalnie połączysz e-mail i hasło, żeby odzyskać konto. Własne ogłoszenia edytujesz, oznaczasz jako zakończone i usuwasz z profilu. Całe konto i dane skasujesz w Ustawieniach.
+Startujesz od razu, bez obowiązkowej rejestracji. Opcjonalnie połączysz Google albo e-mail i hasło, żeby odzyskać konto. Własne ogłoszenia edytujesz, oznaczasz jako zakończone i usuwasz z profilu. Całe konto i dane skasujesz w Ustawieniach.
 
 Lokalnie PRO
 Konto mieszkańca jest darmowe. Pakiet Lokalnie PRO jest dla fachowców: wizytówka w katalogu, telefon na profilu, alerty o zleceniach i odznaka. Opłatę rozlicza Google Play. Aplikacja nie zbiera danych karty płatniczej.
@@ -73,10 +73,10 @@ Polityka prywatności: https://mortal-app.github.io/lokalnie-app/privacy-policy.
 Kontakt: sfgame1818@gmail.com
 ```
 
-### Co nowego (1.0.1)
+### Co nowego (1.0.2)
 
 ```
-Pierwsza publiczna wersja tablicy ogłoszeń sąsiedzkich.
+Opcjonalne logowanie przez Google w Profilu. Nadal start bez rejestracji.
 ```
 
 ---
@@ -96,7 +96,7 @@ Udostępnianie stronom trzecim: **Nie** (Firebase Auth, Firestore, FCM i Play Bi
 | Lokalizacja przybliżona | **Nie** | — | — | brak `geolocator`, brak `ACCESS_FINE` / `ACCESS_COARSE` |
 | Lokalizacja dokładna | **Nie** | — | — | j.w.; `WidzewLocation.current()` w produkcji zwraca unavailable |
 | Imię | Tak | Nie | funkcja aplikacji | nazwa profilu, `authorName` ogłoszenia |
-| Adres e-mail | Tak | Nie | konto | opcjonalna rejestracja e-mail+hasło (`EmailAuthService`) |
+| Adres e-mail | Tak | Nie | konto | opcjonalna rejestracja e-mail+hasło albo Google Sign-In |
 | Identyfikatory użytkownika | Tak | Tak (sesja chmury) | konto, funkcja | Firebase Auth `uid` (start anonimowy) |
 | Zdjęcia | Tak | Nie | funkcja | miniaturka `imageBase64` w Firestore, &lt;150 KB; **bez** Firebase Storage |
 | Nagrania głosowe | Tak | Nie | funkcja | notatka głosowa w czacie, **tylko lokalnie** |
@@ -203,7 +203,7 @@ Zaznacz w deklaracji uprawnień zgodnie z manifestem:
 
 ## 10. Co i tak trzeba kliknąć ręcznie
 
-1. Wgrać AAB (`1.0.1+2`).
+1. Wgrać AAB (`1.0.2+3`).
 2. Utworzyć subskrypcję `lokalnie_pro_monthly`.
 3. Wkleić krótki i pełny opis, e-mail i URL polityki.
 4. Wypełnić Bezpieczeństwo danych, UGC, klasyfikację wiekową i IAP według sekcji 5–8.
@@ -211,7 +211,7 @@ Zaznacz w deklaracji uprawnień zgodnie z manifestem:
 6. Nie wdrażać Firebase Storage — Spark; zdjęcia są w dokumentach Firestore.
 7. Przeklikać App content według **sekcji 11**.
 
-Firebase: projekt `lokalnie-bff8b`, Auth e-mail/hasło włączone, `firestore.rules` wdrożone. Klient nie zapisuje `freeProForEveryone` / `isAdmin` / `role`.
+Firebase: projekt `lokalnie-bff8b`, Auth e-mail/hasło i Google włączone, `firestore.rules` wdrożone. Klient nie zapisuje `freeProForEveryone` / `isAdmin` / `role`. Google Sign-In na Androidzie wymaga SHA-1/SHA-256 (debug + upload + ewentualnie Play App Signing) w aplikacji `pl.patryk.lokalnie`, potem nowego `google-services.json` z `oauth_client`. Plan Spark — bez Storage.
 
 ---
 
@@ -237,7 +237,7 @@ Kontakt: `sfgame1818@gmail.com`
 Typy danych — **zbierane** (cel: funkcja aplikacji / konto; nie wymagane, o ile nie podano inaczej):
 
 - Imię / nazwa wyświetlana (profil, autor ogłoszenia)
-- Adres e-mail — tylko po opcjonalnej rejestracji e-mail+hasło
+- Adres e-mail — tylko po opcjonalnej rejestracji e-mail+hasło albo logowaniu przez Google
 - Identyfikatory użytkownika — Firebase `uid` (**wymagane** do tablicy w chmurze; start **anonimowy**)
 - Zdjęcia — opcjonalna miniaturka `imageBase64` w dokumencie ogłoszenia, &lt;150 KB; **brak Firebase Storage**
 - Nagrania głosowe — notatka w czacie, **tylko na urządzeniu**
@@ -281,7 +281,7 @@ Recenzent Play **nie potrzebuje loginu ani hasła**.
 |---|---|
 | Czy cała aplikacja jest dostępna bez specjalnego dostępu? | **Tak** |
 | Czy wymagane jest konto / logowanie do recenzji? | **Nie** |
-| Instrukcja dla recenzenta | Zainstaluj i otwórz. Przy starcie Firebase sam tworzy sesję anonimową (`signInAnonymously`). Tablica, dodawanie ogłoszenia, zgłoszenia i czat działają bez e-maila. Opcjonalne konto e-mail+hasło jest w **Profil → Konto** — nie jest potrzebne do testu. |
+| Instrukcja dla recenzenta | Zainstaluj i otwórz. Przy starcie Firebase sam tworzy sesję anonimową (`signInAnonymously`). Tablica, dodawanie ogłoszenia, zgłoszenia i czat działają bez e-maila. Opcjonalne konto e-mail+hasło albo **Kontynuuj z Google** jest w **Profil → Konto** — nie jest potrzebne do testu. |
 | Login testowy | **nie dotyczy** — nie dodawaj danych logowania |
 | PRO / katalog fachowca | Flaga `config/app_settings.freeProForEveryone` (domyślnie **tak**, gdy brak dokumentu lub offline) odblokowuje PRO bez zakupu. Zakup `lokalnie_pro_monthly` zostaje w kodzie. |
 

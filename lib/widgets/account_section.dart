@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/email_auth_service.dart';
+import '../services/google_auth_service.dart';
 import '../theme/widzew_ui.dart';
 
 class AccountSection extends StatefulWidget {
@@ -86,7 +87,14 @@ class _AccountSectionState extends State<AccountSection> {
     );
   }
 
-  Future<void> _signOut() => _run(EmailAuthService.signOut);
+  Future<void> _signInGoogle() => _run(GoogleAuthService.signIn);
+
+  Future<void> _signOut() {
+    return _run(() async {
+      await GoogleAuthService.signOutSilently();
+      return EmailAuthService.signOut();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -125,6 +133,53 @@ class _AccountSectionState extends State<AccountSection> {
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  key: const ValueKey('account-google-button'),
+                  onPressed: _busy ? null : () => unawaited(_signInGoogle()),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 22,
+                          height: 22,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: const Color(0xFF4285F4)),
+                          ),
+                          child: const Text(
+                            'G',
+                            style: TextStyle(
+                              color: Color(0xFF4285F4),
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                              height: 1,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(context.tr('accountGoogle')),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    const Expanded(child: Divider()),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text(
+                        context.tr('accountOrEmail'),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                    const Expanded(child: Divider()),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 TextField(

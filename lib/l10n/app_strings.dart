@@ -181,7 +181,9 @@ class AppStrings {
     'accountTitle': 'Konto',
     'accountGuest': 'Gość — sesja na tym telefonie',
     'accountGuestHint':
-        'Tablicę możesz przeglądać bez rejestracji. Załóż konto e-mail, żeby zachować ogłoszenia na innych urządzeniach.',
+        'Tablicę możesz przeglądać bez rejestracji. Zaloguj się przez Google albo e-mail, żeby zachować ogłoszenia na innych urządzeniach.',
+    'accountGoogle': 'Kontynuuj z Google',
+    'accountOrEmail': 'lub e-mail',
     'accountSignedIn': 'Zalogowano: {email}',
     'accountEmail': 'E-mail',
     'accountPassword': 'Hasło',
@@ -473,7 +475,9 @@ class AppStrings {
     'accountTitle': 'Обліковий запис',
     'accountGuest': 'Гість — сесія на цьому телефоні',
     'accountGuestHint':
-        'Оголошення можна переглядати без реєстрації. Створіть обліковий запис, щоб зберегти їх на інших пристроях.',
+        'Оголошення можна переглядати без реєстрації. Увійдіть через Google або е-пошту, щоб зберегти їх на інших пристроях.',
+    'accountGoogle': 'Продовжити з Google',
+    'accountOrEmail': 'або е-пошта',
     'accountSignedIn': 'Увійшли: {email}',
     'accountEmail': 'Електронна пошта',
     'accountPassword': 'Пароль',
@@ -764,7 +768,9 @@ class AppStrings {
     'accountTitle': 'Account',
     'accountGuest': 'Guest — session on this phone',
     'accountGuestHint':
-        'You can browse the board without registering. Create an email account to keep listings on other devices.',
+        'You can browse the board without registering. Sign in with Google or email to keep listings on other devices.',
+    'accountGoogle': 'Continue with Google',
+    'accountOrEmail': 'or email',
     'accountSignedIn': 'Signed in: {email}',
     'accountEmail': 'Email',
     'accountPassword': 'Password',

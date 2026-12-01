@@ -23,11 +23,12 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   );
 }
 
-/// Anonimowe Firebase Auth + opcjonalne konto e-mail/hasło + FCM przy starcie.
+/// Anonimowe Firebase Auth + opcjonalne konto e-mail/hasło/Google + FCM.
 class FirebaseSession {
   static String _uid = '';
   static String _email = '';
   static var _isAnonymous = true;
+  static String _provider = 'anonymous';
   static var _messagingReady = false;
   static Map<String, String>? _pendingOpen;
   static void Function(Map<String, String> data)? _onOpened;
@@ -39,12 +40,23 @@ class FirebaseSession {
   static String get email => _email;
   static bool get isAnonymous => _isAnonymous;
   static bool get hasEmailAccount => _email.isNotEmpty && !_isAnonymous;
+  static bool get usesPassword => _provider == 'password';
+  static bool get usesGoogle => _provider == 'google';
 
   static void syncFromAuth() {
     final user = FirebaseAuth.instance.currentUser;
     _uid = user?.uid ?? '';
     _email = user?.email?.trim() ?? '';
-    _isAnonymous = user == null || user.isAnonymous || _email.isEmpty;
+    final ids = user?.providerData.map((item) => item.providerId).toSet() ?? {};
+    if (ids.contains('google.com')) {
+      _provider = 'google';
+    } else if (ids.contains('password')) {
+      _provider = 'password';
+    } else {
+      _provider = 'anonymous';
+    }
+    _isAnonymous =
+        user == null || user.isAnonymous || (_email.isEmpty && !usesGoogle);
   }
 
   static void clearLocal() {
@@ -55,10 +67,18 @@ class FirebaseSession {
     String uid = '',
     String email = '',
     bool anonymous = true,
+    String provider = '',
   }) {
     _uid = uid;
     _email = email.trim();
     _isAnonymous = anonymous || _email.isEmpty;
+    if (provider.isNotEmpty) {
+      _provider = provider;
+    } else if (_isAnonymous) {
+      _provider = 'anonymous';
+    } else {
+      _provider = 'password';
+    }
   }
 
   @visibleForTesting
@@ -66,8 +86,14 @@ class FirebaseSession {
     String uid = '',
     String email = '',
     bool anonymous = true,
+    String provider = '',
   }) {
-    applyLocalSession(uid: uid, email: email, anonymous: anonymous);
+    applyLocalSession(
+      uid: uid,
+      email: email,
+      anonymous: anonymous,
+      provider: provider,
+    );
   }
 
   static Future<void> deleteAccountAndRestart({String password = ''}) async {

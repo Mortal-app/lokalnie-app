@@ -567,6 +567,7 @@ import 'services/app_store.dart';
 import 'services/cloud_error_messages.dart';
 import 'services/content_reports_firestore.dart';
 import 'services/email_auth_service.dart';
+import 'services/google_auth_service.dart';
 import 'services/firebase_session.dart';
 import 'services/app_settings_firestore.dart';
 import 'services/pro_subscription_service.dart';
@@ -1921,6 +1922,7 @@ class _MainTabScreenState extends State<MainTabScreen>
                 setRouteState(() {});
               },
               accountEmail: FirebaseSession.email,
+              accountUsesPassword: FirebaseSession.usesPassword,
               onVersionTileTap: _onVersionTileTap,
               neighborhoodNotificationsEnabled:
                   _neighborhoodNotificationsEnabled,
@@ -2076,6 +2078,7 @@ class _MainTabScreenState extends State<MainTabScreen>
           unawaited(_deleteAccountAndData(password: password)),
       accountIsAnonymous: FirebaseSession.isAnonymous,
       accountEmail: FirebaseSession.email,
+      accountUsesPassword: FirebaseSession.usesPassword,
       onAccountSessionChanged: _onAccountSessionChanged,
       onAccountDisplayName: _setAccountDisplayName,
       onClearCachedAnnouncements: _clearCachedAnnouncements,
@@ -2679,11 +2682,16 @@ class _MainTabScreenState extends State<MainTabScreen>
 
   Future<void> _deleteAccountAndData({String password = ''}) async {
     final uid = FirebaseSession.uid;
+    await GoogleAuthService.prepareAccountDeletion();
     await AnnouncementsFirestore.deleteByAuthor(uid);
     await UserSessionFirestore.deleteUser(uid: uid);
     await TradespersonStore.clear();
     EmailAuthService.clearDebugAccount();
-    await FirebaseSession.deleteAccountAndRestart(password: password);
+    GoogleAuthService.clearDebugAccount();
+    await FirebaseSession.deleteAccountAndRestart(
+      password: FirebaseSession.usesPassword ? password : '',
+    );
+    await GoogleAuthService.signOutSilently(disconnect: true);
     if (!mounted) return;
     _restoreDefaults();
     setState(() {

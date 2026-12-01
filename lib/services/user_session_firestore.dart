@@ -67,6 +67,7 @@ class UserSessionFirestore {
     required String uid,
     String email = '',
     String displayName = '',
+    String authProvider = 'password',
   }) async {
     if (isFlutterWidgetTest) return;
     final trimmedUid = uid.trim();
@@ -84,7 +85,10 @@ class UserSessionFirestore {
               displayName,
               FirestoreWriteLimits.displayName,
             ),
-          'authProvider': 'password',
+          'authProvider': FirestoreWriteLimits.clip(
+            authProvider,
+            FirestoreWriteLimits.authProvider,
+          ),
           'profileUpdatedAt': FieldValue.serverTimestamp(),
         },
         SetOptions(merge: true),

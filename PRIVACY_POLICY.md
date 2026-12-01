@@ -20,7 +20,7 @@ w ustawieniach systemu / w Ustawieniach aplikacji (pamięć podręczna).
 
 ### Firebase Auth
 - przy starcie anonimowy identyfikator sesji (`uid`) — bez logowania
-- opcjonalne konto e-mail i hasło (Profil → Konto); wtedy w `users/{uid}` może pojawić się adres e-mail
+- opcjonalne konto e-mail i hasło albo logowanie przez Google (Profil → Konto); wtedy w `users/{uid}` może pojawić się adres e-mail (od Google albo wpisany ręcznie)
 - służy do rozpoznania Twoich ogłoszeń, zgłoszeń treści i uprawnień zapisu
 
 ### Cloud Firestore
@@ -49,7 +49,7 @@ Wiadomości czatu sąsiedzkiego **nie** są zapisywane w Firestore — zostają 
 ### Podmioty przetwarzające i czego nie zbieramy
 - Google (Firebase Auth, Firestore, FCM oraz Play Billing) przetwarza dane w imieniu aplikacji, aby tablica, powiadomienia i zakupy działały
 - nie sprzedajemy danych, nie włączamy reklamowej analityki ani identyfikatorów reklamowych
-- nie wymagamy konta Google ani e-maila do przeglądania tablicy — sesja Auth startuje anonimowo; e-mail jest opcjonalny
+- nie wymagamy konta Google ani e-maila do przeglądania tablicy — sesja Auth startuje anonimowo; Google i e-mail są opcjonalne
 
 ## Twoje prawa, RODO i usuwanie danych
 
