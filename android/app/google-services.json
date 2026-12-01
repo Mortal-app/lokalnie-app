@@ -58,6 +58,22 @@
       },
       "oauth_client": [
         {
+          "client_id": "425824923906-djlas448tnhl06kh2648oe7sc9rp3dts.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "pl.patryk.lokalnie",
+            "certificate_hash": "f15d5d8cf279e23173b88cef0ecfa26e2d786679"
+          }
+        },
+        {
+          "client_id": "425824923906-ei6nimb35kv6p71lefm8o86650kp7dh5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "pl.patryk.lokalnie",
+            "certificate_hash": "96882a1b0afb05f7a883759fd4f0da1c47ae8411"
+          }
+        },
+        {
           "client_id": "425824923906-5bog72p2vrbj6ho49ltvk754kjvglscv.apps.googleusercontent.com",
           "client_type": 3
         }
