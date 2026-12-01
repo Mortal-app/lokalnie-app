@@ -26,14 +26,14 @@ import '../models/neighbor_hub.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/widzew_colors.dart';
 import '../theme/widzew_ui.dart';
-import '../widgets/driver_mode_bar.dart';
 import '../services/announcements_firestore.dart';
 import '../services/form_draft_store.dart';
 import '../utils/flutter_runtime.dart';
 import '../widgets/development_notice_dialog.dart';
+import '../widgets/main_chrome_actions.dart';
 import '../widgets/offline_banner.dart';
-import '../widgets/propose_change_dialog.dart';
 import '../widgets/route_pop_scope.dart';
+import '../widgets/section_loading_view.dart';
 import 'events_screen.dart';
 import 'notifications_screen.dart';
 
@@ -58,6 +58,7 @@ class HomeScreen extends StatefulWidget {
   final bool neighborhoodNotificationsEnabled;
   final void Function(Announcement announcement, String reason)?
   onReportAnnouncement;
+  final ValueChanged<Announcement>? onBlockAuthor;
   final List<NeighborhoodPoll> polls;
   final void Function(String pollId, int optionIndex)? onVotePoll;
   final List<NeighborhoodEvent> events;
@@ -65,15 +66,10 @@ class HomeScreen extends StatefulWidget {
   final ValueChanged<NeighborhoodEvent>? onAddEventToCalendar;
   final ValueChanged<String>? onRecordSearch;
   final VoidCallback? onAddHelp;
-  final VoidCallback? onAddEvent;
-  final VoidCallback? onAddLending;
-  final VoidCallback? onSnapPost;
   final NotificationRadius notificationRadius;
   final List<String> notificationCategories;
   final String? initialCategory;
-  final bool driverMode;
   final List<NeighborReminder> reminders;
-  final VoidCallback? onOpenEcoPatrol;
   final ValueChanged<NeighborhoodEvent>? onRemindEvent;
   final List<String> favoriteStreets;
   final List<MediaOutage> mediaOutages;
@@ -108,6 +104,11 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback? onClearSearchHistory;
   final void Function(Announcement announcement, String emoji)?
   onReactAnnouncement;
+  final VoidCallback? onOpenTradespersonCatalog;
+  final ValueChanged<Announcement>? onWriteToAuthor;
+  final List<Widget>? appBarActions;
+  final VoidCallback? onOpenSettings;
+  final bool handleSystemBack;
 
   const HomeScreen({
     super.key,
@@ -122,6 +123,7 @@ class HomeScreen extends StatefulWidget {
     this.userName = 'Sąsiad',
     this.neighborhoodNotificationsEnabled = true,
     this.onReportAnnouncement,
+    this.onBlockAuthor,
     this.polls = const [],
     this.onVotePoll,
     this.events = const [],
@@ -129,15 +131,10 @@ class HomeScreen extends StatefulWidget {
     this.onAddEventToCalendar,
     this.onRecordSearch,
     this.onAddHelp,
-    this.onAddEvent,
-    this.onAddLending,
-    this.onSnapPost,
     this.notificationRadius = NotificationRadius.allWidzew,
     this.notificationCategories = const [],
     this.initialCategory,
-    this.driverMode = false,
     this.reminders = const [],
-    this.onOpenEcoPatrol,
     this.onRemindEvent,
     this.favoriteStreets = const [],
     this.mediaOutages = const [],
@@ -171,6 +168,11 @@ class HomeScreen extends StatefulWidget {
     this.onRemoveSearch,
     this.onClearSearchHistory,
     this.onReactAnnouncement,
+    this.onOpenTradespersonCatalog,
+    this.onWriteToAuthor,
+    this.appBarActions,
+    this.onOpenSettings,
+    this.handleSystemBack = true,
   });
 
   @override
@@ -196,6 +198,16 @@ class _HomeScreenState extends State<HomeScreen> {
   final GlobalKey _feedSectionKey = GlobalKey();
   var _filtersReady = false;
   DateTime? _lastBackAt;
+  var _categorySwitching = false;
+  var _categorySwitchGen = 0;
+  List<Announcement> _heldFeed = const [];
+  Stream<List<Announcement>>? _liveBoard;
+  StreamSubscription<List<Announcement>>? _boardSub;
+  List<Announcement> _liveItems = const [];
+  var _boardLoading = false;
+  var _boardLoadError = false;
+  var _visibleStamp = 0;
+  List<Announcement> _visibleAnnouncements = const [];
 
   @override
   void initState() {
@@ -209,6 +221,26 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     _scrollController.addListener(_onHomeScroll);
     if (!_isWidgetTest) {
+      _liveBoard = AnnouncementsFirestore.watch();
+      _boardLoading = true;
+      _boardSub = _liveBoard!.listen(
+        (items) {
+          if (!mounted) return;
+          setState(() {
+            _liveItems = items;
+            _boardLoading = false;
+            _boardLoadError = false;
+            _visibleStamp = 0;
+          });
+        },
+        onError: (_) {
+          if (!mounted) return;
+          setState(() {
+            _boardLoading = false;
+            _boardLoadError = true;
+          });
+        },
+      );
       _applyFilterDraft(FormDraftStore.peek(FormDraftStore.homeFilters));
       unawaited(_restoreHomeFilters());
       if (!_welcomeScheduled) {
@@ -313,9 +345,12 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() => _searchQuery = value);
       return;
     }
-    _searchDebounce = Timer(const Duration(milliseconds: 160), () {
+    _searchDebounce = Timer(WidzewUi.searchDebounce, () {
       if (!mounted || _searchQuery == value) return;
-      setState(() => _searchQuery = value);
+      setState(() {
+        _searchQuery = value;
+        _visibleStamp = 0;
+      });
     });
   }
 
@@ -325,12 +360,18 @@ class _HomeScreenState extends State<HomeScreen> {
     if (oldWidget.initialSubDistrict != widget.initialSubDistrict &&
         Announcement.subDistricts.contains(widget.initialSubDistrict)) {
       _selectedSubDistrict = widget.initialSubDistrict;
+      _visibleStamp = 0;
+    }
+    if (!identical(oldWidget.announcements, widget.announcements) ||
+        oldWidget.favoriteStreets != widget.favoriteStreets) {
+      _visibleStamp = 0;
     }
   }
 
   @override
   void dispose() {
     _searchDebounce?.cancel();
+    unawaited(_boardSub?.cancel());
     _showScrollTop.dispose();
     _scrollController.dispose();
     _searchController.dispose();
@@ -343,70 +384,64 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {});
   }
 
-  Future<void> _scrollToTop() {
-    return _scrollController.animateTo(
-      0,
-      duration: const Duration(milliseconds: 350),
-      curve: Curves.easeOutCubic,
-    );
+  bool get _homeListScrolled {
+    if (!_scrollController.hasClients) return false;
+    return _scrollController.offset > 1;
+  }
+
+  Future<void> _scrollToTop() async {
+    if (!mounted || !_scrollController.hasClients) return;
+    if (_scrollController.offset <= 0.5) return;
+    if (_isWidgetTest) {
+      _scrollController.jumpTo(0);
+      return;
+    }
+    try {
+      await _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+      );
+    } catch (_) {}
   }
 
   Future<void> _scrollToFeed() async {
     if (_isWidgetTest) return;
     await WidgetsBinding.instance.endOfFrame;
-    if (!mounted || !_scrollController.hasClients) return;
+    if (!mounted) return;
     final targetContext = _feedSectionKey.currentContext;
-    var offset = _scrollController.position.maxScrollExtent;
-    if (targetContext != null && targetContext.mounted) {
-      final notificationContext =
-          _scrollController.position.context.notificationContext;
-      if (notificationContext != null && notificationContext.mounted) {
-        final target = targetContext.findRenderObject();
-        final viewport = notificationContext.findRenderObject();
-        if (target is RenderBox && viewport is RenderBox) {
-          final dy = target.localToGlobal(Offset.zero, ancestor: viewport).dy;
-          offset = (_scrollController.offset + dy - 8).clamp(
-            0.0,
-            _scrollController.position.maxScrollExtent,
-          );
-        }
-      }
-    }
-    await _scrollController.animateTo(
-      offset,
-      duration: const Duration(milliseconds: 450),
-      curve: Curves.easeInOutCubic,
+    if (targetContext == null || !targetContext.mounted) return;
+    await Scrollable.ensureVisible(
+      targetContext,
+      alignment: 0.08,
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
     );
   }
 
   void _openNotificationTarget(NeighborhoodNotification notification) {
-    if (notification.isNeighborMessage) {
-      widget.onOpenMessages?.call();
-      return;
-    }
-    final linked = notification.announcement;
-    if (notification.isSosOrWildlife && linked != null) {
-      widget.onOpenAnnouncement(linked);
-      return;
-    }
-    if (notification.isMediaOutageAlert) {
-      widget.onOpenMediaOutages?.call();
-      return;
-    }
-    if (notification.isServiceWorks) {
-      widget.onOpenInfrastructure?.call();
-      return;
-    }
-    if (notification.isRoadDisruption) {
-      widget.onOpenCrossingReports?.call();
-      return;
-    }
-    if (linked != null) {
-      widget.onOpenAnnouncement(linked);
-      return;
-    }
-    if (notification.isReminder) return;
-    widget.onOpenNeighborHub?.call();
+    notification.openChromeTarget(
+      onOpenAnnouncement: widget.onOpenAnnouncement,
+      onOpenMessages: widget.onOpenMessages,
+      onOpenMediaOutages: widget.onOpenMediaOutages,
+      onOpenInfrastructure: widget.onOpenInfrastructure,
+      onOpenCrossingReports: widget.onOpenCrossingReports,
+      onOpenNeighborHub: widget.onOpenNeighborHub,
+    );
+  }
+
+  void _openLocalNotificationCenter() {
+    Navigator.of(context).push(
+      AppPageRoute<void>(
+        builder: (_) => NotificationCenterScreen(
+          notifications: _notifications,
+          onOpenNotification: (notification) {
+            setState(() => _readNotificationKeys.add(notification.readKey));
+            _openNotificationTarget(notification);
+          },
+        ),
+      ),
+    );
   }
 
   List<Announcement> _mergeIncomingBoard(List<Announcement> remote) {
@@ -548,14 +583,14 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_selectedCategory != null) {
       return context.tr('emptyCategoryHint');
     }
-    return null;
+    return context.tr('emptyBoardHint');
   }
 
   void _resetFilters() {
     _searchDebounce?.cancel();
     _searchController.clear();
+    _setSelectedCategory(null);
     setState(() {
-      _selectedCategory = null;
       _searchQuery = '';
       _selectedSubDistrict = 'Wszystkie osiedla';
       _sortMode = HomeSortMode.newest;
@@ -588,8 +623,15 @@ class _HomeScreenState extends State<HomeScreen> {
         label: 'Fachowcy',
         displayLabel: context.tr('cat_fachowcy'),
         color: Colors.orange,
-        selected: _isFeedCategorySelected('Fachowcy'),
-        onTap: () => _selectTileCategory('Fachowcy'),
+        selected: false,
+        onTap: () {
+          final openCatalog = widget.onOpenTradespersonCatalog;
+          if (openCatalog != null) {
+            openCatalog();
+            return;
+          }
+          _selectTileCategory('Fachowcy');
+        },
       ),
       'Zwierzaki' => CategoryItem(
         icon: Icons.pets,
@@ -690,47 +732,6 @@ class _HomeScreenState extends State<HomeScreen> {
     };
   }
 
-  Future<void> _showQuickAddMenu() async {
-    final choice = await showModalBottomSheet<String>(
-      context: context,
-      isDismissible: true,
-      enableDrag: true,
-      showDragHandle: true,
-      builder: (sheetContext) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.post_add_outlined),
-                title: Text(context.tr('addAnnouncement')),
-                onTap: () => Navigator.pop(sheetContext, 'announcement'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.report_gmailerrorred_outlined),
-                title: Text(context.tr('reportIssue')),
-                onTap: () => Navigator.pop(sheetContext, 'snap'),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-    if (!mounted || choice == null) return;
-    switch (choice) {
-      case 'event':
-        widget.onAddEvent?.call();
-      case 'lending':
-        (widget.onAddLending ?? widget.onAddAnnouncement).call();
-      case 'snap':
-        (widget.onSnapPost ?? widget.onAddAnnouncement).call();
-      case 'eco':
-        widget.onOpenEcoPatrol?.call();
-      default:
-        widget.onAddAnnouncement();
-    }
-  }
-
   bool _matchesLiveQuery(Announcement announcement, String query) {
     if (query.isEmpty) return true;
     final haystack =
@@ -764,10 +765,93 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _selectCategory(String category) {
     final resolved = HomeFeedCategory.canonicalId(category);
+    final next = _selectedCategory == resolved ? null : resolved;
+    _setSelectedCategory(next, scrollToFeed: next != null);
+  }
+
+  void _setSelectedCategory(String? category, {bool scrollToFeed = false}) {
+    final next = (category == null || category.isEmpty)
+        ? null
+        : HomeFeedCategory.canonicalId(category);
+    if (next == _selectedCategory && !_categorySwitching) return;
+    _heldFeed = _filterAndSortAnnouncements();
+    final gen = ++_categorySwitchGen;
     setState(() {
-      _selectedCategory = _selectedCategory == resolved ? null : resolved;
+      _selectedCategory = next;
+      _categorySwitching = true;
     });
-    unawaited(_scrollToFeed());
+    if (scrollToFeed) unawaited(_scrollToFeed());
+    _scheduleEndCategorySwitch(gen);
+  }
+
+  void _scheduleEndCategorySwitch(int gen) {
+    if (_isWidgetTest) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || gen != _categorySwitchGen) return;
+        setState(() => _categorySwitching = false);
+      });
+      return;
+    }
+    Future<void>.delayed(const Duration(milliseconds: 180), () {
+      if (!mounted || gen != _categorySwitchGen) return;
+      setState(() => _categorySwitching = false);
+    });
+  }
+
+  List<Announcement> _paintFeed(List<Announcement> filtered) {
+    if (filtered.isNotEmpty) return filtered;
+    if (_categorySwitching && _heldFeed.isNotEmpty) return _heldFeed;
+    return filtered;
+  }
+
+  int _boardStamp(List<Announcement> board) {
+    var hash = board.length;
+    for (final item in board) {
+      hash = Object.hash(
+        hash,
+        item.id,
+        item.likesCount,
+        item.isFavorite,
+        item.status,
+        item.imageBase64?.length ?? 0,
+      );
+    }
+    return hash;
+  }
+
+  int get _filterStamp => Object.hash(
+    _searchQuery,
+    _selectedCategory,
+    _sortMode,
+    _dateFilter,
+    _statusFilter,
+    _freeOnly,
+    _selectedSubDistrict,
+    Object.hashAll(widget.favoriteStreets),
+  );
+
+  List<Announcement> _mergedBoard() {
+    if (_liveItems.isEmpty) return widget.announcements;
+    return _mergeIncomingBoard(_liveItems);
+  }
+
+  List<Announcement> _ensureVisibleFeed() {
+    final merged = _mergedBoard();
+    final stamp = Object.hash(_boardStamp(merged), _filterStamp);
+    if (stamp != _visibleStamp) {
+      _visibleStamp = stamp;
+      _visibleAnnouncements = _filterAndSortAnnouncements(merged);
+    }
+    return _paintFeed(_visibleAnnouncements);
+  }
+
+  int? _feedChildIndex(Key key, List<Announcement> items) {
+    if (key is! ValueKey<String>) return null;
+    final tag = key.value;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].heroTag == tag) return i;
+    }
+    return null;
   }
 
   bool _matchesCategory(Announcement announcement, String? category) {
@@ -786,11 +870,8 @@ class _HomeScreenState extends State<HomeScreen> {
         );
   }
 
-  int get _activeMediaCount =>
-      widget.mediaOutages.where((item) => item.isActive).length;
-
   List<NeighborhoodNotification> get _notifications {
-    final items = LocalNotificationMock.build(
+    return buildChromeNotifications(
       announcements: widget.announcements,
       userSubDistrict: widget.userSubDistrict,
       neighborhoodEnabled: widget.neighborhoodNotificationsEnabled,
@@ -798,26 +879,9 @@ class _HomeScreenState extends State<HomeScreen> {
       categoryFilters: widget.notificationCategories,
       reminders: widget.reminders,
       favoriteStreets: widget.favoriteStreets,
+      mediaOutages: widget.mediaOutages,
+      readKeys: _readNotificationKeys,
     );
-    if (widget.neighborhoodNotificationsEnabled && _activeMediaCount > 0) {
-      items.add(
-        NeighborhoodNotification(
-          title: 'Pilne: awaria mediów na osiedlu',
-          body:
-              'Aktywne awarie mediów: $_activeMediaCount. Szczegóły w centrum.',
-          createdAt: DateTime(2026, 10, 13, 8, 15),
-          icon: Icons.water_drop_outlined,
-        ),
-      );
-    }
-    items.sort((first, second) => second.createdAt.compareTo(first.createdAt));
-    return items
-        .map(
-          (item) => item.copyWith(
-            isRead: item.isRead || _readNotificationKeys.contains(item.readKey),
-          ),
-        )
-        .toList();
   }
 
   int get _unreadNotificationCount =>
@@ -1132,12 +1196,18 @@ class _HomeScreenState extends State<HomeScreen> {
       onReport: widget.onReportAnnouncement == null
           ? null
           : (reason) => widget.onReportAnnouncement!(announcement, reason),
+      onBlockAuthor: widget.onBlockAuthor == null
+          ? null
+          : () => widget.onBlockAuthor!(announcement),
+      onWriteToAuthor: widget.onWriteToAuthor == null || announcement.isMine
+          ? null
+          : () => widget.onWriteToAuthor!(announcement),
     );
   }
 
   bool _popHomeSubview() {
     if (_selectedCategory != null) {
-      setState(() => _selectedCategory = null);
+      _setSelectedCategory(null);
       return true;
     }
     if (_hasActiveFilters) {
@@ -1148,7 +1218,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   bool _onHomeBack() {
-    if (_popHomeSubview()) return true;
+    if (!mounted) return true;
+    final clearedSubview = _popHomeSubview();
+    if (clearedSubview || _homeListScrolled) {
+      unawaited(_scrollToTop());
+      return true;
+    }
     if (_isWidgetTest) return true;
     final now = DateTime.now();
     final last = _lastBackAt;
@@ -1170,29 +1245,20 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<List<Announcement>>(
-      initialData: widget.announcements,
-      stream: _isWidgetTest
-          ? Stream<List<Announcement>>.value(widget.announcements)
-          : AnnouncementsFirestore.watch(),
-      builder: (context, snapshot) {
-        final mergedBoard = _mergeIncomingBoard(
-          snapshot.data ?? widget.announcements,
-        );
-        final visibleAnnouncements = _filterAndSortAnnouncements(mergedBoard);
-        final showBoardLoading =
-            !_isWidgetTest &&
-            snapshot.connectionState == ConnectionState.waiting &&
-            mergedBoard.isEmpty;
-        final showBoardError =
-            !_isWidgetTest && snapshot.hasError && widget.isOnline;
-        return PopScope(
-      canPop: false,
+    final visibleAnnouncements = _ensureVisibleFeed();
+    final showBoardLoading =
+        !_isWidgetTest && _boardLoading && visibleAnnouncements.isEmpty;
+    final showBoardError =
+        !_isWidgetTest && _boardLoadError && widget.isOnline;
+    return PopScope(
+      canPop: !widget.handleSystemBack,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
+        if (!mounted || !widget.handleSystemBack) return;
         _onHomeBack();
       },
       child: Scaffold(
+        backgroundColor: Theme.of(context).colorScheme.surface,
         floatingActionButton: WidzewUi.safeFab(
           Column(
             mainAxisSize: MainAxisSize.min,
@@ -1214,13 +1280,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 },
               ),
               FloatingActionButton(
-                heroTag: 'home-quick-add',
-                tooltip: _isWidgetTest
-                    ? context.tr('addAnnouncement')
-                    : context.tr('quickAdd'),
-                onPressed: _isWidgetTest
-                    ? widget.onAddAnnouncement
-                    : _showQuickAddMenu,
+                heroTag: 'home-add-announcement',
+                tooltip: context.tr('addAnnouncement'),
+                onPressed: widget.onAddAnnouncement,
                 child: const Icon(Icons.add),
               ),
             ],
@@ -1236,7 +1298,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   },
                 )
               : null,
-          title: Text(
+          titleSpacing: kChromeTitleSpacing,
+          title: ChromeAppBarTitle(
                 context.tr('appTitle'),
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
@@ -1245,37 +1308,16 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           backgroundColor: WidzewColors.red,
         foregroundColor: Colors.white,
-        actions: [
-          IconButton(
-              key: const ValueKey('propose-change-home'),
-              tooltip: context.tr('proposeChange'),
-              icon: const Icon(Icons.lightbulb_outline),
-              onPressed: () => unawaited(
-                ProposeChangeDialog.show(context, userName: widget.userName),
+        actionsPadding: kChromeActionsPadding,
+        actions: widget.appBarActions ??
+            [
+              MainChromeActions(
+                userName: widget.userName,
+                unreadCount: _unreadNotificationCount,
+                onOpenNotifications: _openLocalNotificationCenter,
+                onOpenSettings: widget.onOpenSettings,
               ),
-          ),
-          IconButton(
-              tooltip: context.tr('notificationsCenter'),
-            icon: Badge(
-                isLabelVisible: _unreadNotificationCount > 0,
-                label: Text('$_unreadNotificationCount'),
-              child: const Icon(Icons.notifications_none),
-            ),
-            onPressed: () => Navigator.of(context).push(
-                AppPageRoute<void>(
-                builder: (_) => NotificationCenterScreen(
-                  notifications: _notifications,
-                    onOpenNotification: (notification) {
-                      setState(
-                        () => _readNotificationKeys.add(notification.readKey),
-                      );
-                      _openNotificationTarget(notification);
-                    },
-                ),
-              ),
-            ),
-          ),
-        ],
+            ],
       ),
         body: Column(
         children: [
@@ -1288,7 +1330,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 color: const Color(0xFF6D4C41),
               ),
             Expanded(
-              child: RefreshIndicator(
+              child: ColoredBox(
+                key: const ValueKey('home-feed-host'),
+                color: Theme.of(context).colorScheme.surface,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    RefreshIndicator(
+                key: const ValueKey('home-refresh'),
                 onRefresh: _refreshFeed,
                 child: CustomScrollView(
                   key: const ValueKey('home-list'),
@@ -1340,11 +1389,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         _buildCategoryGrid(),
                         const SizedBox(height: 8),
-                        if (widget.driverMode)
-                          DriverModeBar(
-                            onRoadAlert: widget.onSnapPost,
-                            onEco: widget.onOpenEcoPatrol,
-                          ),
                         if (_isWidgetTest)
                           Builder(
                             builder: (context) {
@@ -1511,24 +1555,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     softWrap: true,
                                   ),
                                   selected: _selectedCategory == null,
-                                  onSelected: (_) => setState(() {
-                                    _selectedCategory = null;
-                                  }),
-                                ),
-                                FilterChip(
-                                  key: const ValueKey(
-                                    'category-filter-lending',
-                                  ),
-                                  label: Text(
-                                    context.tr('lendingFilter'),
-                                    softWrap: true,
-                                  ),
-                                  selected:
-                                      _selectedCategory ==
-                                      Announcement.lendingCategory,
-                                  onSelected: (_) => _selectCategory(
-                                    Announcement.lendingCategory,
-                                  ),
+                                  onSelected: (_) => _setSelectedCategory(null),
                                 ),
                                 if (_selectedCategory != null)
                                   InputChip(
@@ -1544,9 +1571,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       softWrap: true,
                                     ),
                                     tooltip: context.tr('clearCategory'),
-                                    onDeleted: () => setState(() {
-                                      _selectedCategory = null;
-                                    }),
+                                    onDeleted: () => _setSelectedCategory(null),
                                   ),
                               ],
                             ),
@@ -1803,32 +1828,21 @@ class _HomeScreenState extends State<HomeScreen> {
                       ]),
                     ),
                     if (showBoardLoading)
-                      SliverFillRemaining(
+                      const SliverFillRemaining(
                         hasScrollBody: false,
-                        child: Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const CircularProgressIndicator(),
-                              const SizedBox(height: 16),
-                              Text(context.tr('boardLoading')),
-                            ],
-                          ),
-                        ),
+                        child: SectionLoadingView(),
                       )
                     else if (visibleAnnouncements.isEmpty)
-                      SliverToBoxAdapter(
+                      SliverFillRemaining(
+                        hasScrollBody: false,
                         child: EmptyAnnouncements(
                           message: _emptyMessage(context),
                           hint: _emptyHint(context),
+                          fill: true,
                           onResetFilters: _hasActiveFilters
                               ? _resetFilters
                               : null,
-                          onAddAnnouncement:
-                              _searchQuery.trim().isEmpty &&
-                                  (_selectedSubDistrict !=
-                                          'Wszystkie osiedla' ||
-                                      _selectedCategory != null)
+                          onAddAnnouncement: _searchQuery.trim().isEmpty
                               ? widget.onAddAnnouncement
                               : null,
                         ),
@@ -1852,6 +1866,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             childCount: visibleAnnouncements.length,
                             addAutomaticKeepAlives: false,
                             addRepaintBoundaries: true,
+                            findChildIndexCallback: (key) =>
+                                _feedChildIndex(key, visibleAnnouncements),
                           ),
                         ),
                       )
@@ -1864,6 +1880,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           childCount: visibleAnnouncements.length,
                           addAutomaticKeepAlives: false,
                           addRepaintBoundaries: true,
+                          findChildIndexCallback: (key) =>
+                              _feedChildIndex(key, visibleAnnouncements),
                         ),
                       ),
                     if (_isWidgetTest)
@@ -1874,17 +1892,17 @@ class _HomeScreenState extends State<HomeScreen> {
                               selected:
                                   _selectedCategory ==
                                   Announcement.helpCategory,
-                              onSelected: (selected) => setState(() {
-                                _selectedCategory = selected
-                                    ? Announcement.helpCategory
-                                    : null;
-                              }),
+                              onSelected: (selected) => _setSelectedCategory(
+                                selected ? Announcement.helpCategory : null,
+                                scrollToFeed: selected,
+                              ),
                               onSelectNeed: (need) {
                                 _searchController.text = need;
-                                setState(() {
-                                  _selectedCategory = Announcement.helpCategory;
-                                  _searchQuery = need;
-                                });
+                                setState(() => _searchQuery = need);
+                                _setSelectedCategory(
+                                  Announcement.helpCategory,
+                                  scrollToFeed: true,
+                                );
                                 widget.onRecordSearch?.call(need);
                               },
                               onAddHelp: widget.onAddHelp,
@@ -1925,13 +1943,20 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SliverToBoxAdapter(child: SizedBox(height: 180)),
                   ],
                 ),
+                    ),
+                    if (_categorySwitching)
+                      const Positioned.fill(
+                        child: IgnorePointer(
+                          child: CategorySwitchCover(),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ],
         ),
       ),
-    );
-      },
     );
   }
 }

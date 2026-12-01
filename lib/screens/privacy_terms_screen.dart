@@ -40,9 +40,10 @@ class PrivacyTermsScreen extends StatelessWidget {
           Text('Usuwanie danych', style: titleStyle),
           const SizedBox(height: 8),
           const Text(
-            'Własne ogłoszenia możesz edytować i usuwać z profilu (Moje ogłoszenia). '
-            'Usunięcie aplikacji lub wyczyszczenie danych w ustawieniach kasuje '
-            'kopię lokalną. W sprawach konta napisz na adres administracji.',
+            'Własne ogłoszenia usuwasz z profilu. Ustawienia → Usuń moje konto '
+            'i dane kasuje profil, ogłoszenia i wizytówkę z Firestore. Cudze '
+            'wpisy ukryjesz przez Zablokuj użytkownika. Usunięcie aplikacji '
+            'kasuje kopię lokalną.',
           ),
           const SizedBox(height: 20),
           Text('Przetwarzanie danych lokalnie', style: titleStyle),

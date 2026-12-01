@@ -7,10 +7,10 @@ import '../models/borrow_terms.dart';
 import '../models/neighbor_trust.dart';
 import '../screens/report_announcement.dart';
 import '../services/board_safety.dart';
+import '../services/firestore_write_limits.dart';
 import '../utils/lending_reservation.dart';
 import '../utils/neighbor_contact.dart';
 import '../utils/neighbor_share.dart';
-import '../theme/widzew_ui.dart';
 import '../utils/relative_time.dart';
 import '../widgets/announcement_contact_links.dart';
 import '../widgets/announcement_photo.dart';
@@ -27,6 +27,7 @@ class AnnouncementDetailScreen extends StatefulWidget {
   final ValueChanged<AnnouncementStatus> onStatusChanged;
   final String currentUserName;
   final ValueChanged<String>? onReport;
+  final VoidCallback? onBlockAuthor;
   final VoidCallback? onRemindTomorrow;
   final ValueChanged<String>? onReact;
   final VoidCallback? onWriteToAuthor;
@@ -41,6 +42,7 @@ class AnnouncementDetailScreen extends StatefulWidget {
     required this.onStatusChanged,
     this.currentUserName = 'Sąsiad',
     this.onReport,
+    this.onBlockAuthor,
     this.onRemindTomorrow,
     this.onReact,
     this.onWriteToAuthor,
@@ -59,6 +61,7 @@ class _AnnouncementDetailScreenState extends State<AnnouncementDetailScreen> {
   late List<AnnouncementComment> _comments;
   late Announcement _item;
   final TextEditingController _commentController = TextEditingController();
+  final _commentGuard = OnceSubmitGuard();
 
   @override
   void initState() {
@@ -100,23 +103,34 @@ class _AnnouncementDetailScreenState extends State<AnnouncementDetailScreen> {
   }
 
   void _submitComment([String? preset]) {
-    final comment = (preset ?? _commentController.text).trim();
-    if (comment.isEmpty) return;
-    final filter = ContentFilter.inspect(comment);
-    if (filter.blocked) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(filter.message)));
-      return;
+    if (!_commentGuard.tryStart()) return;
+    try {
+      final comment = FirestoreWriteLimits.clip(
+        preset ?? _commentController.text,
+        FirestoreWriteLimits.chatMessage,
+      );
+      if (comment.isEmpty) return;
+      final filter = ContentFilter.inspect(comment);
+      if (filter.blocked) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(filter.message)));
+        return;
+      }
+      setState(() {
+        _comments = [
+          ..._comments,
+          AnnouncementComment(
+            authorName: widget.currentUserName,
+            text: comment,
+          ),
+        ];
+        _commentController.clear();
+      });
+      widget.onAddComment(comment);
+    } finally {
+      _commentGuard.finish();
     }
-    setState(() {
-      _comments = [
-        ..._comments,
-        AnnouncementComment(authorName: widget.currentUserName, text: comment),
-      ];
-      _commentController.clear();
-    });
-    widget.onAddComment(comment);
   }
 
   void _markResolved() {
@@ -201,18 +215,34 @@ class _AnnouncementDetailScreenState extends State<AnnouncementDetailScreen> {
               onPressed: () => _confirmDelete(context),
               icon: const Icon(Icons.delete_outline),
             ),
-          if (widget.onReport != null && !widget.announcement.isMine)
+          if ((widget.onReport != null || widget.onBlockAuthor != null) &&
+              !widget.announcement.isMine)
             PopupMenuButton<String>(
-              tooltip: 'Zgłoś nadużycie',
+              key: const ValueKey('announcement-detail-safety'),
+              tooltip: 'Więcej opcji',
               onSelected: (value) async {
+                if (value == 'block') {
+                  widget.onBlockAuthor?.call();
+                  if (context.mounted) Navigator.of(context).pop();
+                  return;
+                }
                 if (value != 'report') return;
                 final reason = await showAnnouncementReportDialog(context);
                 if (reason == null || !context.mounted) return;
                 widget.onReport?.call(reason);
                 if (context.mounted) Navigator.of(context).pop();
               },
-              itemBuilder: (context) => const [
-                PopupMenuItem(value: 'report', child: Text('Zgłoś nadużycie')),
+              itemBuilder: (context) => [
+                if (widget.onReport != null)
+                  const PopupMenuItem(
+                    value: 'report',
+                    child: Text('Zgłoś nadużycie'),
+                  ),
+                if (widget.onBlockAuthor != null)
+                  const PopupMenuItem(
+                    value: 'block',
+                    child: Text('Zablokuj użytkownika'),
+                  ),
               ],
             ),
           IconButton(
@@ -290,42 +320,26 @@ class _AnnouncementDetailScreenState extends State<AnnouncementDetailScreen> {
                       ),
                     ),
                   ),
-                  child: ClipRRect(
-                    borderRadius: WidzewUi.borderRadius,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minHeight: 180,
-                        maxHeight: MediaQuery.sizeOf(context).height * 0.55,
-                      ),
-                      child: Stack(
+                  child: AnnouncementPhotoFrame(
+                    overlay: const IgnorePointer(
+                      child: Align(
                         alignment: Alignment.bottomRight,
-                        children: [
-                          ColoredBox(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerHighest,
-                            child: SizedBox(
-                              width: double.infinity,
-                              child: AnnouncementPhoto(
-                                announcement: widget.announcement,
-                                fit: BoxFit.contain,
-                                memCacheWidth: MediaQuery.sizeOf(context).width,
-                                memCacheHeight:
-                                    MediaQuery.sizeOf(context).height * 0.55,
-                              ),
-                            ),
+                        child: Padding(
+                          padding: EdgeInsets.all(8),
+                          child: Chip(
+                            avatar: Icon(Icons.zoom_in, size: 18),
+                            label: Text('Pełny rozmiar'),
                           ),
-                          const IgnorePointer(
-                            child: Padding(
-                              padding: EdgeInsets.all(8),
-                              child: Chip(
-                                avatar: Icon(Icons.zoom_in, size: 18),
-                                label: Text('Pełny rozmiar'),
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
+                    ),
+                    child: AnnouncementPhoto(
+                      announcement: widget.announcement,
+                      fit: BoxFit.contain,
+                      memCacheWidth: MediaQuery.sizeOf(context).width,
+                      memCacheHeight:
+                          MediaQuery.sizeOf(context).width /
+                          AnnouncementPhotoFrame.aspectRatio,
                     ),
                   ),
                 ),
@@ -497,6 +511,19 @@ class _AnnouncementDetailScreenState extends State<AnnouncementDetailScreen> {
                       ),
                     ),
                   ],
+                  if (widget.onBlockAuthor != null &&
+                      !widget.announcement.isMine) ...[
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        key: const ValueKey('block-author-button'),
+                        onPressed: widget.onBlockAuthor,
+                        icon: const Icon(Icons.block),
+                        label: const Text('Zablokuj użytkownika'),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -542,9 +569,11 @@ class _AnnouncementDetailScreenState extends State<AnnouncementDetailScreen> {
                   controller: _commentController,
                   minLines: 1,
                   maxLines: 4,
+                  maxLength: FirestoreWriteLimits.chatMessage,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: const InputDecoration(
                     labelText: 'Dodaj komentarz',
+                    counterText: '',
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -582,7 +611,10 @@ class _AnnouncementDetailScreenState extends State<AnnouncementDetailScreen> {
                           label: const Text('Napisz do autora'),
                         ),
                       OutlinedButton.icon(
-                        onPressed: () => NeighborContact.callOrSms(context),
+                        onPressed: () => NeighborContact.callOrSms(
+                          context,
+                          widget.announcement,
+                        ),
                         icon: const Icon(Icons.phone_outlined),
                         label: const Text('Zadzwoń / SMS'),
                       ),

@@ -36,6 +36,7 @@ class Announcement {
   static const wildlifeCategory = 'Dziki / Zwierzęta w mieście';
   static const alertCategory = 'Alerty / awarie';
   static const helpCategory = 'Potrzebuję pomocy / Zaoferuj pomoc';
+  /// Dawna wartość z Firestore — nie ma jej na liście wyboru.
   static const lendingCategory = 'Wypożyczalnia / Dzielenie się';
   static const otherCategory = 'Inne';
   static const formCategories = [
@@ -50,7 +51,6 @@ class Announcement {
     'Sąsiedzi',
     'Wydarzenia',
     helpCategory,
-    lendingCategory,
     alertCategory,
     otherCategory,
   ];
@@ -58,10 +58,19 @@ class Announcement {
     'Twoja okolica',
   ];
 
+  static bool isLegacyLendingCategory(String category) {
+    final lower = category.trim().toLowerCase();
+    if (lower.isEmpty) return false;
+    return lower == lendingCategory.toLowerCase() ||
+        lower.contains('wypożyczalnia') ||
+        lower.contains('dzielenie się');
+  }
+
   static String canonicalizeCategory(String category) {
     final trimmed = category.trim();
     if (trimmed.isEmpty) return otherCategory;
     if (formCategories.contains(trimmed)) return trimmed;
+    if (isLegacyLendingCategory(trimmed)) return otherCategory;
     final lower = trimmed.toLowerCase();
     if (lower == 'zwierzaki / zgubione' ||
         lower.contains('zgubion') ||
@@ -139,11 +148,7 @@ class Announcement {
         category.toLowerCase().contains('wolont');
   }
 
-  bool get isLending {
-    return category == lendingCategory ||
-        category.toLowerCase().contains('wypożycz') ||
-        category.toLowerCase().contains('dzielen');
-  }
+  bool get isLending => isLegacyLendingCategory(category);
 
   bool get isFree {
     if (borrowTerms == BorrowTerms.free) return true;
@@ -223,6 +228,12 @@ class Announcement {
 
   String get heroTag =>
       'announcement-hero-${id.isNotEmpty ? id : publishedAt.microsecondsSinceEpoch}';
+
+  String get authorBlockKey {
+    final uid = authorUid.trim();
+    if (uid.isNotEmpty) return 'uid:$uid';
+    return 'name:${authorName.trim().toLowerCase()}';
+  }
 
   bool sameAs(Announcement other) {
     if (id.isNotEmpty && other.id.isNotEmpty) return id == other.id;

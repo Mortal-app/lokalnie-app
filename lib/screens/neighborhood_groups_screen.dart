@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../models/neighborhood_club.dart';
+import '../services/board_safety.dart';
+import '../services/firestore_write_limits.dart';
 import '../theme/widzew_colors.dart';
 import '../widgets/app_page_route.dart';
 
@@ -84,6 +86,7 @@ class _ClubChatScreen extends StatefulWidget {
 
 class _ClubChatScreenState extends State<_ClubChatScreen> {
   final _controller = TextEditingController();
+  final _sendGuard = OnceSubmitGuard();
   late List<ClubMessage> _messages;
 
   @override
@@ -99,21 +102,41 @@ class _ClubChatScreenState extends State<_ClubChatScreen> {
   }
 
   void _send() {
-    final text = _controller.text.trim();
-    if (text.isEmpty) return;
-    widget.onSend(text);
-    setState(() {
-      _messages = [
-        ..._messages,
-        ClubMessage(
-          authorName: widget.userName,
-          text: text,
-          sentAt: DateTime.now(),
-          isMine: true,
-        ),
-      ];
-    });
-    _controller.clear();
+    if (!_sendGuard.tryStart()) return;
+    try {
+      final text = _controller.text.trim();
+      if (text.isEmpty) return;
+      if (text.length > FirestoreWriteLimits.chatMessage) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(content: Text(FirestoreWriteLimits.chatTooLong)),
+          );
+        return;
+      }
+      final filter = ContentFilter.inspect(text);
+      if (filter.blocked) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(filter.message)));
+        return;
+      }
+      widget.onSend(text);
+      setState(() {
+        _messages = [
+          ..._messages,
+          ClubMessage(
+            authorName: widget.userName,
+            text: text,
+            sentAt: DateTime.now(),
+            isMine: true,
+          ),
+        ];
+      });
+      _controller.clear();
+    } finally {
+      _sendGuard.finish();
+    }
   }
 
   @override
@@ -184,10 +207,12 @@ class _ClubChatScreenState extends State<_ClubChatScreen> {
                     child: TextField(
                       controller: _controller,
                       enabled: widget.club.isJoined,
+                      maxLength: FirestoreWriteLimits.chatMessage,
                       decoration: const InputDecoration(
                         hintText: 'Napisz do grupy…',
                         border: OutlineInputBorder(),
                         isDense: true,
+                        counterText: '',
                       ),
                     ),
                   ),

@@ -4,6 +4,8 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
+import '../utils/base64_image_cache.dart';
+
 class LocalImageCompressor {
   static const maxWidth = 1200;
   static const jpegQuality = 82;
@@ -71,7 +73,9 @@ class LocalImageCompressor {
   static String? encodeListingBase64FromBytes(Uint8List bytes) {
     final jpeg = compressListingBytes(bytes);
     if (jpeg == null || jpeg.isEmpty) return null;
-    return base64Encode(jpeg);
+    final encoded = base64Encode(jpeg);
+    Base64ImageCache.remember(encoded, jpeg);
+    return encoded;
   }
 
   static Future<String?> encodeListingBase64(String path) async {

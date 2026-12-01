@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'announcement.dart';
+import 'media_outage.dart';
 import 'neighborhood_geo.dart';
 import 'neighborhood_street.dart';
 import 'neighbor_reminder.dart';
@@ -58,6 +59,84 @@ class NeighborhoodNotification {
       isRead: isRead ?? this.isRead,
     );
   }
+
+  void openChromeTarget({
+    required ValueChanged<Announcement> onOpenAnnouncement,
+    VoidCallback? onOpenMessages,
+    VoidCallback? onOpenMediaOutages,
+    VoidCallback? onOpenInfrastructure,
+    VoidCallback? onOpenCrossingReports,
+    VoidCallback? onOpenNeighborHub,
+  }) {
+    if (isNeighborMessage) {
+      onOpenMessages?.call();
+      return;
+    }
+    final linked = announcement;
+    if (isSosOrWildlife && linked != null) {
+      onOpenAnnouncement(linked);
+      return;
+    }
+    if (isMediaOutageAlert) {
+      onOpenMediaOutages?.call();
+      return;
+    }
+    if (isServiceWorks) {
+      onOpenInfrastructure?.call();
+      return;
+    }
+    if (isRoadDisruption) {
+      onOpenCrossingReports?.call();
+      return;
+    }
+    if (linked != null) {
+      onOpenAnnouncement(linked);
+      return;
+    }
+    if (isReminder) return;
+    onOpenNeighborHub?.call();
+  }
+}
+
+List<NeighborhoodNotification> buildChromeNotifications({
+  required List<Announcement> announcements,
+  required String userSubDistrict,
+  required bool neighborhoodEnabled,
+  NotificationRadius radius = NotificationRadius.allWidzew,
+  List<String> categoryFilters = const [],
+  List<NeighborReminder> reminders = const [],
+  List<String> favoriteStreets = const [],
+  List<MediaOutage> mediaOutages = const [],
+  Set<String> readKeys = const {},
+}) {
+  final items = LocalNotificationMock.build(
+    announcements: announcements,
+    userSubDistrict: userSubDistrict,
+    neighborhoodEnabled: neighborhoodEnabled,
+    radius: radius,
+    categoryFilters: categoryFilters,
+    reminders: reminders,
+    favoriteStreets: favoriteStreets,
+  );
+  final activeMedia = mediaOutages.where((item) => item.isActive).length;
+  if (neighborhoodEnabled && activeMedia > 0) {
+    items.add(
+      NeighborhoodNotification(
+        title: 'Pilne: awaria mediów na osiedlu',
+        body: 'Aktywne awarie mediów: $activeMedia. Szczegóły w centrum.',
+        createdAt: DateTime(2026, 10, 13, 8, 15),
+        icon: Icons.water_drop_outlined,
+      ),
+    );
+  }
+  items.sort((first, second) => second.createdAt.compareTo(first.createdAt));
+  return items
+      .map(
+        (item) => item.copyWith(
+          isRead: item.isRead || readKeys.contains(item.readKey),
+        ),
+      )
+      .toList();
 }
 
 class LocalNotificationMock {

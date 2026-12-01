@@ -7,6 +7,7 @@ import 'package:lokalnie_widzew/screens/tradesperson_catalog_screen.dart';
 import 'package:lokalnie_widzew/screens/tradesperson_detail_screen.dart';
 import 'package:lokalnie_widzew/screens/tradesperson_pro_benefits_screen.dart';
 import 'package:lokalnie_widzew/screens/tradesperson_subscription_screen.dart';
+import 'package:lokalnie_widzew/theme/widzew_ui.dart';
 import 'package:lokalnie_widzew/widgets/tradesperson_listing_card.dart';
 import 'package:lokalnie_widzew/services/tradesperson_store.dart';
 import 'package:lokalnie_widzew/services/local_image_compressor.dart';
@@ -107,7 +108,16 @@ void main() {
       'reviews': <Object?>[],
     });
     expect(parsed.account.card.displayName, isEmpty);
+    expect(parsed.account.card.trade, isEmpty);
     expect(parsed.boardPosts, isNotEmpty);
+  });
+
+  test('new tradesperson card does not default to Złota rączka', () {
+    const card = TradespersonCard();
+    expect(card.trade, isEmpty);
+    expect(card.hasTrade, isFalse);
+    expect(TradespersonCard.fromJson({}).trade, isEmpty);
+    expect(const TradespersonCard().trade, isNot(equals('Złota rączka')));
   });
 
   test('quality guarantee requires rating above 4.8 and five positives', () {
@@ -211,12 +221,108 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Katalog Fachowców'), findsOneWidget);
+    expect(
+      find.textContaining('Fachowcy w Twojej okolicy'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('remontowo-naprawcze'), findsNothing);
     expect(find.text('Hydraulik – Marek Nowak'), findsOneWidget);
     expect(find.text('Gwarancja Jakości'), findsWidgets);
     expect(find.text('Szukam Fachowca'), findsOneWidget);
     expect(find.text('Ulubieni'), findsOneWidget);
     expect(find.byKey(const ValueKey('district-filter-okolica')), findsNothing);
     expect(find.text('Osiedle'), findsNothing);
+
+    final firstCard = tester.widget<Card>(
+      find.byKey(const ValueKey('tradesperson-pro-hydraulik-olechow')),
+    );
+    expect(firstCard.margin, TradespersonListingCard.cardMargin);
+    expect(
+      (firstCard.margin as EdgeInsets).bottom,
+      greaterThanOrEqualTo(12),
+    );
+    final shape = firstCard.shape as RoundedRectangleBorder;
+    expect(shape.borderRadius, WidzewUi.borderRadius);
+    expect(shape.side.width, greaterThan(0));
+    expect(
+      find.byKey(const ValueKey('tradesperson-pro-remonty-widzew')),
+      findsOneWidget,
+    );
+    expect(find.text('PRO aktywne'), findsWidgets);
+    expect(find.text('Zweryfikowany Fachowiec'), findsWidgets);
+    expect(
+      find.byKey(const ValueKey('tradesperson-contact-pro-hydraulik-olechow')),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('Zadzwoń'), findsWidgets);
+    expect(find.byTooltip('SMS'), findsWidgets);
+    expect(find.byTooltip('Dodaj do ulubionych'), findsWidgets);
+
+    final listPadding = tester.widget<SliverPadding>(
+      find.byKey(const ValueKey('tradesperson-catalog-list')),
+    );
+    expect(
+      (listPadding.padding as EdgeInsets).bottom,
+      greaterThanOrEqualTo(WidzewUi.fabScrollBottom),
+    );
+  });
+
+  testWidgets('listing card separates header, badges and contact', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TradespersonListingCard(
+            listing: TradespersonCatalog.seeded().first,
+            isFavorite: false,
+            onOpen: () {},
+            onToggleFavorite: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hydraulik – Marek Nowak'), findsOneWidget);
+    expect(find.byTooltip('Dodaj do ulubionych'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('tradesperson-badges-pro-hydraulik-olechow')),
+      findsOneWidget,
+    );
+    expect(find.text('PRO aktywne'), findsOneWidget);
+    expect(find.text('Zweryfikowany Fachowiec'), findsOneWidget);
+    expect(find.text('Gwarancja Jakości'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('tradesperson-contact-pro-hydraulik-olechow')),
+      findsOneWidget,
+    );
+    expect(find.text('+48 600 111 222'), findsOneWidget);
+    expect(find.byTooltip('Zadzwoń'), findsOneWidget);
+    expect(find.byTooltip('SMS'), findsOneWidget);
+
+    final nameTop = tester.getTopLeft(find.text('Hydraulik – Marek Nowak')).dy;
+    final badgesTop = tester
+        .getTopLeft(
+          find.byKey(
+            const ValueKey('tradesperson-badges-pro-hydraulik-olechow'),
+          ),
+        )
+        .dy;
+    final contactTop = tester
+        .getTopLeft(
+          find.byKey(
+            const ValueKey('tradesperson-contact-pro-hydraulik-olechow'),
+          ),
+        )
+        .dy;
+    expect(badgesTop, greaterThan(nameTop + 24));
+    expect(contactTop, greaterThan(badgesTop + 24));
   });
 
   testWidgets('job board shows urgent badge for seeded lock request', (
@@ -272,6 +378,157 @@ void main() {
     expect(find.text('Przywróć zakupy'), findsOneWidget);
     expect(find.text(ProProduct.fallbackPriceLabel), findsOneWidget);
   });
+
+  testWidgets(
+    'own tradesperson card uses a neutral title and edit actions',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      var edited = false;
+      var activating = false;
+      const listing = TradespersonListing(
+        id: 'mine-listing',
+        displayName: 'Anna Nowak',
+        trade: '',
+        description: 'Uzupełnij wizytówkę i aktywuj abonament PRO, żeby publikować ofertę.',
+        rateLabel: 'stawka do uzupełnienia',
+        phone: '',
+        subDistrict: 'Twoja okolica',
+        isPro: false,
+        isMine: true,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TradespersonDetailScreen(
+            listing: listing,
+            clientName: 'Anna Nowak',
+            onSubmitJob: (_) {},
+            onEditCard: () => edited = true,
+            onActivatePro: () => activating = true,
+            onOpenPortfolio: () {},
+            onOpenPriceList: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Twoja wizytówka'), findsOneWidget);
+      expect(find.text('Anna Nowak'), findsOneWidget);
+      expect(find.text('Złota rączka'), findsNothing);
+      expect(find.text('PRO Wygasł'), findsNothing);
+      expect(find.text('PRO nieaktywne'), findsWidgets);
+      expect(find.text('Specjalizacja'), findsOneWidget);
+      expect(
+        find.text('Uzupełnij specjalizację w edycji wizytówki'),
+        findsOneWidget,
+      );
+      expect(find.text('Okolica'), findsOneWidget);
+      expect(find.text('Twoja okolica'), findsOneWidget);
+      expect(find.text('Abonament'), findsOneWidget);
+      expect(find.text('Edytuj wizytówkę'), findsOneWidget);
+      expect(find.text('Aktywuj abonament PRO'), findsWidgets);
+      expect(find.text('Poproś o wycenę'), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('edit-tradesperson-card')));
+      await tester.pumpAndSettle();
+      expect(edited, isTrue);
+      await tester.tap(find.text('Aktywuj abonament PRO').first);
+      await tester.pumpAndSettle();
+      expect(activating, isTrue);
+    },
+  );
+
+  testWidgets(
+    'own tradesperson card shows chosen trade without forcing Złota rączka',
+    (tester) async {
+      const listing = TradespersonListing(
+        id: 'mine-hydraulik',
+        displayName: 'Anna Hydraulik',
+        trade: 'Hydraulika',
+        description: 'Awarie kranów w okolicy.',
+        rateLabel: 'od 120 zł',
+        phone: '',
+        subDistrict: 'Olechów',
+        isPro: true,
+        isMine: true,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TradespersonDetailScreen(
+            listing: listing,
+            clientName: 'Anna Hydraulik',
+            onSubmitJob: (_) {},
+            onEditCard: () {},
+            onActivatePro: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Twoja wizytówka'), findsOneWidget);
+      expect(find.text('Anna Hydraulik'), findsOneWidget);
+      expect(find.text('Hydraulika'), findsOneWidget);
+      expect(find.text('Olechów'), findsOneWidget);
+      expect(find.text('PRO aktywne'), findsWidgets);
+      expect(find.text('Złota rączka'), findsNothing);
+      expect(find.text('Aktywuj abonament PRO'), findsNothing);
+      expect(find.text('Edytuj wizytówkę'), findsOneWidget);
+      expect(
+        find.text('Oferta i kontakt są widoczne w katalogu dla klientów.'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'catalog own listing preview does not force Złota rączka',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TradespersonCatalogScreen(
+            account: const TradespersonAccount(isTradesperson: true),
+            clientName: 'Sąsiad',
+            helpPosts: const [],
+            onSubmitJob: (_) {},
+            onOpenSubscription: () {},
+            onPublishMine: () {},
+            onAddHelpPost: (_) {},
+            onAcceptHelpPost: (_) {},
+            onToggleFavorite: (_) {},
+            onOpenCard: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Złota rączka'), findsNothing);
+      expect(find.text('Twoja wizytówka fachowca'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Twoja wizytówka fachowca'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Twoja wizytówka fachowca'));
+      await tester.pumpAndSettle();
+      expect(find.text('Twoja wizytówka'), findsOneWidget);
+      expect(find.text('Złota rączka'), findsNothing);
+      expect(find.text('Okolica'), findsOneWidget);
+      expect(find.text('Twoja okolica'), findsOneWidget);
+      expect(find.text('PRO nieaktywne'), findsWidgets);
+      expect(find.text('Edytuj wizytówkę'), findsOneWidget);
+      expect(find.text('Aktywuj abonament PRO'), findsWidgets);
+    },
+  );
 
   testWidgets('PRO benefits and tradesperson profile render', (tester) async {
     final listing = TradespersonCatalog.seeded().first;

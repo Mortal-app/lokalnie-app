@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../utils/flutter_runtime.dart';
 import '../utils/privacy_log.dart';
 import 'firebase_session.dart';
+import 'firestore_write_limits.dart';
 
 /// Kolekcja `content_reports` — zgłoszenia nieodpowiednich treści.
 class ContentReportsFirestore {
@@ -14,8 +15,14 @@ class ContentReportsFirestore {
     String title = '',
   }) async {
     if (isFlutterWidgetTest) return true;
-    final id = announcementId.trim();
-    final why = reason.trim();
+    final id = FirestoreWriteLimits.clip(
+      announcementId,
+      FirestoreWriteLimits.announcementId,
+    );
+    final why = FirestoreWriteLimits.clip(
+      reason,
+      FirestoreWriteLimits.reportReason,
+    );
     if (id.isEmpty || why.isEmpty) return false;
     try {
       await FirebaseSession.ensureSignedIn();
@@ -24,7 +31,10 @@ class ContentReportsFirestore {
       await FirebaseFirestore.instance.collection(collection).add({
         'announcementId': id,
         'reason': why,
-        'title': title,
+        'title': FirestoreWriteLimits.clip(
+          title,
+          FirestoreWriteLimits.reportTitle,
+        ),
         'reporterUid': uid,
         'createdAt': FieldValue.serverTimestamp(),
       });

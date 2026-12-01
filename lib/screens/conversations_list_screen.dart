@@ -7,7 +7,9 @@ import '../models/neighbor_message.dart';
 import '../theme/widzew_colors.dart';
 import '../theme/widzew_ui.dart';
 import '../utils/relative_time.dart';
+import '../widgets/app_pull_refresh.dart';
 import '../widgets/empty_announcements.dart';
+import '../widgets/main_chrome_actions.dart';
 
 class MessagesHub extends StatelessWidget {
   final List<NeighborConversation> conversations;
@@ -15,6 +17,10 @@ class MessagesHub extends StatelessWidget {
   final ValueChanged<NeighborConversation> onOpenConversation;
   final VoidCallback onCloseConversation;
   final Widget Function(NeighborConversation conversation) chatBuilder;
+  final ValueChanged<NeighborConversation>? onBlockPeer;
+  final Future<void> Function()? onRefresh;
+  final VoidCallback? onBrowseBoard;
+  final List<Widget>? appBarActions;
 
   const MessagesHub({
     super.key,
@@ -23,6 +29,10 @@ class MessagesHub extends StatelessWidget {
     required this.onOpenConversation,
     required this.onCloseConversation,
     required this.chatBuilder,
+    this.onBlockPeer,
+    this.onRefresh,
+    this.onBrowseBoard,
+    this.appBarActions,
   });
 
   @override
@@ -35,6 +45,10 @@ class MessagesHub extends StatelessWidget {
           child: ConversationsListScreen(
             conversations: conversations,
             onOpenConversation: onOpenConversation,
+            onBlockPeer: onBlockPeer,
+            onRefresh: onRefresh,
+            onBrowseBoard: onBrowseBoard,
+            appBarActions: appBarActions,
           ),
         ),
         if (active != null)
@@ -56,40 +70,80 @@ class MessagesHub extends StatelessWidget {
 class ConversationsListScreen extends StatelessWidget {
   final List<NeighborConversation> conversations;
   final ValueChanged<NeighborConversation> onOpenConversation;
+  final ValueChanged<NeighborConversation>? onBlockPeer;
+  final Future<void> Function()? onRefresh;
+  final VoidCallback? onBrowseBoard;
+  final List<Widget>? appBarActions;
 
   const ConversationsListScreen({
     super.key,
     required this.conversations,
     required this.onOpenConversation,
+    this.onBlockPeer,
+    this.onRefresh,
+    this.onBrowseBoard,
+    this.appBarActions,
   });
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('messagesTitle'))),
-      body: conversations.isEmpty
-          ? EmptyAnnouncements(
-              message: context.tr('conversationsEmpty'),
-              icon: Icons.forum_outlined,
-              fill: true,
-            )
-          : ListView.separated(
+      appBar: AppBar(
+        titleSpacing: kChromeTitleSpacing,
+        title: ChromeAppBarTitle(context.tr('messagesTitle')),
+        actionsPadding: kChromeActionsPadding,
+        actions: appBarActions,
+      ),
+      body: AppPullRefresh(
+        indicatorKey: const ValueKey('conversations-refresh'),
+        onRefresh: onRefresh ?? AppPullRefresh.settle,
+        child: conversations.isEmpty
+            ? ListView(
+                key: const ValueKey('conversations-list'),
+                physics: AppPullRefresh.physics,
+                padding: const EdgeInsets.only(bottom: 80, top: 24),
+                children: [
+                  EmptyAnnouncements(
+                    message: context.tr('conversationsEmpty'),
+                    hint: context.tr('conversationsEmptyHint'),
+                    icon: Icons.forum_outlined,
+                    onAddAnnouncement: onBrowseBoard,
+                    actionLabel: context.tr('browseBoard'),
+                    actionIcon: Icons.campaign_outlined,
+                  ),
+                ],
+              )
+            : ListView.separated(
               key: const ValueKey('conversations-list'),
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 80),
               scrollCacheExtent: WidzewUi.listCacheExtent,
               shrinkWrap: false,
-              physics: const ClampingScrollPhysics(),
+              physics: AppPullRefresh.physics,
               itemCount: conversations.length,
               addAutomaticKeepAlives: false,
+              addRepaintBoundaries: true,
+              findItemIndexCallback: (key) {
+                if (key is! ValueKey<String>) return null;
+                final id = key.value.replaceFirst('conversation-', '');
+                for (var i = 0; i < conversations.length; i++) {
+                  if (conversations[i].id == id) return i;
+                }
+                return null;
+              },
               separatorBuilder: (_, _) => const SizedBox(height: 4),
               itemBuilder: (context, index) {
                 final conversation = conversations[index];
                 return _ConversationTile(
+                  key: ValueKey('conversation-${conversation.id}'),
                   conversation: conversation,
                   onTap: () => onOpenConversation(conversation),
+                  onBlock: onBlockPeer == null
+                      ? null
+                      : () => onBlockPeer!(conversation),
                 );
               },
             ),
+      ),
     );
   }
 }
@@ -97,8 +151,14 @@ class ConversationsListScreen extends StatelessWidget {
 class _ConversationTile extends StatelessWidget {
   final NeighborConversation conversation;
   final VoidCallback onTap;
+  final VoidCallback? onBlock;
 
-  const _ConversationTile({required this.conversation, required this.onTap});
+  const _ConversationTile({
+    super.key,
+    required this.conversation,
+    required this.onTap,
+    this.onBlock,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -110,9 +170,23 @@ class _ConversationTile extends StatelessWidget {
         margin: EdgeInsets.zero,
         elevation: 0,
         child: ListTile(
-          key: ValueKey('conversation-${conversation.id}'),
           isThreeLine: conversation.listingTitle.isNotEmpty,
           onTap: onTap,
+          trailing: onBlock == null
+              ? null
+              : PopupMenuButton<String>(
+                  key: ValueKey('block-conversation-${conversation.id}'),
+                  tooltip: 'Więcej opcji',
+                  onSelected: (value) {
+                    if (value == 'block') onBlock?.call();
+                  },
+                  itemBuilder: (context) => const [
+                    PopupMenuItem(
+                      value: 'block',
+                      child: Text('Zablokuj użytkownika'),
+                    ),
+                  ],
+                ),
           leading: CircleAvatar(
             backgroundColor: WidzewColors.redSoft,
             child: Icon(

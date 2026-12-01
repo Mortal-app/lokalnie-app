@@ -8,10 +8,12 @@ import '../models/announcement.dart';
 import '../services/announcement_storage.dart';
 import '../services/app_image_picker.dart';
 import '../services/board_safety.dart';
+import '../services/firestore_write_limits.dart';
 import '../services/form_draft_store.dart';
 import '../services/widzew_location.dart';
 import '../utils/flutter_runtime.dart';
 import '../theme/widzew_ui.dart';
+import '../widgets/announcement_photo.dart';
 import '../widgets/route_pop_scope.dart';
 
 class SnapPostScreen extends StatefulWidget {
@@ -120,11 +122,16 @@ class _SnapPostScreenState extends State<SnapPostScreen> {
   }
 
   var _submitting = false;
+  final _submitGuard = OnceSubmitGuard();
 
   Future<void> _submit() async {
-    if (_submitting) return;
-    final description = _descriptionController.text.trim();
+    if (!_submitGuard.tryStart()) return;
+    final description = FirestoreWriteLimits.clip(
+      _descriptionController.text,
+      FirestoreWriteLimits.description,
+    );
     if (description.isEmpty && (_imagePath == null || _imagePath!.isEmpty)) {
+      _submitGuard.finish();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Dodaj zdjęcie albo krótki opis.')),
       );
@@ -132,18 +139,18 @@ class _SnapPostScreenState extends State<SnapPostScreen> {
     }
     final filter = ContentFilter.inspect(description);
     if (filter.blocked) {
+      _submitGuard.finish();
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(filter.message)));
       return;
     }
+    setState(() => _submitting = true);
     final path = _imagePath;
     String? imageBase64;
     if (path != null && path.isNotEmpty && !isFlutterWidgetTest) {
-      setState(() => _submitting = true);
       final encoded = await AnnouncementStorage.uploadResult(localPath: path);
       if (!mounted) return;
-      setState(() => _submitting = false);
       imageBase64 = encoded.imageBase64;
       if (!encoded.isOk) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -189,7 +196,6 @@ class _SnapPostScreenState extends State<SnapPostScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final previewFill = scheme.surfaceContainerHighest;
     final gpsOk = _fix?.success == true;
 
     return RoutePopScope(
@@ -254,47 +260,33 @@ class _SnapPostScreenState extends State<SnapPostScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          AspectRatio(
-            aspectRatio: 16 / 9,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: previewFill,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: _imagePath == null
-                  ? Center(
-                      child: Icon(
-                        Icons.photo_camera_outlined,
-                        size: 48,
-                        color: scheme.onSurface,
-                      ),
-                    )
-                  : ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: _showFilePreview
-                          ? Image.file(
-                              File(_imagePath!),
-                              fit: BoxFit.cover,
-                              cacheWidth: WidzewUi.imageCachePixels(
-                                context,
-                                MediaQuery.sizeOf(context).width,
-                              ),
-                              cacheHeight: WidzewUi.imageCachePixels(
-                                context,
-                                MediaQuery.sizeOf(context).width * 9 / 16,
-                              ),
-                            )
-                          : ColoredBox(
-                              color: previewFill,
-                              child: Center(
-                                child: Icon(
-                                  Icons.image,
-                                  color: scheme.onSurface,
-                                ),
-                              ),
-                            ),
+          AnnouncementPhotoFrame(
+            child: _imagePath == null
+                ? Center(
+                    child: Icon(
+                      Icons.photo_camera_outlined,
+                      size: 48,
+                      color: scheme.onSurface,
                     ),
-            ),
+                  )
+                : _showFilePreview
+                ? Image.file(
+                    File(_imagePath!),
+                    fit: BoxFit.contain,
+                    gaplessPlayback: true,
+                    cacheWidth: WidzewUi.imageCachePixels(
+                      context,
+                      MediaQuery.sizeOf(context).width,
+                    ),
+                    cacheHeight: WidzewUi.imageCachePixels(
+                      context,
+                      MediaQuery.sizeOf(context).width /
+                          AnnouncementPhotoFrame.aspectRatio,
+                    ),
+                  )
+                : Center(
+                    child: Icon(Icons.image, color: scheme.onSurface),
+                  ),
           ),
           const SizedBox(height: 12),
           FilledButton.tonalIcon(
@@ -307,9 +299,11 @@ class _SnapPostScreenState extends State<SnapPostScreen> {
             controller: _descriptionController,
             minLines: 2,
             maxLines: 4,
+            maxLength: FirestoreWriteLimits.description,
             decoration: const InputDecoration(
               labelText: 'Krótki opis (opcjonalnie)',
               hintText: 'Np. dziura w jezdni przy Twojej ulicy',
+              counterText: '',
               border: OutlineInputBorder(),
             ),
           ),

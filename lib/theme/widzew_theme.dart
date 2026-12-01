@@ -48,14 +48,12 @@ class WidzewTheme {
 
   static ThemeData light({
     bool seniorMode = false,
-    bool driverMode = false,
     WidzewSkin skin = WidzewSkin.classic,
     bool highContrast = false,
     bool readability = false,
   }) => _build(
     Brightness.light,
     seniorMode: seniorMode,
-    driverMode: driverMode,
     skin: skin,
     highContrast: highContrast,
     readability: readability,
@@ -63,14 +61,12 @@ class WidzewTheme {
 
   static ThemeData dark({
     bool seniorMode = false,
-    bool driverMode = false,
     WidzewSkin skin = WidzewSkin.classic,
     bool highContrast = false,
     bool readability = false,
   }) => _build(
     Brightness.dark,
     seniorMode: seniorMode,
-    driverMode: driverMode,
     skin: skin,
     highContrast: highContrast,
     readability: readability,
@@ -79,7 +75,6 @@ class WidzewTheme {
   static ThemeData _build(
     Brightness brightness, {
     bool seniorMode = false,
-    bool driverMode = false,
     WidzewSkin skin = WidzewSkin.classic,
     bool highContrast = false,
     bool readability = false,
@@ -110,7 +105,7 @@ class WidzewTheme {
         onSurface: isDark ? const Color(0xFFFFFFFF) : const Color(0xFF000000),
       );
     }
-    final largeType = seniorMode || driverMode || readability;
+    final largeType = seniorMode || readability;
     final ink = isDark ? WidzewColors.inkOnDark : WidzewColors.ink;
 
     return ThemeData(
@@ -123,18 +118,12 @@ class WidzewTheme {
       visualDensity: largeType
           ? VisualDensity.comfortable
           : VisualDensity.standard,
-      textTheme: _textTheme(brightness, largeType, extraLarge: driverMode),
-      primaryTextTheme: _textTheme(
-        brightness,
-        largeType,
-        extraLarge: driverMode,
-      ),
+      textTheme: _textTheme(brightness, largeType),
+      primaryTextTheme: _textTheme(brightness, largeType),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           shape: WidzewUi.shape,
           padding: WidzewUi.buttonPadding,
-          minimumSize: driverMode ? const Size.fromHeight(56) : null,
-          textStyle: driverMode ? const TextStyle(fontSize: 18) : null,
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -267,11 +256,7 @@ class WidzewTheme {
     );
   }
 
-  static TextTheme _textTheme(
-    Brightness brightness,
-    bool large, {
-    bool extraLarge = false,
-  }) {
+  static TextTheme _textTheme(Brightness brightness, bool large) {
     final base = ThemeData(
       useMaterial3: true,
       brightness: brightness,
@@ -281,16 +266,12 @@ class WidzewTheme {
         : WidzewColors.ink;
     var themed = base.apply(bodyColor: color, displayColor: color);
     if (!large) return themed;
-    final bump = extraLarge ? 4.0 : 0.0;
     return themed.copyWith(
-      bodyLarge: themed.bodyLarge?.copyWith(fontSize: 18 + bump, height: 1.35),
-      bodyMedium: themed.bodyMedium?.copyWith(
-        fontSize: 16 + bump,
-        height: 1.35,
-      ),
-      titleMedium: themed.titleMedium?.copyWith(fontSize: 20 + bump),
-      titleLarge: themed.titleLarge?.copyWith(fontSize: 24 + bump),
-      labelLarge: themed.labelLarge?.copyWith(fontSize: 16 + bump),
+      bodyLarge: themed.bodyLarge?.copyWith(fontSize: 18, height: 1.35),
+      bodyMedium: themed.bodyMedium?.copyWith(fontSize: 16, height: 1.35),
+      titleMedium: themed.titleMedium?.copyWith(fontSize: 20),
+      titleLarge: themed.titleLarge?.copyWith(fontSize: 24),
+      labelLarge: themed.labelLarge?.copyWith(fontSize: 16),
     );
   }
 }

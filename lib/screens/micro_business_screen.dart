@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/micro_business.dart';
 import '../theme/widzew_ui.dart';
+import '../widgets/dialog_text_owner.dart';
 
 class MicroBusinessScreen extends StatefulWidget {
   final List<MicroBusiness> items;
@@ -40,29 +41,34 @@ class _MicroBusinessScreenState extends State<MicroBusinessScreen> {
   }
 
   Future<void> _review(MicroBusiness item) async {
-    final controller = TextEditingController();
     final text = await showDialog<String>(
       context: context,
       barrierDismissible: true,
-      builder: (context) => AlertDialog(
-        title: const Text('Opinia mieszkańca'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(labelText: 'Krótka opinia'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Anuluj'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('Dodaj'),
-          ),
-        ],
+      builder: (dialogContext) => DialogTextOwner(
+        builder: (dialogContext, controllers, focusNodes) {
+          final controller = controllers.first;
+          return AlertDialog(
+            title: const Text('Opinia mieszkańca'),
+            content: TextField(
+              controller: controller,
+              focusNode: focusNodes.first,
+              decoration: const InputDecoration(labelText: 'Krótka opinia'),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => popDialogSafely(dialogContext),
+                child: const Text('Anuluj'),
+              ),
+              FilledButton(
+                onPressed: () =>
+                    popDialogSafely(dialogContext, controller.text.trim()),
+                child: const Text('Dodaj'),
+              ),
+            ],
+          );
+        },
       ),
     );
-    controller.dispose();
     if (text == null || text.isEmpty) return;
     setState(() {
       _items = _items

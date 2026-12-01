@@ -18,7 +18,9 @@ class AnnouncementCard extends StatelessWidget {
   final VoidCallback onFavoriteToggle;
   final VoidCallback onLike;
   final ValueChanged<String>? onReport;
+  final VoidCallback? onBlockAuthor;
   final ValueChanged<String>? onReact;
+  final VoidCallback? onWriteToAuthor;
   final bool useHero;
   final bool compact;
 
@@ -29,7 +31,9 @@ class AnnouncementCard extends StatelessWidget {
     required this.onFavoriteToggle,
     required this.onLike,
     this.onReport,
+    this.onBlockAuthor,
     this.onReact,
+    this.onWriteToAuthor,
     this.useHero = true,
     this.compact = false,
   });
@@ -96,14 +100,12 @@ class AnnouncementCard extends StatelessWidget {
                     type: MaterialType.transparency,
                     child: InkWell(
                       onTap: () => _openPhotoLightbox(context),
-                      child: SizedBox(
-                        height: compact ? 88 : 140,
+                      child: AnnouncementPhotoFrame(
+                        compact: compact,
                         child: AnnouncementPhoto(
                           announcement: announcement,
-                          memCacheWidth: compact
-                              ? MediaQuery.sizeOf(context).width / 2
-                              : MediaQuery.sizeOf(context).width,
-                          memCacheHeight: compact ? 88 : 140,
+                          fit: BoxFit.contain,
+                          compact: compact,
                         ),
                       ),
                     ),
@@ -347,21 +349,50 @@ class AnnouncementCard extends StatelessWidget {
                         onPressed: () => _handleMenu(context, 'report'),
                         icon: const Icon(Icons.flag_outlined, size: 20),
                       ),
-                    if (onReport != null && !announcement.isMine)
+                    if (onBlockAuthor != null && !announcement.isMine)
+                      IconButton(
+                        tooltip: 'Zablokuj użytkownika',
+                        onPressed: () => _handleMenu(context, 'block'),
+                        icon: const Icon(Icons.block, size: 20),
+                      ),
+                    if ((onReport != null || onBlockAuthor != null) &&
+                        !announcement.isMine)
                       PopupMenuButton<String>(
+                        key: ValueKey('announcement-safety-${announcement.heroTag}'),
                         tooltip: 'Więcej opcji',
                         onSelected: (value) => _handleMenu(context, value),
-                        itemBuilder: (context) => const [
-                          PopupMenuItem(
-                            value: 'report',
-                            child: Text('Zgłoś nadużycie'),
-                          ),
+                        itemBuilder: (context) => [
+                          if (onReport != null)
+                            const PopupMenuItem(
+                              value: 'report',
+                              child: Text('Zgłoś nadużycie'),
+                            ),
+                          if (onBlockAuthor != null)
+                            const PopupMenuItem(
+                              value: 'block',
+                              child: Text('Zablokuj użytkownika'),
+                            ),
                         ],
                         icon: const Icon(Icons.more_vert, size: 20),
                       ),
                   ],
                 ),
               ),
+              if (onWriteToAuthor != null && !announcement.isMine)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: FilledButton.tonalIcon(
+                      key: ValueKey(
+                        'card-write-to-author-${announcement.heroTag}',
+                      ),
+                      onPressed: onWriteToAuthor,
+                      icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                      label: const Text('Napisz'),
+                    ),
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
                 child: AnnouncementReactionsBar(
@@ -383,6 +414,10 @@ class AnnouncementCard extends StatelessWidget {
   }
 
   Future<void> _handleMenu(BuildContext context, String value) async {
+    if (value == 'block') {
+      onBlockAuthor?.call();
+      return;
+    }
     if (value != 'report') return;
     final reason = await showAnnouncementReportDialog(context);
     if (reason == null || !context.mounted) return;

@@ -15,8 +15,9 @@ class RoutePopScope extends StatelessWidget {
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
-        final navigator = Navigator.of(context);
-        if (!navigator.canPop()) return;
+        if (!context.mounted) return;
+        final navigator = Navigator.maybeOf(context);
+        if (navigator == null || !navigator.canPop()) return;
         navigator.pop(result);
       },
       child: child,

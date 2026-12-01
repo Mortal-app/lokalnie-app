@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_locale.dart';
+import '../utils/play_demo_data.dart';
 import 'announcement.dart';
 import 'barter_offer.dart';
 import 'camp_gear.dart';
@@ -287,10 +288,10 @@ class AppSnapshot {
   final List<FoodSpot> foodSpots;
   final List<LocalDeal> localDeals;
   final List<NeighborReminder> reminders;
-  final bool driverMode;
   final List<BookOffer> bookOffers;
   final List<TimeBankOffer> timeBankOffers;
   final int timeBankHours;
+  final int appUsageMs;
   final List<String> favoriteStreets;
   final List<ParcelLocker> parcelLockers;
   final List<CharityDrive> charityDrives;
@@ -348,6 +349,7 @@ class AppSnapshot {
   final List<TimelineEra> timelineEras;
   final List<String> pinnedAnnouncementKeys;
   final List<String> blockedAnnouncementKeys;
+  final List<String> blockedAuthorKeys;
   final List<EvChargingOffer> evChargingOffers;
   final List<TailorOffer> tailorOffers;
   final List<StudentRide> studentRides;
@@ -587,10 +589,10 @@ class AppSnapshot {
     this.foodSpots = const [],
     this.localDeals = const [],
     this.reminders = const [],
-    this.driverMode = false,
     this.bookOffers = const [],
     this.timeBankOffers = const [],
     this.timeBankHours = 0,
+    this.appUsageMs = 0,
     this.favoriteStreets = const [],
     this.parcelLockers = const [],
     this.charityDrives = const [],
@@ -648,6 +650,7 @@ class AppSnapshot {
     this.timelineEras = const [],
     this.pinnedAnnouncementKeys = const [],
     this.blockedAnnouncementKeys = const [],
+    this.blockedAuthorKeys = const [],
     this.evChargingOffers = const [],
     this.tailorOffers = const [],
     this.studentRides = const [],
@@ -863,70 +866,80 @@ class AppSnapshot {
     this.soundAlerts = const SoundAlertPrefs(),
   });
 
-  factory AppSnapshot.initial() => AppSnapshot(
+  factory AppSnapshot.initial() {
+    if (!PlayDemoData.enabled) {
+      return AppSnapshot(
+        announcements: const [],
+        userName: 'Sąsiad',
+        defaultSubDistrict: Announcement.subDistricts.first,
+        isDarkMode: false,
+        createdAnnouncementCount: 0,
+      );
+    }
+    return AppSnapshot(
     announcements: [
-      Announcement(
-        title: 'Uwaga! Dziki przy ul. Leśnej / w pobliżu parku',
-        category: Announcement.wildlifeCategory,
-        subDistrict: 'Twoja okolica',
-        time: '10 min temu',
-        icon: Icons.warning_amber_rounded,
-        publishedAt: DateTime(2026, 10, 13, 13, 20),
-        description:
-            'Dziki widziane w pobliżu bloków przy ul. Leśnej i parku. Zachowaj ostrożność, nie podchodź do zwierząt i nie dokarmiaj ich.',
-        likesCount: 8,
-        viewsCount: 34,
-        authorName: 'Sąsiadka',
-      ),
-      Announcement(
-        title: 'Poszukiwany hydraulik - ul. Główna',
-        category: 'Fachowcy',
-        subDistrict: 'Twoja okolica',
-        time: '15 min temu',
-        icon: Icons.build,
-        publishedAt: DateTime(2026, 10, 13, 12, 30),
-        description:
-            'Szukam sprawdzonego hydraulika do naprawy cieknącego kranu. Proszę o kontakt z orientacyjnym terminem i ceną.',
-        viewsCount: 18,
-        authorName: 'Sąsiad',
-      ),
-      Announcement(
-        title: 'Znaleziono klucze w parku osiedlowym',
-        category: 'Zwierzaki / Zgubione',
-        subDistrict: 'Twoja okolica',
-        time: '1 godz. temu',
-        icon: Icons.search,
-        publishedAt: DateTime(2026, 10, 13, 11, 45),
-        description:
-            'Klucze znalezione przy głównej alejce parku. Właściciel może opisać brelok i odebrać je po kontakcie.',
-        viewsCount: 22,
-        authorName: 'Sąsiad',
-      ),
-      Announcement(
-        title: 'Awaria oświetlenia przy ul. Szkolnej',
-        category: 'Uwaga/Ostrzeżenie',
-        subDistrict: 'Twoja okolica',
-        time: '2 godz. temu',
-        icon: Icons.warning_amber_rounded,
-        publishedAt: DateTime(2026, 10, 13, 10, 30),
-        description:
-            'Nie działa oświetlenie uliczne w okolicy skrzyżowania. Zachowaj ostrożność po zmroku.',
-        viewsCount: 15,
-        authorName: 'Sąsiadka',
-      ),
-      Announcement(
-        title: 'Oddam sprawną pralkę za darmo (odbiór na osiedlu)',
-        category: 'Oddam/Kupię',
-        subDistrict: 'Twoja okolica',
-        time: '3 godz. temu',
-        icon: Icons.card_giftcard,
-        publishedAt: DateTime(2026, 10, 13, 9, 45),
-        description:
-            'Pralka jest sprawna, do odbioru osobistego na osiedlu. Transport we własnym zakresie.',
-        viewsCount: 9,
-        authorName: 'Sąsiad',
-        price: '0 zł',
-      ),
+        Announcement(
+          title: 'Uwaga! Dziki przy ul. Leśnej / w pobliżu parku',
+          category: Announcement.wildlifeCategory,
+          subDistrict: 'Twoja okolica',
+          time: '10 min temu',
+          icon: Icons.warning_amber_rounded,
+          publishedAt: DateTime(2026, 10, 13, 13, 20),
+          description:
+              'Dziki widziane w pobliżu bloków przy ul. Leśnej i parku. Zachowaj ostrożność, nie podchodź do zwierząt i nie dokarmiaj ich.',
+          likesCount: 8,
+          viewsCount: 34,
+          authorName: 'Sąsiadka',
+        ),
+        Announcement(
+          title: 'Poszukiwany hydraulik - ul. Główna',
+          category: 'Fachowcy',
+          subDistrict: 'Twoja okolica',
+          time: '15 min temu',
+          icon: Icons.build,
+          publishedAt: DateTime(2026, 10, 13, 12, 30),
+          description:
+              'Szukam sprawdzonego hydraulika do naprawy cieknącego kranu. Proszę o kontakt z orientacyjnym terminem i ceną.',
+          viewsCount: 18,
+          authorName: 'Sąsiad',
+        ),
+        Announcement(
+          title: 'Znaleziono klucze w parku osiedlowym',
+          category: 'Zwierzaki / Zgubione',
+          subDistrict: 'Twoja okolica',
+          time: '1 godz. temu',
+          icon: Icons.search,
+          publishedAt: DateTime(2026, 10, 13, 11, 45),
+          description:
+              'Klucze znalezione przy głównej alejce parku. Właściciel może opisać brelok i odebrać je po kontakcie.',
+          viewsCount: 22,
+          authorName: 'Sąsiad',
+        ),
+        Announcement(
+          title: 'Awaria oświetlenia przy ul. Szkolnej',
+          category: 'Uwaga/Ostrzeżenie',
+          subDistrict: 'Twoja okolica',
+          time: '2 godz. temu',
+          icon: Icons.warning_amber_rounded,
+          publishedAt: DateTime(2026, 10, 13, 10, 30),
+          description:
+              'Nie działa oświetlenie uliczne w okolicy skrzyżowania. Zachowaj ostrożność po zmroku.',
+          viewsCount: 15,
+          authorName: 'Sąsiadka',
+        ),
+        Announcement(
+          title: 'Oddam sprawną pralkę za darmo (odbiór na osiedlu)',
+          category: 'Oddam/Kupię',
+          subDistrict: 'Twoja okolica',
+          time: '3 godz. temu',
+          icon: Icons.card_giftcard,
+          publishedAt: DateTime(2026, 10, 13, 9, 45),
+          description:
+              'Pralka jest sprawna, do odbioru osobistego na osiedlu. Transport we własnym zakresie.',
+          viewsCount: 9,
+          authorName: 'Sąsiad',
+          price: '0 zł',
+        ),
     ],
     userName: 'Sąsiad',
     defaultSubDistrict: Announcement.subDistricts.first,
@@ -946,10 +959,10 @@ class AppSnapshot {
     foodSpots: FoodSpot.seeded(),
     localDeals: LocalDeal.seeded(),
     reminders: const [],
-    driverMode: false,
     bookOffers: BookOffer.seeded(),
     timeBankOffers: TimeBankOffer.seeded(),
     timeBankHours: 2,
+    appUsageMs: 0,
     favoriteStreets: const [],
     parcelLockers: ParcelLocker.seeded(),
     charityDrives: CharityDrive.seeded(),
@@ -1007,6 +1020,7 @@ class AppSnapshot {
     timelineEras: TimelineEra.seeded(),
     pinnedAnnouncementKeys: const [],
     blockedAnnouncementKeys: const [],
+    blockedAuthorKeys: const [],
     evChargingOffers: EvChargingOffer.seeded(),
     tailorOffers: TailorOffer.seeded(),
     studentRides: StudentRide.seeded(),
@@ -1221,6 +1235,7 @@ class AppSnapshot {
     parkPhotos: ParkPhotoClip.seeded(),
     soundAlerts: const SoundAlertPrefs(),
   );
+  }
 
   AppSnapshot copyWith({
     List<Announcement>? announcements,
@@ -1247,10 +1262,10 @@ class AppSnapshot {
     List<FoodSpot>? foodSpots,
     List<LocalDeal>? localDeals,
     List<NeighborReminder>? reminders,
-    bool? driverMode,
     List<BookOffer>? bookOffers,
     List<TimeBankOffer>? timeBankOffers,
     int? timeBankHours,
+    int? appUsageMs,
     List<String>? favoriteStreets,
     List<ParcelLocker>? parcelLockers,
     List<CharityDrive>? charityDrives,
@@ -1308,6 +1323,7 @@ class AppSnapshot {
     List<TimelineEra>? timelineEras,
     List<String>? pinnedAnnouncementKeys,
     List<String>? blockedAnnouncementKeys,
+    List<String>? blockedAuthorKeys,
     List<EvChargingOffer>? evChargingOffers,
     List<TailorOffer>? tailorOffers,
     List<StudentRide>? studentRides,
@@ -1551,10 +1567,10 @@ class AppSnapshot {
       foodSpots: foodSpots ?? this.foodSpots,
       localDeals: localDeals ?? this.localDeals,
       reminders: reminders ?? this.reminders,
-      driverMode: driverMode ?? this.driverMode,
       bookOffers: bookOffers ?? this.bookOffers,
       timeBankOffers: timeBankOffers ?? this.timeBankOffers,
       timeBankHours: timeBankHours ?? this.timeBankHours,
+      appUsageMs: appUsageMs ?? this.appUsageMs,
       favoriteStreets: favoriteStreets ?? this.favoriteStreets,
       parcelLockers: parcelLockers ?? this.parcelLockers,
       charityDrives: charityDrives ?? this.charityDrives,
@@ -1616,6 +1632,7 @@ class AppSnapshot {
           pinnedAnnouncementKeys ?? this.pinnedAnnouncementKeys,
       blockedAnnouncementKeys:
           blockedAnnouncementKeys ?? this.blockedAnnouncementKeys,
+      blockedAuthorKeys: blockedAuthorKeys ?? this.blockedAuthorKeys,
       evChargingOffers: evChargingOffers ?? this.evChargingOffers,
       tailorOffers: tailorOffers ?? this.tailorOffers,
       studentRides: studentRides ?? this.studentRides,
@@ -1862,10 +1879,10 @@ class AppSnapshot {
     'foodSpots': foodSpots.map((item) => item.toJson()).toList(),
     'localDeals': localDeals.map((item) => item.toJson()).toList(),
     'reminders': reminders.map((item) => item.toJson()).toList(),
-    'driverMode': driverMode,
     'bookOffers': bookOffers.map((item) => item.toJson()).toList(),
     'timeBankOffers': timeBankOffers.map((item) => item.toJson()).toList(),
     'timeBankHours': timeBankHours,
+    'appUsageMs': appUsageMs,
     'favoriteStreets': favoriteStreets,
     'parcelLockers': parcelLockers.map((item) => item.toJson()).toList(),
     'charityDrives': charityDrives.map((item) => item.toJson()).toList(),
@@ -1930,6 +1947,7 @@ class AppSnapshot {
     'timelineEras': timelineEras.map((item) => item.toJson()).toList(),
     'pinnedAnnouncementKeys': pinnedAnnouncementKeys,
     'blockedAnnouncementKeys': blockedAnnouncementKeys,
+    'blockedAuthorKeys': blockedAuthorKeys,
     'evChargingOffers': evChargingOffers.map((item) => item.toJson()).toList(),
     'tailorOffers': tailorOffers.map((item) => item.toJson()).toList(),
     'studentRides': studentRides.map((item) => item.toJson()).toList(),
@@ -2173,15 +2191,20 @@ class AppSnapshot {
     final defaults = AppSnapshot.initial();
     final rawAnnouncements = json['announcements'] as List<dynamic>?;
     return AppSnapshot(
-      announcements: rawAnnouncements == null
-          ? defaults.announcements
-          : rawAnnouncements
+      announcements: [
+        for (final item in rawAnnouncements == null
+            ? defaults.announcements
+            : rawAnnouncements
                 .map(
-                  (item) => Announcement.fromJson(
-                    Map<String, dynamic>.from(item as Map),
+                  (entry) => Announcement.fromJson(
+                    Map<String, dynamic>.from(entry as Map),
                   ),
                 )
-                .toList(),
+                .toList())
+          if (PlayDemoData.enabled ||
+              !PlayDemoData.announcementTitles.contains(item.title))
+            item,
+      ],
       userName: json['userName'] as String? ?? defaults.userName,
       defaultSubDistrict:
           json['defaultSubDistrict'] as String? ?? defaults.defaultSubDistrict,
@@ -2200,7 +2223,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          NeighborhoodPoll.seeded(),
+          PlayDemoData.orEmpty(NeighborhoodPoll.seeded()),
       events: (json['events'] as List<dynamic>?)
               ?.map(
                 (item) => NeighborhoodEvent.fromJson(
@@ -2208,7 +2231,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          NeighborhoodEvent.seeded(),
+          PlayDemoData.orEmpty(NeighborhoodEvent.seeded()),
       searchHistory: (json['searchHistory'] as List<dynamic>?)
               ?.map((item) => item.toString())
               .toList() ??
@@ -2220,7 +2243,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          NeighborMessage.seeded(),
+          PlayDemoData.orEmpty(NeighborMessage.seeded()),
       notificationRadius: NotificationRadiusX.fromStorage(
         json['notificationRadius'] as String?,
       ),
@@ -2241,7 +2264,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          NeighborService.seeded(),
+          PlayDemoData.orEmpty(NeighborService.seeded()),
       clubs: (json['clubs'] as List<dynamic>?)
               ?.map(
                 (item) => NeighborhoodClub.fromJson(
@@ -2249,7 +2272,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          NeighborhoodClub.seeded(),
+          PlayDemoData.orEmpty(NeighborhoodClub.seeded()),
       cooperativeNotices: (json['cooperativeNotices'] as List<dynamic>?)
               ?.map(
                 (item) => CooperativeNotice.fromJson(
@@ -2257,7 +2280,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          CooperativeNotice.seeded(),
+          PlayDemoData.orEmpty(CooperativeNotice.seeded()),
       ecoReports: (json['ecoReports'] as List<dynamic>?)
               ?.map(
                 (item) => EcoReport.fromJson(
@@ -2265,21 +2288,21 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          EcoReport.seeded(),
+          PlayDemoData.orEmpty(EcoReport.seeded()),
       foodSpots: (json['foodSpots'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     FoodSpot.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          FoodSpot.seeded(),
+          PlayDemoData.orEmpty(FoodSpot.seeded()),
       localDeals: (json['localDeals'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     LocalDeal.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          LocalDeal.seeded(),
+          PlayDemoData.orEmpty(LocalDeal.seeded()),
       reminders: (json['reminders'] as List<dynamic>?)
               ?.map(
                 (item) => NeighborReminder.fromJson(
@@ -2288,14 +2311,13 @@ class AppSnapshot {
               )
               .toList() ??
           const [],
-      driverMode: json['driverMode'] as bool? ?? false,
       bookOffers: (json['bookOffers'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     BookOffer.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          BookOffer.seeded(),
+          PlayDemoData.orEmpty(BookOffer.seeded()),
       timeBankOffers: (json['timeBankOffers'] as List<dynamic>?)
               ?.map(
                 (item) => TimeBankOffer.fromJson(
@@ -2303,8 +2325,9 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          TimeBankOffer.seeded(),
+          PlayDemoData.orEmpty(TimeBankOffer.seeded()),
       timeBankHours: json['timeBankHours'] as int? ?? 0,
+      appUsageMs: json['appUsageMs'] as int? ?? 0,
       favoriteStreets: (json['favoriteStreets'] as List<dynamic>?)
               ?.map((item) => item.toString())
               .toList() ??
@@ -2316,7 +2339,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          ParcelLocker.seeded(),
+          PlayDemoData.orEmpty(ParcelLocker.seeded()),
       charityDrives: (json['charityDrives'] as List<dynamic>?)
               ?.map(
                 (item) => CharityDrive.fromJson(
@@ -2324,7 +2347,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          CharityDrive.seeded(),
+          PlayDemoData.orEmpty(CharityDrive.seeded()),
       carpoolRides: (json['carpoolRides'] as List<dynamic>?)
               ?.map(
                 (item) => CarpoolRide.fromJson(
@@ -2332,7 +2355,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          CarpoolRide.seeded(),
+          PlayDemoData.orEmpty(CarpoolRide.seeded()),
       infrastructureReports: (json['infrastructureReports'] as List<dynamic>?)
               ?.map(
                 (item) => InfrastructureReport.fromJson(
@@ -2340,7 +2363,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          InfrastructureReport.seeded(),
+          PlayDemoData.orEmpty(InfrastructureReport.seeded()),
       fleaMarketItems: (json['fleaMarketItems'] as List<dynamic>?)
               ?.map(
                 (item) => FleaMarketItem.fromJson(
@@ -2348,7 +2371,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          FleaMarketItem.seeded(),
+          PlayDemoData.orEmpty(FleaMarketItem.seeded()),
       sportMeetups: (json['sportMeetups'] as List<dynamic>?)
               ?.map(
                 (item) => SportMeetup.fromJson(
@@ -2356,7 +2379,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          SportMeetup.seeded(),
+          PlayDemoData.orEmpty(SportMeetup.seeded()),
       petSitOffers: (json['petSitOffers'] as List<dynamic>?)
               ?.map(
                 (item) => PetSitOffer.fromJson(
@@ -2364,7 +2387,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          PetSitOffer.seeded(),
+          PlayDemoData.orEmpty(PetSitOffer.seeded()),
       seniorOffers: (json['seniorOffers'] as List<dynamic>?)
               ?.map(
                 (item) => SeniorOffer.fromJson(
@@ -2372,7 +2395,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          SeniorOffer.seeded(),
+          PlayDemoData.orEmpty(SeniorOffer.seeded()),
       plantSwaps: (json['plantSwaps'] as List<dynamic>?)
               ?.map(
                 (item) => PlantSwapOffer.fromJson(
@@ -2380,7 +2403,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          PlantSwapOffer.seeded(),
+          PlayDemoData.orEmpty(PlantSwapOffer.seeded()),
       parentMeetups: (json['parentMeetups'] as List<dynamic>?)
               ?.map(
                 (item) => ParentMeetup.fromJson(
@@ -2388,7 +2411,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          ParentMeetup.seeded(),
+          PlayDemoData.orEmpty(ParentMeetup.seeded()),
       barterOffers: (json['barterOffers'] as List<dynamic>?)
               ?.map(
                 (item) => BarterOffer.fromJson(
@@ -2396,7 +2419,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          BarterOffer.seeded(),
+          PlayDemoData.orEmpty(BarterOffer.seeded()),
       craftMakers: (json['craftMakers'] as List<dynamic>?)
               ?.map(
                 (item) => CraftMaker.fromJson(
@@ -2404,7 +2427,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          CraftMaker.seeded(),
+          PlayDemoData.orEmpty(CraftMaker.seeded()),
       tutoringOffers: (json['tutoringOffers'] as List<dynamic>?)
               ?.map(
                 (item) => TutoringOffer.fromJson(
@@ -2412,7 +2435,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          TutoringOffer.seeded(),
+          PlayDemoData.orEmpty(TutoringOffer.seeded()),
       safetyAlerts: (json['safetyAlerts'] as List<dynamic>?)
               ?.map(
                 (item) => SafetyAlert.fromJson(
@@ -2420,14 +2443,14 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          SafetyAlert.seeded(),
+          PlayDemoData.orEmpty(SafetyAlert.seeded()),
       homeDuties: (json['homeDuties'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     HomeDuty.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          HomeDuty.seeded(),
+          PlayDemoData.orEmpty(HomeDuty.seeded()),
       neighborTemplates: (json['neighborTemplates'] as List<dynamic>?)
               ?.map(
                 (item) => NeighborTemplate.fromJson(
@@ -2435,14 +2458,14 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          NeighborTemplate.seeded(),
+          PlayDemoData.orEmpty(NeighborTemplate.seeded()),
       oddJobs: (json['oddJobs'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     OddJob.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          OddJob.seeded(),
+          PlayDemoData.orEmpty(OddJob.seeded()),
       lostFoundItems: (json['lostFoundItems'] as List<dynamic>?)
               ?.map(
                 (item) => LostFoundItem.fromJson(
@@ -2450,7 +2473,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          LostFoundItem.seeded(),
+          PlayDemoData.orEmpty(LostFoundItem.seeded()),
       staircaseFunds: (json['staircaseFunds'] as List<dynamic>?)
               ?.map(
                 (item) => StaircaseFund.fromJson(
@@ -2458,7 +2481,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          StaircaseFund.seeded(),
+          PlayDemoData.orEmpty(StaircaseFund.seeded()),
       sharedTools: (json['sharedTools'] as List<dynamic>?)
               ?.map(
                 (item) => SharedTool.fromJson(
@@ -2466,7 +2489,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          SharedTool.seeded(),
+          PlayDemoData.orEmpty(SharedTool.seeded()),
       mediaOutages: (json['mediaOutages'] as List<dynamic>?)
               ?.map(
                 (item) => MediaOutage.fromJson(
@@ -2474,7 +2497,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          MediaOutage.seeded(),
+          PlayDemoData.orEmpty(MediaOutage.seeded()),
       cultureEvents: (json['cultureEvents'] as List<dynamic>?)
               ?.map(
                 (item) => CultureEvent.fromJson(
@@ -2482,7 +2505,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          CultureEvent.seeded(),
+          PlayDemoData.orEmpty(CultureEvent.seeded()),
       marketStalls: (json['marketStalls'] as List<dynamic>?)
               ?.map(
                 (item) => MarketStall.fromJson(
@@ -2490,21 +2513,21 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          MarketStall.seeded(),
+          PlayDemoData.orEmpty(MarketStall.seeded()),
       bulkBuys: (json['bulkBuys'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     BulkBuy.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          BulkBuy.seeded(),
+          PlayDemoData.orEmpty(BulkBuy.seeded()),
       venueSlots: (json['venueSlots'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     VenueSlot.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          VenueSlot.seeded(),
+          PlayDemoData.orEmpty(VenueSlot.seeded()),
       walkingBusShifts: (json['walkingBusShifts'] as List<dynamic>?)
               ?.map(
                 (item) => WalkingBusShift.fromJson(
@@ -2512,7 +2535,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          WalkingBusShift.seeded(),
+          PlayDemoData.orEmpty(WalkingBusShift.seeded()),
       historyStories: (json['historyStories'] as List<dynamic>?)
               ?.map(
                 (item) => HistoryStory.fromJson(
@@ -2520,7 +2543,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          HistoryStory.seeded(),
+          PlayDemoData.orEmpty(HistoryStory.seeded()),
       historyPatriotUnlocked: json['historyPatriotUnlocked'] as bool? ?? false,
       energyExperiences: (json['energyExperiences'] as List<dynamic>?)
               ?.map(
@@ -2529,7 +2552,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          EnergyExperience.seeded(),
+          PlayDemoData.orEmpty(EnergyExperience.seeded()),
       retroItOffers: (json['retroItOffers'] as List<dynamic>?)
               ?.map(
                 (item) => RetroItOffer.fromJson(
@@ -2537,14 +2560,14 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          RetroItOffer.seeded(),
+          PlayDemoData.orEmpty(RetroItOffer.seeded()),
       costSplits: (json['costSplits'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     CostSplit.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          CostSplit.seeded(),
+          PlayDemoData.orEmpty(CostSplit.seeded()),
       bikeHelps: (json['bikeHelps'] as List<dynamic>?)
               ?.map(
                 (item) => BikeHelpRequest.fromJson(
@@ -2552,14 +2575,14 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          BikeHelpRequest.seeded(),
+          PlayDemoData.orEmpty(BikeHelpRequest.seeded()),
       bikeRacks: (json['bikeRacks'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     BikeRack.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          BikeRack.seeded(),
+          PlayDemoData.orEmpty(BikeRack.seeded()),
       diyWorkshops: (json['diyWorkshops'] as List<dynamic>?)
               ?.map(
                 (item) => DiyWorkshop.fromJson(
@@ -2567,14 +2590,14 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          DiyWorkshop.seeded(),
+          PlayDemoData.orEmpty(DiyWorkshop.seeded()),
       bloodDrives: (json['bloodDrives'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     BloodDrive.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          BloodDrive.seeded(),
+          PlayDemoData.orEmpty(BloodDrive.seeded()),
       garageListings: (json['garageListings'] as List<dynamic>?)
               ?.map(
                 (item) => GarageListing.fromJson(
@@ -2582,7 +2605,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          GarageListing.seeded(),
+          PlayDemoData.orEmpty(GarageListing.seeded()),
       petVaccineReminders: (json['petVaccineReminders'] as List<dynamic>?)
               ?.map(
                 (item) => PetVaccineReminder.fromJson(
@@ -2590,28 +2613,28 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          PetVaccineReminder.seeded(),
+          PlayDemoData.orEmpty(PetVaccineReminder.seeded()),
       vetClinics: (json['vetClinics'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     VetClinic.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          VetClinic.seeded(),
+          PlayDemoData.orEmpty(VetClinic.seeded()),
       partyGear: (json['partyGear'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     PartyGear.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          PartyGear.seeded(),
+          PlayDemoData.orEmpty(PartyGear.seeded()),
       droneAlerts: (json['droneAlerts'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     DroneAlert.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          DroneAlert.seeded(),
+          PlayDemoData.orEmpty(DroneAlert.seeded()),
       craftPassageServices: (json['craftPassageServices'] as List<dynamic>?)
               ?.map(
                 (item) => CraftPassageService.fromJson(
@@ -2619,7 +2642,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          CraftPassageService.seeded(),
+          PlayDemoData.orEmpty(CraftPassageService.seeded()),
       blockRankings: (json['blockRankings'] as List<dynamic>?)
               ?.map(
                 (item) => BlockRanking.fromJson(
@@ -2627,8 +2650,9 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          BlockRanking.seeded(),
-      completedInitiatives: json['completedInitiatives'] as int? ?? 12,
+          PlayDemoData.orEmpty(BlockRanking.seeded()),
+      completedInitiatives: json['completedInitiatives'] as int? ??
+          defaults.completedInitiatives,
       ecoCollections: (json['ecoCollections'] as List<dynamic>?)
               ?.map(
                 (item) => EcoCollectionDrive.fromJson(
@@ -2636,7 +2660,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          EcoCollectionDrive.seeded(),
+          PlayDemoData.orEmpty(EcoCollectionDrive.seeded()),
       caretakerNotes: (json['caretakerNotes'] as List<dynamic>?)
               ?.map(
                 (item) => CaretakerNote.fromJson(
@@ -2644,7 +2668,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          CaretakerNote.seeded(),
+          PlayDemoData.orEmpty(CaretakerNote.seeded()),
       longDistanceRides: (json['longDistanceRides'] as List<dynamic>?)
               ?.map(
                 (item) => LongDistanceRide.fromJson(
@@ -2652,14 +2676,14 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          LongDistanceRide.seeded(),
+          PlayDemoData.orEmpty(LongDistanceRide.seeded()),
       smileGifts: (json['smileGifts'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     SmileGift.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          SmileGift.seeded(),
+          PlayDemoData.orEmpty(SmileGift.seeded()),
       foodShares: (json['foodShares'] as List<dynamic>?)
               ?.map(
                 (item) => FoodShareOffer.fromJson(
@@ -2667,7 +2691,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          FoodShareOffer.seeded(),
+          PlayDemoData.orEmpty(FoodShareOffer.seeded()),
       medicalGear: (json['medicalGear'] as List<dynamic>?)
               ?.map(
                 (item) => MedicalGearItem.fromJson(
@@ -2675,7 +2699,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          MedicalGearItem.seeded(),
+          PlayDemoData.orEmpty(MedicalGearItem.seeded()),
       leftoverMaterials: (json['leftoverMaterials'] as List<dynamic>?)
               ?.map(
                 (item) => LeftoverMaterial.fromJson(
@@ -2683,7 +2707,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          LeftoverMaterial.seeded(),
+          PlayDemoData.orEmpty(LeftoverMaterial.seeded()),
       faunaSightings: (json['faunaSightings'] as List<dynamic>?)
               ?.map(
                 (item) => FaunaSighting.fromJson(
@@ -2691,7 +2715,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          FaunaSighting.seeded(),
+          PlayDemoData.orEmpty(FaunaSighting.seeded()),
       neighborRecipes: (json['neighborRecipes'] as List<dynamic>?)
               ?.map(
                 (item) => NeighborRecipe.fromJson(
@@ -2699,7 +2723,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          NeighborRecipe.seeded(),
+          PlayDemoData.orEmpty(NeighborRecipe.seeded()),
       kidsCreations: (json['kidsCreations'] as List<dynamic>?)
               ?.map(
                 (item) => KidsCreation.fromJson(
@@ -2707,7 +2731,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          KidsCreation.seeded(),
+          PlayDemoData.orEmpty(KidsCreation.seeded()),
       timelineEras: (json['timelineEras'] as List<dynamic>?)
               ?.map(
                 (item) => TimelineEra.fromJson(
@@ -2715,7 +2739,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          TimelineEra.seeded(),
+          PlayDemoData.orEmpty(TimelineEra.seeded()),
       pinnedAnnouncementKeys:
           (json['pinnedAnnouncementKeys'] as List<dynamic>?)
               ?.map((item) => item as String)
@@ -2726,6 +2750,11 @@ class AppSnapshot {
               ?.map((item) => item as String)
               .toList() ??
           const [],
+      blockedAuthorKeys:
+          (json['blockedAuthorKeys'] as List<dynamic>?)
+              ?.map((item) => item as String)
+              .toList() ??
+          const [],
       evChargingOffers: (json['evChargingOffers'] as List<dynamic>?)
               ?.map(
                 (item) => EvChargingOffer.fromJson(
@@ -2733,7 +2762,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          EvChargingOffer.seeded(),
+          PlayDemoData.orEmpty(EvChargingOffer.seeded()),
       tailorOffers: (json['tailorOffers'] as List<dynamic>?)
               ?.map(
                 (item) => TailorOffer.fromJson(
@@ -2741,7 +2770,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          TailorOffer.seeded(),
+          PlayDemoData.orEmpty(TailorOffer.seeded()),
       studentRides: (json['studentRides'] as List<dynamic>?)
               ?.map(
                 (item) => StudentRide.fromJson(
@@ -2749,14 +2778,14 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          StudentRide.seeded(),
+          PlayDemoData.orEmpty(StudentRide.seeded()),
       grillEvents: (json['grillEvents'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     GrillEvent.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          GrillEvent.seeded(),
+          PlayDemoData.orEmpty(GrillEvent.seeded()),
       portableGrills: (json['portableGrills'] as List<dynamic>?)
               ?.map(
                 (item) => PortableGrill.fromJson(
@@ -2764,7 +2793,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          PortableGrill.seeded(),
+          PlayDemoData.orEmpty(PortableGrill.seeded()),
       playgroundReports: (json['playgroundReports'] as List<dynamic>?)
               ?.map(
                 (item) => PlaygroundReport.fromJson(
@@ -2772,7 +2801,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          PlaygroundReport.seeded(),
+          PlayDemoData.orEmpty(PlaygroundReport.seeded()),
       campGear: (json['campGear'] as List<dynamic>?)
               ?.map(
                 (item) => CampGearItem.fromJson(
@@ -2780,7 +2809,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          CampGearItem.seeded(),
+          PlayDemoData.orEmpty(CampGearItem.seeded()),
       schoolBooks: (json['schoolBooks'] as List<dynamic>?)
               ?.map(
                 (item) => SchoolBookListing.fromJson(
@@ -2788,7 +2817,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          SchoolBookListing.seeded(),
+          PlayDemoData.orEmpty(SchoolBookListing.seeded()),
       openAirShows: (json['openAirShows'] as List<dynamic>?)
               ?.map(
                 (item) => OpenAirShow.fromJson(
@@ -2796,7 +2825,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          OpenAirShow.seeded(),
+          PlayDemoData.orEmpty(OpenAirShow.seeded()),
       digitalHelpOffers: (json['digitalHelpOffers'] as List<dynamic>?)
               ?.map(
                 (item) => DigitalHelpOffer.fromJson(
@@ -2804,21 +2833,21 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          DigitalHelpOffer.seeded(),
+          PlayDemoData.orEmpty(DigitalHelpOffer.seeded()),
       ledSwaps: (json['ledSwaps'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     LedSwapItem.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          LedSwapItem.seeded(),
+          PlayDemoData.orEmpty(LedSwapItem.seeded()),
       jasienSpots: (json['jasienSpots'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     JasienSpot.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          JasienSpot.seeded(),
+          PlayDemoData.orEmpty(JasienSpot.seeded()),
       bikeStations: (json['bikeStations'] as List<dynamic>?)
               ?.map(
                 (item) => BikeRepairStation.fromJson(
@@ -2826,14 +2855,14 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          BikeRepairStation.seeded(),
+          PlayDemoData.orEmpty(BikeRepairStation.seeded()),
       handyJobs: (json['handyJobs'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     HandyJob.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          HandyJob.seeded(),
+          PlayDemoData.orEmpty(HandyJob.seeded()),
       winterHelps: (json['winterHelps'] as List<dynamic>?)
               ?.map(
                 (item) => WinterHelpOffer.fromJson(
@@ -2841,7 +2870,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          WinterHelpOffer.seeded(),
+          PlayDemoData.orEmpty(WinterHelpOffer.seeded()),
       boardGameNights: (json['boardGameNights'] as List<dynamic>?)
               ?.map(
                 (item) => BoardGameNight.fromJson(
@@ -2849,7 +2878,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          BoardGameNight.seeded(),
+          PlayDemoData.orEmpty(BoardGameNight.seeded()),
       wildlifeCares: (json['wildlifeCares'] as List<dynamic>?)
               ?.map(
                 (item) => WildlifeCareReport.fromJson(
@@ -2857,7 +2886,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          WildlifeCareReport.seeded(),
+          PlayDemoData.orEmpty(WildlifeCareReport.seeded()),
       fitnessGear: (json['fitnessGear'] as List<dynamic>?)
               ?.map(
                 (item) => FitnessGearItem.fromJson(
@@ -2865,7 +2894,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          FitnessGearItem.seeded(),
+          PlayDemoData.orEmpty(FitnessGearItem.seeded()),
       smallAppliances: (json['smallAppliances'] as List<dynamic>?)
               ?.map(
                 (item) => SmallAppliance.fromJson(
@@ -2873,7 +2902,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          SmallAppliance.seeded(),
+          PlayDemoData.orEmpty(SmallAppliance.seeded()),
       bulkWastes: (json['bulkWastes'] as List<dynamic>?)
               ?.map(
                 (item) => BulkWasteReport.fromJson(
@@ -2881,7 +2910,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          BulkWasteReport.seeded(),
+          PlayDemoData.orEmpty(BulkWasteReport.seeded()),
       retroEvents: (json['retroEvents'] as List<dynamic>?)
               ?.map(
                 (item) => RetroGamingEvent.fromJson(
@@ -2889,7 +2918,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          RetroGamingEvent.seeded(),
+          PlayDemoData.orEmpty(RetroGamingEvent.seeded()),
       architectureSpots: (json['architectureSpots'] as List<dynamic>?)
               ?.map(
                 (item) => ArchitectureSpot.fromJson(
@@ -2897,14 +2926,14 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          ArchitectureSpot.seeded(),
+          PlayDemoData.orEmpty(ArchitectureSpot.seeded()),
       rodShares: (json['rodShares'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     RodShare.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          RodShare.seeded(),
+          PlayDemoData.orEmpty(RodShare.seeded()),
       blockPushNotices: (json['blockPushNotices'] as List<dynamic>?)
               ?.map(
                 (item) => BlockPushNotice.fromJson(
@@ -2912,7 +2941,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          BlockPushNotice.seeded(),
+          PlayDemoData.orEmpty(BlockPushNotice.seeded()),
       homeBlockNumber: json['homeBlockNumber'] as String? ?? '',
       homeStaircase: json['homeStaircase'] as String? ?? '',
       blockPushKinds: (json['blockPushKinds'] as List<dynamic>?)
@@ -2931,14 +2960,14 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          VinylSwapItem.seeded(),
+          PlayDemoData.orEmpty(VinylSwapItem.seeded()),
       gardenNotes: (json['gardenNotes'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     GardenNote.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          GardenNote.seeded(),
+          PlayDemoData.orEmpty(GardenNote.seeded()),
       nightCarpools: (json['nightCarpools'] as List<dynamic>?)
               ?.map(
                 (item) => NightCarpoolRide.fromJson(
@@ -2946,7 +2975,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          NightCarpoolRide.seeded(),
+          PlayDemoData.orEmpty(NightCarpoolRide.seeded()),
       craftWorkshops: (json['craftWorkshops'] as List<dynamic>?)
               ?.map(
                 (item) => CraftWorkshopOffer.fromJson(
@@ -2954,14 +2983,14 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          CraftWorkshopOffer.seeded(),
+          PlayDemoData.orEmpty(CraftWorkshopOffer.seeded()),
       bikeTrips: (json['bikeTrips'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     BikeTrip.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          BikeTrip.seeded(),
+          PlayDemoData.orEmpty(BikeTrip.seeded()),
       schoolEcoDrives: (json['schoolEcoDrives'] as List<dynamic>?)
               ?.map(
                 (item) => SchoolEcoDrive.fromJson(
@@ -2969,7 +2998,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          SchoolEcoDrive.seeded(),
+          PlayDemoData.orEmpty(SchoolEcoDrive.seeded()),
       photoClubItems: (json['photoClubItems'] as List<dynamic>?)
               ?.map(
                 (item) => PhotoClubItem.fromJson(
@@ -2977,7 +3006,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          PhotoClubItem.seeded(),
+          PlayDemoData.orEmpty(PhotoClubItem.seeded()),
       crossingReports: (json['crossingReports'] as List<dynamic>?)
               ?.map(
                 (item) => CrossingReport.fromJson(
@@ -2985,14 +3014,14 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          CrossingReport.seeded(),
+          PlayDemoData.orEmpty(CrossingReport.seeded()),
       avGear: (json['avGear'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     AvGearItem.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          AvGearItem.seeded(),
+          PlayDemoData.orEmpty(AvGearItem.seeded()),
       workwearItems: (json['workwearItems'] as List<dynamic>?)
               ?.map(
                 (item) => WorkwearItem.fromJson(
@@ -3000,7 +3029,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          WorkwearItem.seeded(),
+          PlayDemoData.orEmpty(WorkwearItem.seeded()),
       greenPaths: (json['greenPaths'] as List<dynamic>?)
               ?.map(
                 (item) => GreenPathSpot.fromJson(
@@ -3008,8 +3037,9 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          GreenPathSpot.seeded(),
-      neighborQuestPoints: json['neighborQuestPoints'] as int? ?? 40,
+          PlayDemoData.orEmpty(GreenPathSpot.seeded()),
+      neighborQuestPoints: json['neighborQuestPoints'] as int? ??
+          defaults.neighborQuestPoints,
       unlockedNeighborQuestIds:
           (json['unlockedNeighborQuestIds'] as List<dynamic>?)
               ?.map((item) => item.toString())
@@ -3023,7 +3053,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          MicroBusiness.seeded(),
+          PlayDemoData.orEmpty(MicroBusiness.seeded()),
       homeSits: (json['homeSits'] as List<dynamic>?)
               ?.map(
                 (item) => HomeSitRequest.fromJson(
@@ -3031,7 +3061,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          HomeSitRequest.seeded(),
+          PlayDemoData.orEmpty(HomeSitRequest.seeded()),
       workshopTools: (json['workshopTools'] as List<dynamic>?)
               ?.map(
                 (item) => WorkshopTool.fromJson(
@@ -3039,7 +3069,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          WorkshopTool.seeded(),
+          PlayDemoData.orEmpty(WorkshopTool.seeded()),
       consoleTourneys: (json['consoleTourneys'] as List<dynamic>?)
               ?.map(
                 (item) => ConsoleTourney.fromJson(
@@ -3047,7 +3077,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          ConsoleTourney.seeded(),
+          PlayDemoData.orEmpty(ConsoleTourney.seeded()),
       petBloodDonors: (json['petBloodDonors'] as List<dynamic>?)
               ?.map(
                 (item) => PetBloodDonor.fromJson(
@@ -3055,21 +3085,21 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          PetBloodDonor.seeded(),
+          PlayDemoData.orEmpty(PetBloodDonor.seeded()),
       jarSwaps: (json['jarSwaps'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     JarSwapOffer.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          JarSwapOffer.seeded(),
+          PlayDemoData.orEmpty(JarSwapOffer.seeded()),
       babyGear: (json['babyGear'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     BabyGearItem.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          BabyGearItem.seeded(),
+          PlayDemoData.orEmpty(BabyGearItem.seeded()),
       youthWorkshops: (json['youthWorkshops'] as List<dynamic>?)
               ?.map(
                 (item) => YouthCodeWorkshop.fromJson(
@@ -3077,7 +3107,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          YouthCodeWorkshop.seeded(),
+          PlayDemoData.orEmpty(YouthCodeWorkshop.seeded()),
       generationBridges: (json['generationBridges'] as List<dynamic>?)
               ?.map(
                 (item) => GenerationBridgeOffer.fromJson(
@@ -3085,7 +3115,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          GenerationBridgeOffer.seeded(),
+          PlayDemoData.orEmpty(GenerationBridgeOffer.seeded()),
       foundPlates: (json['foundPlates'] as List<dynamic>?)
               ?.map(
                 (item) => FoundPlateAlert.fromJson(
@@ -3093,7 +3123,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          FoundPlateAlert.seeded(),
+          PlayDemoData.orEmpty(FoundPlateAlert.seeded()),
       industrialSpots: (json['industrialSpots'] as List<dynamic>?)
               ?.map(
                 (item) => IndustrialSpot.fromJson(
@@ -3101,7 +3131,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          IndustrialSpot.seeded(),
+          PlayDemoData.orEmpty(IndustrialSpot.seeded()),
       homeStatsConfig: json['homeStatsConfig'] is Map
           ? HomeStatsConfig.fromJson(
               Map<String, dynamic>.from(json['homeStatsConfig'] as Map),
@@ -3114,14 +3144,14 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          FireSafetyReport.seeded(),
+          PlayDemoData.orEmpty(FireSafetyReport.seeded()),
       compostSwaps: (json['compostSwaps'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     CompostSwap.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          CompostSwap.seeded(),
+          PlayDemoData.orEmpty(CompostSwap.seeded()),
       mobileCraftPros: (json['mobileCraftPros'] as List<dynamic>?)
               ?.map(
                 (item) => MobileCraftPro.fromJson(
@@ -3129,7 +3159,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          MobileCraftPro.seeded(),
+          PlayDemoData.orEmpty(MobileCraftPro.seeded()),
       sportHubItems: (json['sportHubItems'] as List<dynamic>?)
               ?.map(
                 (item) => SportHubItem.fromJson(
@@ -3137,7 +3167,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          SportHubItem.seeded(),
+          PlayDemoData.orEmpty(SportHubItem.seeded()),
       animalPatrols: (json['animalPatrols'] as List<dynamic>?)
               ?.map(
                 (item) => AnimalPatrolReport.fromJson(
@@ -3145,7 +3175,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          AnimalPatrolReport.seeded(),
+          PlayDemoData.orEmpty(AnimalPatrolReport.seeded()),
       weekendTrips: (json['weekendTrips'] as List<dynamic>?)
               ?.map(
                 (item) => WeekendTrip.fromJson(
@@ -3153,7 +3183,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          WeekendTrip.seeded(),
+          PlayDemoData.orEmpty(WeekendTrip.seeded()),
       trailerShares: (json['trailerShares'] as List<dynamic>?)
               ?.map(
                 (item) => TrailerShare.fromJson(
@@ -3161,7 +3191,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          TrailerShare.seeded(),
+          PlayDemoData.orEmpty(TrailerShare.seeded()),
       prlFurniture: (json['prlFurniture'] as List<dynamic>?)
               ?.map(
                 (item) => PrlFurniturePost.fromJson(
@@ -3169,7 +3199,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          PrlFurniturePost.seeded(),
+          PlayDemoData.orEmpty(PrlFurniturePost.seeded()),
       cineScreenings: (json['cineScreenings'] as List<dynamic>?)
               ?.map(
                 (item) => CineScreening.fromJson(
@@ -3177,14 +3207,14 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          CineScreening.seeded(),
+          PlayDemoData.orEmpty(CineScreening.seeded()),
       slabMemories: (json['slabMemories'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     SlabMemory.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          SlabMemory.seeded(),
+          PlayDemoData.orEmpty(SlabMemory.seeded()),
       staircaseCodes: (json['staircaseCodes'] as List<dynamic>?)
               ?.map(
                 (item) => StaircaseCodeNote.fromJson(
@@ -3192,7 +3222,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          StaircaseCodeNote.seeded(),
+          PlayDemoData.orEmpty(StaircaseCodeNote.seeded()),
       staircaseCodesUnlocked: json['staircaseCodesUnlocked'] as bool? ?? false,
       airSensors: (json['airSensors'] as List<dynamic>?)
               ?.map(
@@ -3201,7 +3231,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          AirSensorReading.seeded(),
+          PlayDemoData.orEmpty(AirSensorReading.seeded()),
       powerShares: (json['powerShares'] as List<dynamic>?)
               ?.map(
                 (item) => PowerShareOffer.fromJson(
@@ -3209,7 +3239,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          PowerShareOffer.seeded(),
+          PlayDemoData.orEmpty(PowerShareOffer.seeded()),
       wildDumps: (json['wildDumps'] as List<dynamic>?)
               ?.map(
                 (item) => WildDumpReport.fromJson(
@@ -3217,7 +3247,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          WildDumpReport.seeded(),
+          PlayDemoData.orEmpty(WildDumpReport.seeded()),
       safetyWorkshops: (json['safetyWorkshops'] as List<dynamic>?)
               ?.map(
                 (item) => SafetyWorkshop.fromJson(
@@ -3225,7 +3255,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          SafetyWorkshop.seeded(),
+          PlayDemoData.orEmpty(SafetyWorkshop.seeded()),
       cargoCarpools: (json['cargoCarpools'] as List<dynamic>?)
               ?.map(
                 (item) => CargoCarpoolOffer.fromJson(
@@ -3233,7 +3263,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          CargoCarpoolOffer.seeded(),
+          PlayDemoData.orEmpty(CargoCarpoolOffer.seeded()),
       collectorItems: (json['collectorItems'] as List<dynamic>?)
               ?.map(
                 (item) => CollectorItem.fromJson(
@@ -3241,14 +3271,14 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          CollectorItem.seeded(),
+          PlayDemoData.orEmpty(CollectorItem.seeded()),
       legoSwaps: (json['legoSwaps'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     LegoSwapItem.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          LegoSwapItem.seeded(),
+          PlayDemoData.orEmpty(LegoSwapItem.seeded()),
       chessChallenges: (json['chessChallenges'] as List<dynamic>?)
               ?.map(
                 (item) => ChessChallenge.fromJson(
@@ -3256,14 +3286,14 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          ChessChallenge.seeded(),
+          PlayDemoData.orEmpty(ChessChallenge.seeded()),
       localArtWorks: (json['localArtWorks'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     LocalArtWork.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          LocalArtWork.seeded(),
+          PlayDemoData.orEmpty(LocalArtWork.seeded()),
       memorialSpots: (json['memorialSpots'] as List<dynamic>?)
               ?.map(
                 (item) => MemorialSpot.fromJson(
@@ -3271,7 +3301,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          MemorialSpot.seeded(),
+          PlayDemoData.orEmpty(MemorialSpot.seeded()),
       medicineOffers: (json['medicineOffers'] as List<dynamic>?)
               ?.map(
                 (item) => MedicineOffer.fromJson(
@@ -3279,7 +3309,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          MedicineOffer.seeded(),
+          PlayDemoData.orEmpty(MedicineOffer.seeded()),
       voltageOutages: (json['voltageOutages'] as List<dynamic>?)
               ?.map(
                 (item) => VoltageOutageReport.fromJson(
@@ -3287,7 +3317,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          VoltageOutageReport.seeded(),
+          PlayDemoData.orEmpty(VoltageOutageReport.seeded()),
       parkingShares: (json['parkingShares'] as List<dynamic>?)
               ?.map(
                 (item) => ParkingShareOffer.fromJson(
@@ -3295,21 +3325,21 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          ParkingShareOffer.seeded(),
+          PlayDemoData.orEmpty(ParkingShareOffer.seeded()),
       blockTools: (json['blockTools'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     BlockToolItem.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          BlockToolItem.seeded(),
+          PlayDemoData.orEmpty(BlockToolItem.seeded()),
       mushroomTrips: (json['mushroomTrips'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     MushroomTrip.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          MushroomTrip.seeded(),
+          PlayDemoData.orEmpty(MushroomTrip.seeded()),
       smileTutors: (json['smileTutors'] as List<dynamic>?)
               ?.map(
                 (item) => SmileTutorOffer.fromJson(
@@ -3317,14 +3347,14 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          SmileTutorOffer.seeded(),
+          PlayDemoData.orEmpty(SmileTutorOffer.seeded()),
       upcycleOffers: (json['upcycleOffers'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     UpcycleOffer.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          UpcycleOffer.seeded(),
+          PlayDemoData.orEmpty(UpcycleOffer.seeded()),
       classicCarMeetups: (json['classicCarMeetups'] as List<dynamic>?)
               ?.map(
                 (item) => ClassicCarMeetup.fromJson(
@@ -3332,14 +3362,14 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          ClassicCarMeetup.seeded(),
+          PlayDemoData.orEmpty(ClassicCarMeetup.seeded()),
       walkFinds: (json['walkFinds'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     WalkFindReport.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          WalkFindReport.seeded(),
+          PlayDemoData.orEmpty(WalkFindReport.seeded()),
       greenWastePickups: (json['greenWastePickups'] as List<dynamic>?)
               ?.map(
                 (item) => GreenWastePickup.fromJson(
@@ -3347,7 +3377,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          GreenWastePickup.seeded(),
+          PlayDemoData.orEmpty(GreenWastePickup.seeded()),
       timeCapsuleEntries: (json['timeCapsuleEntries'] as List<dynamic>?)
               ?.map(
                 (item) => TimeCapsuleEntry.fromJson(
@@ -3355,7 +3385,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          TimeCapsuleEntry.seeded(),
+          PlayDemoData.orEmpty(TimeCapsuleEntry.seeded()),
       emergencyRentals: (json['emergencyRentals'] as List<dynamic>?)
               ?.map(
                 (item) => EmergencyRentalItem.fromJson(
@@ -3363,7 +3393,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          EmergencyRentalItem.seeded(),
+          PlayDemoData.orEmpty(EmergencyRentalItem.seeded()),
       homeModuleVisibility: json['homeModuleVisibility'] is Map
           ? HomeModuleVisibility.fromJson(
               Map<String, dynamic>.from(json['homeModuleVisibility'] as Map),
@@ -3375,7 +3405,7 @@ class AppSnapshot {
                     HeatAlert.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          HeatAlert.seeded(),
+          PlayDemoData.orEmpty(HeatAlert.seeded()),
       mallCarpools: (json['mallCarpools'] as List<dynamic>?)
               ?.map(
                 (item) => MallCarpoolRide.fromJson(
@@ -3383,7 +3413,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          MallCarpoolRide.seeded(),
+          PlayDemoData.orEmpty(MallCarpoolRide.seeded()),
       pramRacks: (json['pramRacks'] as List<dynamic>?)
               ?.map(
                 (item) => PramRackNotice.fromJson(
@@ -3391,7 +3421,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          PramRackNotice.seeded(),
+          PlayDemoData.orEmpty(PramRackNotice.seeded()),
       rtvRepairs: (json['rtvRepairs'] as List<dynamic>?)
               ?.map(
                 (item) => RtvRepairSession.fromJson(
@@ -3399,7 +3429,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          RtvRepairSession.seeded(),
+          PlayDemoData.orEmpty(RtvRepairSession.seeded()),
       kidCostumes: (json['kidCostumes'] as List<dynamic>?)
               ?.map(
                 (item) => KidCostumeOffer.fromJson(
@@ -3407,7 +3437,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          KidCostumeOffer.seeded(),
+          PlayDemoData.orEmpty(KidCostumeOffer.seeded()),
       modelFairItems: (json['modelFairItems'] as List<dynamic>?)
               ?.map(
                 (item) => ModelFairItem.fromJson(
@@ -3415,21 +3445,21 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          ModelFairItem.seeded(),
+          PlayDemoData.orEmpty(ModelFairItem.seeded()),
       fishingPosts: (json['fishingPosts'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     FishingPost.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          FishingPost.seeded(),
+          PlayDemoData.orEmpty(FishingPost.seeded()),
       financeTips: (json['financeTips'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     FinanceTip.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          FinanceTip.seeded(),
+          PlayDemoData.orEmpty(FinanceTip.seeded()),
       wildlifeShelters: (json['wildlifeShelters'] as List<dynamic>?)
               ?.map(
                 (item) => WildlifeShelter.fromJson(
@@ -3437,14 +3467,14 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          WildlifeShelter.seeded(),
+          PlayDemoData.orEmpty(WildlifeShelter.seeded()),
       petProReviews: (json['petProReviews'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     PetProReview.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          PetProReview.seeded(),
+          PlayDemoData.orEmpty(PetProReview.seeded()),
       streetArchive: (json['streetArchive'] as List<dynamic>?)
               ?.map(
                 (item) => StreetArchiveEntry.fromJson(
@@ -3452,7 +3482,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          StreetArchiveEntry.seeded(),
+          PlayDemoData.orEmpty(StreetArchiveEntry.seeded()),
       widzewSkin: WidzewSkinX.fromStorage(json['widzewSkin'] as String?),
       smogFilters: (json['smogFilters'] as List<dynamic>?)
               ?.map(
@@ -3461,7 +3491,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          SmogFilterOffer.seeded(),
+          PlayDemoData.orEmpty(SmogFilterOffer.seeded()),
       waterPressures: (json['waterPressures'] as List<dynamic>?)
               ?.map(
                 (item) => WaterPressureReport.fromJson(
@@ -3469,7 +3499,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          WaterPressureReport.seeded(),
+          PlayDemoData.orEmpty(WaterPressureReport.seeded()),
       solarPosts: (json['solarPosts'] as List<dynamic>?)
               ?.map(
                 (item) => SolarSharePost.fromJson(
@@ -3477,21 +3507,21 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          SolarSharePost.seeded(),
+          PlayDemoData.orEmpty(SolarSharePost.seeded()),
       print3dOffers: (json['print3dOffers'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     Print3dOffer.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          Print3dOffer.seeded(),
+          PlayDemoData.orEmpty(Print3dOffer.seeded()),
       sportKits: (json['sportKits'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     SportKitOffer.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          SportKitOffer.seeded(),
+          PlayDemoData.orEmpty(SportKitOffer.seeded()),
       seniorShops: (json['seniorShops'] as List<dynamic>?)
               ?.map(
                 (item) => SeniorShopOffer.fromJson(
@@ -3499,7 +3529,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          SeniorShopOffer.seeded(),
+          PlayDemoData.orEmpty(SeniorShopOffer.seeded()),
       parkChessMeetups: (json['parkChessMeetups'] as List<dynamic>?)
               ?.map(
                 (item) => ParkChessMeetup.fromJson(
@@ -3507,14 +3537,14 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          ParkChessMeetup.seeded(),
+          PlayDemoData.orEmpty(ParkChessMeetup.seeded()),
       scamAlerts: (json['scamAlerts'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     ScamAlert.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          ScamAlert.seeded(),
+          PlayDemoData.orEmpty(ScamAlert.seeded()),
       streetArtSpots: (json['streetArtSpots'] as List<dynamic>?)
               ?.map(
                 (item) => StreetArtSpot.fromJson(
@@ -3522,7 +3552,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          StreetArtSpot.seeded(),
+          PlayDemoData.orEmpty(StreetArtSpot.seeded()),
       plantHotelStays: (json['plantHotelStays'] as List<dynamic>?)
               ?.map(
                 (item) => PlantHotelStay.fromJson(
@@ -3530,7 +3560,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          PlantHotelStay.seeded(),
+          PlayDemoData.orEmpty(PlantHotelStay.seeded()),
       windowViews: (json['windowViews'] as List<dynamic>?)
               ?.map(
                 (item) => WindowViewPhoto.fromJson(
@@ -3538,14 +3568,14 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          WindowViewPhoto.seeded(),
+          PlayDemoData.orEmpty(WindowViewPhoto.seeded()),
       errorLogs: (json['errorLogs'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     AppErrorLog.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          AppErrorLog.seeded(),
+          PlayDemoData.orEmpty(AppErrorLog.seeded()),
       diagnosticsUnlocked: json['diagnosticsUnlocked'] as bool? ?? false,
       stairCleans: (json['stairCleans'] as List<dynamic>?)
               ?.map(
@@ -3554,14 +3584,14 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          StairCleanSlot.seeded(),
+          PlayDemoData.orEmpty(StairCleanSlot.seeded()),
       airportRides: (json['airportRides'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     AirportRide.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          AirportRide.seeded(),
+          PlayDemoData.orEmpty(AirportRide.seeded()),
       energyRecipes: (json['energyRecipes'] as List<dynamic>?)
               ?.map(
                 (item) => EnergyRecipe.fromJson(
@@ -3569,7 +3599,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          EnergyRecipe.seeded(),
+          PlayDemoData.orEmpty(EnergyRecipe.seeded()),
       gardenToolCares: (json['gardenToolCares'] as List<dynamic>?)
               ?.map(
                 (item) => GardenToolCareOffer.fromJson(
@@ -3577,14 +3607,14 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          GardenToolCareOffer.seeded(),
+          PlayDemoData.orEmpty(GardenToolCareOffer.seeded()),
       langBooks: (json['langBooks'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     LangBookOffer.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          LangBookOffer.seeded(),
+          PlayDemoData.orEmpty(LangBookOffer.seeded()),
       streetballMeetups: (json['streetballMeetups'] as List<dynamic>?)
               ?.map(
                 (item) => StreetballMeetup.fromJson(
@@ -3592,7 +3622,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          StreetballMeetup.seeded(),
+          PlayDemoData.orEmpty(StreetballMeetup.seeded()),
       indieCinemaPosts: (json['indieCinemaPosts'] as List<dynamic>?)
               ?.map(
                 (item) => IndieCinemaPost.fromJson(
@@ -3600,21 +3630,21 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          IndieCinemaPost.seeded(),
+          PlayDemoData.orEmpty(IndieCinemaPost.seeded()),
       lostPets: (json['lostPets'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     LostPetAlert.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          LostPetAlert.seeded(),
+          PlayDemoData.orEmpty(LostPetAlert.seeded()),
       ewastePoints: (json['ewastePoints'] as List<dynamic>?)
               ?.map(
                 (item) =>
                     EwastePoint.fromJson(Map<String, dynamic>.from(item as Map)),
               )
               .toList() ??
-          EwastePoint.seeded(),
+          PlayDemoData.orEmpty(EwastePoint.seeded()),
       filamentShares: (json['filamentShares'] as List<dynamic>?)
               ?.map(
                 (item) => FilamentShareOffer.fromJson(
@@ -3622,7 +3652,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          FilamentShareOffer.seeded(),
+          PlayDemoData.orEmpty(FilamentShareOffer.seeded()),
       industryMemories: (json['industryMemories'] as List<dynamic>?)
               ?.map(
                 (item) => IndustryMemory.fromJson(
@@ -3630,7 +3660,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          IndustryMemory.seeded(),
+          PlayDemoData.orEmpty(IndustryMemory.seeded()),
       bulkySlots: (json['bulkySlots'] as List<dynamic>?)
               ?.map(
                 (item) => MpoBulkySlot.fromJson(
@@ -3638,7 +3668,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          MpoBulkySlot.seeded(),
+          PlayDemoData.orEmpty(MpoBulkySlot.seeded()),
       holyCrossTrips: (json['holyCrossTrips'] as List<dynamic>?)
               ?.map(
                 (item) => HolyCrossTrip.fromJson(
@@ -3646,7 +3676,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          HolyCrossTrip.seeded(),
+          PlayDemoData.orEmpty(HolyCrossTrip.seeded()),
       preserveJars: (json['preserveJars'] as List<dynamic>?)
               ?.map(
                 (item) => PreserveJarOffer.fromJson(
@@ -3654,7 +3684,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          PreserveJarOffer.seeded(),
+          PlayDemoData.orEmpty(PreserveJarOffer.seeded()),
       pcvWindows: (json['pcvWindows'] as List<dynamic>?)
               ?.map(
                 (item) => PcvWindowTip.fromJson(
@@ -3662,7 +3692,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          PcvWindowTip.seeded(),
+          PlayDemoData.orEmpty(PcvWindowTip.seeded()),
       schoolGear: (json['schoolGear'] as List<dynamic>?)
               ?.map(
                 (item) => SchoolGearOffer.fromJson(
@@ -3670,7 +3700,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          SchoolGearOffer.seeded(),
+          PlayDemoData.orEmpty(SchoolGearOffer.seeded()),
       tableSports: (json['tableSports'] as List<dynamic>?)
               ?.map(
                 (item) => TableSportMeetup.fromJson(
@@ -3678,7 +3708,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          TableSportMeetup.seeded(),
+          PlayDemoData.orEmpty(TableSportMeetup.seeded()),
       fantasyOffers: (json['fantasyOffers'] as List<dynamic>?)
               ?.map(
                 (item) => PolishFantasyOffer.fromJson(
@@ -3686,7 +3716,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          PolishFantasyOffer.seeded(),
+          PlayDemoData.orEmpty(PolishFantasyOffer.seeded()),
       gasInspections: (json['gasInspections'] as List<dynamic>?)
               ?.map(
                 (item) => GasInspection.fromJson(
@@ -3694,7 +3724,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          GasInspection.seeded(),
+          PlayDemoData.orEmpty(GasInspection.seeded()),
       scooterHubs: (json['scooterHubs'] as List<dynamic>?)
               ?.map(
                 (item) => ScooterHub.fromJson(
@@ -3702,7 +3732,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          ScooterHub.seeded(),
+          PlayDemoData.orEmpty(ScooterHub.seeded()),
       hepaTrackers: (json['hepaTrackers'] as List<dynamic>?)
               ?.map(
                 (item) => HepaTracker.fromJson(
@@ -3710,7 +3740,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          HepaTracker.seeded(),
+          PlayDemoData.orEmpty(HepaTracker.seeded()),
       filmClips: (json['filmClips'] as List<dynamic>?)
               ?.map(
                 (item) => WidzewFilmClip.fromJson(
@@ -3718,7 +3748,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          WidzewFilmClip.seeded(),
+          PlayDemoData.orEmpty(WidzewFilmClip.seeded()),
       balconyWashes: (json['balconyWashes'] as List<dynamic>?)
               ?.map(
                 (item) => BalconyWashSlot.fromJson(
@@ -3726,7 +3756,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          BalconyWashSlot.seeded(),
+          PlayDemoData.orEmpty(BalconyWashSlot.seeded()),
       forestForageTrips: (json['forestForageTrips'] as List<dynamic>?)
               ?.map(
                 (item) => ForestForageTrip.fromJson(
@@ -3734,7 +3764,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          ForestForageTrip.seeded(),
+          PlayDemoData.orEmpty(ForestForageTrip.seeded()),
       ecoCleanRecipes: (json['ecoCleanRecipes'] as List<dynamic>?)
               ?.map(
                 (item) => EcoCleanRecipe.fromJson(
@@ -3742,7 +3772,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          EcoCleanRecipe.seeded(),
+          PlayDemoData.orEmpty(EcoCleanRecipe.seeded()),
       lockCareTips: (json['lockCareTips'] as List<dynamic>?)
               ?.map(
                 (item) => LockCareTip.fromJson(
@@ -3750,7 +3780,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          LockCareTip.seeded(),
+          PlayDemoData.orEmpty(LockCareTip.seeded()),
       seasonalSkates: (json['seasonalSkates'] as List<dynamic>?)
               ?.map(
                 (item) => SeasonalSkateOffer.fromJson(
@@ -3758,7 +3788,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          SeasonalSkateOffer.seeded(),
+          PlayDemoData.orEmpty(SeasonalSkateOffer.seeded()),
       dartBilliards: (json['dartBilliards'] as List<dynamic>?)
               ?.map(
                 (item) => DartBilliardMeetup.fromJson(
@@ -3766,7 +3796,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          DartBilliardMeetup.seeded(),
+          PlayDemoData.orEmpty(DartBilliardMeetup.seeded()),
       rockMetalPosts: (json['rockMetalPosts'] as List<dynamic>?)
               ?.map(
                 (item) => RockMetalPost.fromJson(
@@ -3774,7 +3804,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          RockMetalPost.seeded(),
+          PlayDemoData.orEmpty(RockMetalPost.seeded()),
       carPolicies: (json['carPolicies'] as List<dynamic>?)
               ?.map(
                 (item) => CarPolicyReminder.fromJson(
@@ -3782,7 +3812,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          CarPolicyReminder.seeded(),
+          PlayDemoData.orEmpty(CarPolicyReminder.seeded()),
       phoneChargeHubs: (json['phoneChargeHubs'] as List<dynamic>?)
               ?.map(
                 (item) => PhoneChargeHub.fromJson(
@@ -3790,7 +3820,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          PhoneChargeHub.seeded(),
+          PlayDemoData.orEmpty(PhoneChargeHub.seeded()),
       airPlants: (json['airPlants'] as List<dynamic>?)
               ?.map(
                 (item) => AirPlantGuide.fromJson(
@@ -3798,7 +3828,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          AirPlantGuide.seeded(),
+          PlayDemoData.orEmpty(AirPlantGuide.seeded()),
       tramPhotos: (json['tramPhotos'] as List<dynamic>?)
               ?.map(
                 (item) => TramPhotoClip.fromJson(
@@ -3806,7 +3836,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          TramPhotoClip.seeded(),
+          PlayDemoData.orEmpty(TramPhotoClip.seeded()),
       localVaultPinEnabled: json['localVaultPinEnabled'] as bool? ?? false,
       localVaultPin: json['localVaultPin'] as String? ?? '',
       biometricUnlockEnabled: json['biometricUnlockEnabled'] as bool? ?? false,
@@ -3817,7 +3847,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          CarpetVacOffer.seeded(),
+          PlayDemoData.orEmpty(CarpetVacOffer.seeded()),
       kayakTrips: (json['kayakTrips'] as List<dynamic>?)
               ?.map(
                 (item) => KayakTrip.fromJson(
@@ -3825,7 +3855,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          KayakTrip.seeded(),
+          PlayDemoData.orEmpty(KayakTrip.seeded()),
       lunchboxes: (json['lunchboxes'] as List<dynamic>?)
               ?.map(
                 (item) => LunchboxRecipe.fromJson(
@@ -3833,7 +3863,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          LunchboxRecipe.seeded(),
+          PlayDemoData.orEmpty(LunchboxRecipe.seeded()),
       gardenFurnitureTips: (json['gardenFurnitureTips'] as List<dynamic>?)
               ?.map(
                 (item) => GardenFurnitureTip.fromJson(
@@ -3841,7 +3871,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          GardenFurnitureTip.seeded(),
+          PlayDemoData.orEmpty(GardenFurnitureTip.seeded()),
       puzzleSwaps: (json['puzzleSwaps'] as List<dynamic>?)
               ?.map(
                 (item) => PuzzleSwapOffer.fromJson(
@@ -3849,7 +3879,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          PuzzleSwapOffer.seeded(),
+          PlayDemoData.orEmpty(PuzzleSwapOffer.seeded()),
       amateurTheaters: (json['amateurTheaters'] as List<dynamic>?)
               ?.map(
                 (item) => AmateurTheaterMeetup.fromJson(
@@ -3857,7 +3887,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          AmateurTheaterMeetup.seeded(),
+          PlayDemoData.orEmpty(AmateurTheaterMeetup.seeded()),
       electroAmbientPosts: (json['electroAmbientPosts'] as List<dynamic>?)
               ?.map(
                 (item) => ElectroAmbientPost.fromJson(
@@ -3865,7 +3895,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          ElectroAmbientPost.seeded(),
+          PlayDemoData.orEmpty(ElectroAmbientPost.seeded()),
       waterFilters: (json['waterFilters'] as List<dynamic>?)
               ?.map(
                 (item) => WaterFilterReminder.fromJson(
@@ -3873,7 +3903,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          WaterFilterReminder.seeded(),
+          PlayDemoData.orEmpty(WaterFilterReminder.seeded()),
       farmStalls: (json['farmStalls'] as List<dynamic>?)
               ?.map(
                 (item) => FarmStall.fromJson(
@@ -3881,7 +3911,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          FarmStall.seeded(),
+          PlayDemoData.orEmpty(FarmStall.seeded()),
       aquariumSwaps: (json['aquariumSwaps'] as List<dynamic>?)
               ?.map(
                 (item) => AquariumSwapOffer.fromJson(
@@ -3889,7 +3919,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          AquariumSwapOffer.seeded(),
+          PlayDemoData.orEmpty(AquariumSwapOffer.seeded()),
       cinemaPhotos: (json['cinemaPhotos'] as List<dynamic>?)
               ?.map(
                 (item) => CinemaPhotoClip.fromJson(
@@ -3897,7 +3927,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          CinemaPhotoClip.seeded(),
+          PlayDemoData.orEmpty(CinemaPhotoClip.seeded()),
       appCacheKb: json['appCacheKb'] as int? ?? 256,
       cacheRefreshedAt: json['cacheRefreshedAt'] as String? ?? '',
       pavementCleans: (json['pavementCleans'] as List<dynamic>?)
@@ -3907,7 +3937,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          PavementCleanSlot.seeded(),
+          PlayDemoData.orEmpty(PavementCleanSlot.seeded()),
       thermalTrips: (json['thermalTrips'] as List<dynamic>?)
               ?.map(
                 (item) => ThermalTrip.fromJson(
@@ -3915,7 +3945,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          ThermalTrip.seeded(),
+          PlayDemoData.orEmpty(ThermalTrip.seeded()),
       sourdoughRecipes: (json['sourdoughRecipes'] as List<dynamic>?)
               ?.map(
                 (item) => SourdoughRecipe.fromJson(
@@ -3923,7 +3953,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          SourdoughRecipe.seeded(),
+          PlayDemoData.orEmpty(SourdoughRecipe.seeded()),
       rollerShutters: (json['rollerShutters'] as List<dynamic>?)
               ?.map(
                 (item) => RollerShutterTip.fromJson(
@@ -3931,7 +3961,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          RollerShutterTip.seeded(),
+          PlayDemoData.orEmpty(RollerShutterTip.seeded()),
       beachGear: (json['beachGear'] as List<dynamic>?)
               ?.map(
                 (item) => BeachGearOffer.fromJson(
@@ -3939,7 +3969,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          BeachGearOffer.seeded(),
+          PlayDemoData.orEmpty(BeachGearOffer.seeded()),
       bocceMeetups: (json['bocceMeetups'] as List<dynamic>?)
               ?.map(
                 (item) => BocceMeetup.fromJson(
@@ -3947,7 +3977,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          BocceMeetup.seeded(),
+          PlayDemoData.orEmpty(BocceMeetup.seeded()),
       discoRetroPosts: (json['discoRetroPosts'] as List<dynamic>?)
               ?.map(
                 (item) => DiscoRetroPost.fromJson(
@@ -3955,7 +3985,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          DiscoRetroPost.seeded(),
+          PlayDemoData.orEmpty(DiscoRetroPost.seeded()),
       carOilReminders: (json['carOilReminders'] as List<dynamic>?)
               ?.map(
                 (item) => CarOilReminder.fromJson(
@@ -3963,7 +3993,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          CarOilReminder.seeded(),
+          PlayDemoData.orEmpty(CarOilReminder.seeded()),
       pramAccessSpots: (json['pramAccessSpots'] as List<dynamic>?)
               ?.map(
                 (item) => PramAccessSpot.fromJson(
@@ -3971,7 +4001,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          PramAccessSpot.seeded(),
+          PlayDemoData.orEmpty(PramAccessSpot.seeded()),
       balconyHerbs: (json['balconyHerbs'] as List<dynamic>?)
               ?.map(
                 (item) => BalconyHerbOffer.fromJson(
@@ -3979,7 +4009,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          BalconyHerbOffer.seeded(),
+          PlayDemoData.orEmpty(BalconyHerbOffer.seeded()),
       bazaarPhotos: (json['bazaarPhotos'] as List<dynamic>?)
               ?.map(
                 (item) => BazaarPhotoClip.fromJson(
@@ -3987,7 +4017,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          BazaarPhotoClip.seeded(),
+          PlayDemoData.orEmpty(BazaarPhotoClip.seeded()),
       accessTextScale: (json['accessTextScale'] as num?)?.toDouble() ?? 1.0,
       accessHighContrast: json['accessHighContrast'] as bool? ?? false,
       accessReadability: json['accessReadability'] as bool? ?? false,
@@ -3998,7 +4028,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          BenchPaintSlot.seeded(),
+          PlayDemoData.orEmpty(BenchPaintSlot.seeded()),
       sudetyTrips: (json['sudetyTrips'] as List<dynamic>?)
               ?.map(
                 (item) => SudetyTrip.fromJson(
@@ -4006,7 +4036,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          SudetyTrip.seeded(),
+          PlayDemoData.orEmpty(SudetyTrip.seeded()),
       fruitPreserves: (json['fruitPreserves'] as List<dynamic>?)
               ?.map(
                 (item) => FruitPreserveRecipe.fromJson(
@@ -4014,7 +4044,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          FruitPreserveRecipe.seeded(),
+          PlayDemoData.orEmpty(FruitPreserveRecipe.seeded()),
       homeSafes: (json['homeSafes'] as List<dynamic>?)
               ?.map(
                 (item) => HomeSafeTip.fromJson(
@@ -4022,7 +4052,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          HomeSafeTip.seeded(),
+          PlayDemoData.orEmpty(HomeSafeTip.seeded()),
       bikeChildOffers: (json['bikeChildOffers'] as List<dynamic>?)
               ?.map(
                 (item) => BikeChildOffer.fromJson(
@@ -4030,7 +4060,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          BikeChildOffer.seeded(),
+          PlayDemoData.orEmpty(BikeChildOffer.seeded()),
       badmintonMeetups: (json['badmintonMeetups'] as List<dynamic>?)
               ?.map(
                 (item) => BadmintonMeetup.fromJson(
@@ -4038,7 +4068,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          BadmintonMeetup.seeded(),
+          PlayDemoData.orEmpty(BadmintonMeetup.seeded()),
       jazzBluesPosts: (json['jazzBluesPosts'] as List<dynamic>?)
               ?.map(
                 (item) => JazzBluesPost.fromJson(
@@ -4046,7 +4076,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          JazzBluesPost.seeded(),
+          PlayDemoData.orEmpty(JazzBluesPost.seeded()),
       smokeAlarms: (json['smokeAlarms'] as List<dynamic>?)
               ?.map(
                 (item) => SmokeAlarmReminder.fromJson(
@@ -4054,7 +4084,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          SmokeAlarmReminder.seeded(),
+          PlayDemoData.orEmpty(SmokeAlarmReminder.seeded()),
       sourdoughShops: (json['sourdoughShops'] as List<dynamic>?)
               ?.map(
                 (item) => SourdoughShop.fromJson(
@@ -4062,7 +4092,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          SourdoughShop.seeded(),
+          PlayDemoData.orEmpty(SourdoughShop.seeded()),
       petBirds: (json['petBirds'] as List<dynamic>?)
               ?.map(
                 (item) => PetBirdOffer.fromJson(
@@ -4070,7 +4100,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          PetBirdOffer.seeded(),
+          PlayDemoData.orEmpty(PetBirdOffer.seeded()),
       pavilionPhotos: (json['pavilionPhotos'] as List<dynamic>?)
               ?.map(
                 (item) => PavilionPhotoClip.fromJson(
@@ -4078,7 +4108,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          PavilionPhotoClip.seeded(),
+          PlayDemoData.orEmpty(PavilionPhotoClip.seeded()),
       apiLastPingOk: json['apiLastPingOk'] as bool? ?? true,
       apiSyncAt: json['apiSyncAt'] as String? ?? '',
       parkingMarks: (json['parkingMarks'] as List<dynamic>?)
@@ -4088,7 +4118,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          ParkingMarkReport.seeded(),
+          PlayDemoData.orEmpty(ParkingMarkReport.seeded()),
       bieszczadyTrips: (json['bieszczadyTrips'] as List<dynamic>?)
               ?.map(
                 (item) => BieszczadyTrip.fromJson(
@@ -4096,7 +4126,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          BieszczadyTrip.seeded(),
+          PlayDemoData.orEmpty(BieszczadyTrip.seeded()),
       fruitVinegars: (json['fruitVinegars'] as List<dynamic>?)
               ?.map(
                 (item) => FruitVinegarRecipe.fromJson(
@@ -4104,7 +4134,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          FruitVinegarRecipe.seeded(),
+          PlayDemoData.orEmpty(FruitVinegarRecipe.seeded()),
       videoIntercoms: (json['videoIntercoms'] as List<dynamic>?)
               ?.map(
                 (item) => VideoIntercomTip.fromJson(
@@ -4112,7 +4142,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          VideoIntercomTip.seeded(),
+          PlayDemoData.orEmpty(VideoIntercomTip.seeded()),
       babyCarriers: (json['babyCarriers'] as List<dynamic>?)
               ?.map(
                 (item) => BabyCarrierOffer.fromJson(
@@ -4120,7 +4150,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          BabyCarrierOffer.seeded(),
+          PlayDemoData.orEmpty(BabyCarrierOffer.seeded()),
       tennisSquashMeetups: (json['tennisSquashMeetups'] as List<dynamic>?)
               ?.map(
                 (item) => TennisSquashMeetup.fromJson(
@@ -4128,7 +4158,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          TennisSquashMeetup.seeded(),
+          PlayDemoData.orEmpty(TennisSquashMeetup.seeded()),
       classicalOperaPosts: (json['classicalOperaPosts'] as List<dynamic>?)
               ?.map(
                 (item) => ClassicalOperaPost.fromJson(
@@ -4136,7 +4166,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          ClassicalOperaPost.seeded(),
+          PlayDemoData.orEmpty(ClassicalOperaPost.seeded()),
       pitcherFilters: (json['pitcherFilters'] as List<dynamic>?)
               ?.map(
                 (item) => PitcherFilterLog.fromJson(
@@ -4144,7 +4174,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          PitcherFilterLog.seeded(),
+          PlayDemoData.orEmpty(PitcherFilterLog.seeded()),
       clothesBins: (json['clothesBins'] as List<dynamic>?)
               ?.map(
                 (item) => ClothesBinSpot.fromJson(
@@ -4152,7 +4182,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          ClothesBinSpot.seeded(),
+          PlayDemoData.orEmpty(ClothesBinSpot.seeded()),
       aquaLivestock: (json['aquaLivestock'] as List<dynamic>?)
               ?.map(
                 (item) => AquaStockOffer.fromJson(
@@ -4160,7 +4190,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          AquaStockOffer.seeded(),
+          PlayDemoData.orEmpty(AquaStockOffer.seeded()),
       schoolPhotos: (json['schoolPhotos'] as List<dynamic>?)
               ?.map(
                 (item) => SchoolPhotoClip.fromJson(
@@ -4168,7 +4198,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          SchoolPhotoClip.seeded(),
+          PlayDemoData.orEmpty(SchoolPhotoClip.seeded()),
       homeTileOrder: (json['homeTileOrder'] as List<dynamic>?)
               ?.map((item) => item.toString())
               .toList() ??
@@ -4184,7 +4214,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          SidewalkSaltReport.seeded(),
+          PlayDemoData.orEmpty(SidewalkSaltReport.seeded()),
       landscapeParkTrips: (json['landscapeParkTrips'] as List<dynamic>?)
               ?.map(
                 (item) => LandscapeParkTrip.fromJson(
@@ -4192,7 +4222,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          LandscapeParkTrip.seeded(),
+          PlayDemoData.orEmpty(LandscapeParkTrip.seeded()),
       veggiePickles: (json['veggiePickles'] as List<dynamic>?)
               ?.map(
                 (item) => VeggiePickleRecipe.fromJson(
@@ -4200,7 +4230,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          VeggiePickleRecipe.seeded(),
+          PlayDemoData.orEmpty(VeggiePickleRecipe.seeded()),
       radiatorThermos: (json['radiatorThermos'] as List<dynamic>?)
               ?.map(
                 (item) => RadiatorThermoTip.fromJson(
@@ -4208,7 +4238,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          RadiatorThermoTip.seeded(),
+          PlayDemoData.orEmpty(RadiatorThermoTip.seeded()),
       archeryGear: (json['archeryGear'] as List<dynamic>?)
               ?.map(
                 (item) => ArcheryGearOffer.fromJson(
@@ -4216,7 +4246,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          ArcheryGearOffer.seeded(),
+          PlayDemoData.orEmpty(ArcheryGearOffer.seeded()),
       yardGames: (json['yardGames'] as List<dynamic>?)
               ?.map(
                 (item) => YardGameMeetup.fromJson(
@@ -4224,7 +4254,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          YardGameMeetup.seeded(),
+          PlayDemoData.orEmpty(YardGameMeetup.seeded()),
       polishFilms: (json['polishFilms'] as List<dynamic>?)
               ?.map(
                 (item) => PolishFilmPost.fromJson(
@@ -4232,7 +4262,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          PolishFilmPost.seeded(),
+          PlayDemoData.orEmpty(PolishFilmPost.seeded()),
       safetyKits: (json['safetyKits'] as List<dynamic>?)
               ?.map(
                 (item) => SafetyKitLog.fromJson(
@@ -4240,7 +4270,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          SafetyKitLog.seeded(),
+          PlayDemoData.orEmpty(SafetyKitLog.seeded()),
       sodaCo2Spots: (json['sodaCo2Spots'] as List<dynamic>?)
               ?.map(
                 (item) => SodaCo2Spot.fromJson(
@@ -4248,7 +4278,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          SodaCo2Spot.seeded(),
+          PlayDemoData.orEmpty(SodaCo2Spot.seeded()),
       terrariumPets: (json['terrariumPets'] as List<dynamic>?)
               ?.map(
                 (item) => TerrariumOffer.fromJson(
@@ -4256,7 +4286,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          TerrariumOffer.seeded(),
+          PlayDemoData.orEmpty(TerrariumOffer.seeded()),
       parkPhotos: (json['parkPhotos'] as List<dynamic>?)
               ?.map(
                 (item) => ParkPhotoClip.fromJson(
@@ -4264,7 +4294,7 @@ class AppSnapshot {
                 ),
               )
               .toList() ??
-          ParkPhotoClip.seeded(),
+          PlayDemoData.orEmpty(ParkPhotoClip.seeded()),
       soundAlerts: json['soundAlerts'] is Map
           ? SoundAlertPrefs.fromJson(
               Map<String, dynamic>.from(json['soundAlerts'] as Map),

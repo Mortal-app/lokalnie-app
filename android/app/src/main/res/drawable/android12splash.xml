@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Inset keeps the pin inside Android 12's circular splash mask. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:bottom="48dp"
+        android:drawable="@drawable/splash_pin"
+        android:left="48dp"
+        android:right="48dp"
+        android:top="48dp" />
+</layer-list>

@@ -10,6 +10,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'app_info.dart';
 import 'firebase_options.dart';
 import 'utils/flutter_runtime.dart';
+import 'utils/play_demo_data.dart';
 import 'utils/privacy_log.dart';
 import 'services/storage_guard.dart';
 import 'l10n/app_locale.dart';
@@ -27,6 +28,7 @@ import 'models/neighborhood_club.dart';
 import 'models/neighbor_badge.dart';
 import 'models/neighbor_message.dart';
 import 'models/neighbor_service.dart';
+import 'models/neighborhood_notification.dart';
 import 'models/notification_radius.dart';
 import 'models/barter_offer.dart';
 import 'models/camp_gear.dart';
@@ -279,15 +281,15 @@ import 'theme/widzew_theme.dart';
 import 'screens/add_announcement_screen.dart';
 import 'screens/content_review_screen.dart';
 import 'screens/announcement_detail_screen.dart';
-import 'screens/add_event_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/messages_screen.dart';
 import 'screens/conversations_list_screen.dart';
+import 'screens/notifications_screen.dart';
+import 'screens/settings_screen.dart';
 import 'models/neighbor_conversation.dart';
 import 'models/neighbor_avatar.dart';
 import 'widgets/voice_note_player.dart';
 import 'screens/profile_screen.dart';
-import 'screens/snap_post_screen.dart';
 import 'screens/cooperative_board_screen.dart';
 import 'screens/eco_patrol_screen.dart';
 import 'screens/food_guide_screen.dart';
@@ -564,23 +566,30 @@ import 'services/announcements_firestore.dart';
 import 'services/app_store.dart';
 import 'services/cloud_error_messages.dart';
 import 'services/content_reports_firestore.dart';
+import 'services/email_auth_service.dart';
 import 'services/firebase_session.dart';
+import 'services/app_settings_firestore.dart';
 import 'services/pro_subscription_service.dart';
 import 'services/user_session_firestore.dart';
 import 'models/pro_subscription.dart';
 import 'services/firestore_ping.dart';
+import 'services/app_system_settings.dart';
 import 'services/local_push_service.dart';
 import 'services/push_navigation.dart';
 import 'services/badge_service.dart';
 import 'services/board_safety.dart';
+import 'services/firestore_write_limits.dart';
+import 'services/app_usage_tracker.dart';
 import 'services/stats_service.dart';
 import 'services/neighbor_profile_store.dart';
 import 'services/tradesperson_store.dart';
 import 'models/tradesperson_marketplace.dart';
-import 'services/widzew_location.dart';
 import 'services/network_gate.dart';
 import 'utils/neighbor_share.dart';
 import 'widgets/app_page_route.dart';
+import 'widgets/app_pull_refresh.dart';
+import 'widgets/main_chrome_actions.dart';
+import 'widgets/main_tab_switcher.dart';
 import 'widgets/offline_banner.dart';
 import 'widgets/splash_view.dart';
 import 'widgets/widzew_system_ui.dart';
@@ -631,8 +640,25 @@ class _LokalnieWidzewAppState extends State<LokalnieWidzewApp> {
     if (mounted) setState(() => _snapshot = snapshot);
   }
 
+  bool _rootPresentationChanged(AppSnapshot previous, AppSnapshot next) {
+    return previous.appLocale != next.appLocale ||
+        previous.themePreference != next.themePreference ||
+        previous.seniorMode != next.seniorMode ||
+        previous.widzewSkin != next.widzewSkin ||
+        previous.accessHighContrast != next.accessHighContrast ||
+        previous.accessReadability != next.accessReadability ||
+        previous.accessTextScale != next.accessTextScale;
+  }
+
   void _saveSnapshot(AppSnapshot snapshot) {
-    setState(() => _snapshot = snapshot);
+    final current = _snapshot;
+    final rebuildRoot =
+        current == null || _rootPresentationChanged(current, snapshot);
+    if (rebuildRoot && mounted) {
+      setState(() => _snapshot = snapshot);
+    } else {
+      _snapshot = snapshot;
+    }
     unawaited(_persistSnapshot(snapshot));
   }
 
@@ -665,6 +691,7 @@ class _LokalnieWidzewAppState extends State<LokalnieWidzewApp> {
         ],
         builder: (context, child) => WidzewSystemUi(
           child: AppLocalizations(
+            key: const ValueKey('app-l10n'),
             locale: AppLocale.pl,
             child: child ?? const SizedBox.shrink(),
           ),
@@ -679,14 +706,12 @@ class _LokalnieWidzewAppState extends State<LokalnieWidzewApp> {
       debugShowCheckedModeBanner: false,
       theme: WidzewTheme.light(
         seniorMode: snapshot.seniorMode,
-        driverMode: snapshot.driverMode,
         skin: snapshot.widzewSkin,
         highContrast: snapshot.accessHighContrast,
         readability: snapshot.accessReadability,
       ),
       darkTheme: WidzewTheme.dark(
         seniorMode: snapshot.seniorMode,
-        driverMode: snapshot.driverMode,
         skin: snapshot.widzewSkin,
         highContrast: snapshot.accessHighContrast,
         readability: snapshot.accessReadability,
@@ -702,15 +727,13 @@ class _LokalnieWidzewAppState extends State<LokalnieWidzewApp> {
       builder: (context, child) {
         return WidzewSystemUi(
           child: AppLocalizations(
+            key: const ValueKey('app-l10n'),
             locale: snapshot.appLocale,
             child: MediaQuery(
+              key: const ValueKey('app-text-scale'),
               data: MediaQuery.of(context).copyWith(
                 textScaler: TextScaler.linear(
-                  (snapshot.driverMode
-                          ? 1.4
-                          : snapshot.seniorMode
-                          ? 1.28
-                          : 1.0) *
+                  (snapshot.seniorMode ? 1.28 : 1.0) *
                       snapshot.accessTextScale,
                 ),
               ),
@@ -745,15 +768,15 @@ class MainTabScreen extends StatefulWidget {
   State<MainTabScreen> createState() => _MainTabScreenState();
 }
 
-class _MainTabScreenState extends State<MainTabScreen> {
+class _MainTabScreenState extends State<MainTabScreen>
+    with WidgetsBindingObserver {
   int _currentIndex = 0;
   late List<Announcement> _announcements;
   late String _userName;
   var _avatarIndex = 0;
   String? _avatarPhotoPath;
-  var _locationVerified = false;
   var _marketplace = const MarketplaceState();
-  var _exploredSubDistricts = <String>[];
+  var _freeProForEveryone = true;
   Announcement? _helpChatAnnouncement;
   late String _defaultSubDistrict;
   late bool _isDarkMode;
@@ -766,6 +789,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
   late List<String> _searchHistory;
   late List<NeighborMessage> _messages;
   String? _activeConversationId;
+  final Set<String> _chromeReadKeys = {};
   late NotificationRadius _notificationRadius;
   late List<String> _notificationCategories;
   late bool _seniorMode;
@@ -779,10 +803,11 @@ class _MainTabScreenState extends State<MainTabScreen> {
   late List<FoodSpot> _foodSpots;
   late List<LocalDeal> _localDeals;
   late List<NeighborReminder> _reminders;
-  late bool _driverMode;
   late List<BookOffer> _bookOffers;
   late List<TimeBankOffer> _timeBankOffers;
   late int _timeBankHours;
+  late int _appUsageMs;
+  DateTime? _appUsageSessionStartedAt;
   late List<String> _favoriteStreets;
   late List<ParcelLocker> _parcelLockers;
   late List<CharityDrive> _charityDrives;
@@ -840,6 +865,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
   late List<TimelineEra> _timelineEras;
   late List<String> _pinnedAnnouncementKeys;
   late List<String> _blockedAnnouncementKeys;
+  late List<String> _blockedAuthorKeys;
   late List<EvChargingOffer> _evChargingOffers;
   late List<TailorOffer> _tailorOffers;
   late List<StudentRide> _studentRides;
@@ -1058,6 +1084,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
   StreamSubscription<bool>? _networkSubscription;
   StreamSubscription<List<Announcement>>? _announcementsSub;
   StreamSubscription<ProEntitlement>? _proEntitlementSub;
+  var _persistQueued = false;
   final Set<String> _hiddenAnnouncementKeys = {};
 
   String _announcementKey(Announcement announcement) => announcement.id.isNotEmpty
@@ -1067,7 +1094,17 @@ class _MainTabScreenState extends State<MainTabScreen> {
   List<Announcement> get _feedAnnouncements => _announcements
       .where(
         (announcement) =>
-            !_hiddenAnnouncementKeys.contains(_announcementKey(announcement)),
+            !_hiddenAnnouncementKeys.contains(_announcementKey(announcement)) &&
+            (announcement.isMine ||
+                !_blockedAuthorKeys.contains(announcement.authorBlockKey)),
+      )
+      .toList();
+
+  List<NeighborMessage> get _visibleMessages => _messages
+      .where(
+        (message) =>
+            message.isMine ||
+            !_blockedAuthorKeys.contains(message.peerBlockKey),
       )
       .toList();
 
@@ -1075,7 +1112,12 @@ class _MainTabScreenState extends State<MainTabScreen> {
   void initState() {
     super.initState();
     final initial = widget.initialSnapshot;
-    _announcements = List.of(initial.announcements);
+    _announcements = [
+      for (final item in initial.announcements)
+        if (PlayDemoData.enabled ||
+            !PlayDemoData.announcementTitles.contains(item.title))
+          item,
+    ];
     _userName = initial.userName;
     _defaultSubDistrict = initial.defaultSubDistrict;
     _isDarkMode = initial.isDarkMode;
@@ -1087,7 +1129,16 @@ class _MainTabScreenState extends State<MainTabScreen> {
     _polls = List.of(initial.polls);
     _events = List.of(initial.events);
     _searchHistory = List.of(initial.searchHistory);
-    _messages = List.of(initial.messages);
+    _messages = [
+      for (final message in initial.messages)
+        if (PlayDemoData.enabled ||
+            !{
+              NeighborMessage.washerConversationId,
+              NeighborMessage.wildlifeConversationId,
+              NeighborMessage.keysConversationId,
+            }.contains(message.conversationId))
+          message,
+    ];
     _notificationRadius = initial.notificationRadius;
     _notificationCategories = const [];
     _seniorMode = initial.seniorMode;
@@ -1101,10 +1152,11 @@ class _MainTabScreenState extends State<MainTabScreen> {
     _foodSpots = List.of(initial.foodSpots);
     _localDeals = List.of(initial.localDeals);
     _reminders = List.of(initial.reminders);
-    _driverMode = initial.driverMode;
     _bookOffers = List.of(initial.bookOffers);
     _timeBankOffers = List.of(initial.timeBankOffers);
     _timeBankHours = initial.timeBankHours;
+    _appUsageMs = initial.appUsageMs < 0 ? 0 : initial.appUsageMs;
+    _appUsageSessionStartedAt = DateTime.now();
     _favoriteStreets = const [];
     _parcelLockers = List.of(initial.parcelLockers);
     _charityDrives = List.of(initial.charityDrives);
@@ -1162,6 +1214,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
     _timelineEras = List.of(initial.timelineEras);
     _pinnedAnnouncementKeys = List.of(initial.pinnedAnnouncementKeys);
     _blockedAnnouncementKeys = List.of(initial.blockedAnnouncementKeys);
+    _blockedAuthorKeys = List.of(initial.blockedAuthorKeys);
     _evChargingOffers = List.of(initial.evChargingOffers);
     _tailorOffers = List.of(initial.tailorOffers);
     _studentRides = List.of(initial.studentRides);
@@ -1378,15 +1431,18 @@ class _MainTabScreenState extends State<MainTabScreen> {
     _groupsLanding = initial.startDestination == StartDestination.groups;
     _isOnline = widget.networkGate.current;
     unawaited(LocalPushService.init());
-    unawaited(LocalPushService.setEnabled(_neighborhoodNotificationsEnabled));
+    unawaited(_hydrateNotificationPreference());
     unawaited(_loadNeighborProfile());
     unawaited(_loadBoardSafety());
     unawaited(_startCloudAnnouncements());
     FirebaseSession.attachNotificationHandler(_openFromPush);
+    _freeProForEveryone = AppSettingsFirestore.currentFreePro;
+    ProSubscriptionService.instance.freeProForEveryone = _freeProForEveryone;
     ProSubscriptionService.instance.attach();
     _proEntitlementSub = ProSubscriptionService.instance.entitlements.listen(
       (entitlement) => _applyProEntitlement(entitlement),
     );
+    unawaited(_hydrateAppSettings());
     unawaited(_hydrateProFromCloud());
     LocalPushService.onTap = (payload) {
       _openFromPush(PushNavigation.dataFromPayload(payload));
@@ -1395,12 +1451,52 @@ class _MainTabScreenState extends State<MainTabScreen> {
       if (!mounted) return;
       final cameOnline = !_isOnline && isOnline;
       setState(() => _isOnline = isOnline);
-      if (cameOnline) _flushOfflineQueue();
+      if (cameOnline) {
+        _flushOfflineQueue();
+        unawaited(_hydrateAppSettings());
+      }
     });
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  int get _displayedAppUsageMs => AppUsageTracker.commitMs(
+    savedMs: _appUsageMs,
+    sessionStartedAt: _appUsageSessionStartedAt,
+    now: DateTime.now(),
+  );
+
+  void _commitAppUsage({required bool endSession}) {
+    final now = DateTime.now();
+    _appUsageMs = AppUsageTracker.commitMs(
+      savedMs: _appUsageMs,
+      sessionStartedAt: _appUsageSessionStartedAt,
+      now: now,
+    );
+    _appUsageSessionStartedAt = endSession ? null : now;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.resumed:
+        _appUsageSessionStartedAt ??= DateTime.now();
+        unawaited(_reconcileNotificationPermission());
+      case AppLifecycleState.inactive:
+        // Android/MIUI zgłasza inactive przy otwieraniu dialogów i tras.
+        // Persist w tym momencie przebudowywał InheritedWidget wokół Overlay.
+        break;
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.paused:
+      case AppLifecycleState.detached:
+        _commitAppUsage(endSession: true);
+        if (mounted) _persist();
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _commitAppUsage(endSession: true);
     _networkSubscription?.cancel();
     _announcementsSub?.cancel();
     unawaited(_proEntitlementSub?.cancel());
@@ -1457,10 +1553,10 @@ class _MainTabScreenState extends State<MainTabScreen> {
     foodSpots: List.unmodifiable(_foodSpots),
     localDeals: List.unmodifiable(_localDeals),
     reminders: List.unmodifiable(_reminders),
-    driverMode: _driverMode,
     bookOffers: List.unmodifiable(_bookOffers),
     timeBankOffers: List.unmodifiable(_timeBankOffers),
     timeBankHours: _timeBankHours,
+    appUsageMs: _displayedAppUsageMs,
     favoriteStreets: List.unmodifiable(_favoriteStreets),
     parcelLockers: List.unmodifiable(_parcelLockers),
     charityDrives: List.unmodifiable(_charityDrives),
@@ -1518,6 +1614,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
     timelineEras: List.unmodifiable(_timelineEras),
     pinnedAnnouncementKeys: List.unmodifiable(_pinnedAnnouncementKeys),
     blockedAnnouncementKeys: List.unmodifiable(_blockedAnnouncementKeys),
+    blockedAuthorKeys: List.unmodifiable(_blockedAuthorKeys),
     evChargingOffers: List.unmodifiable(_evChargingOffers),
     tailorOffers: List.unmodifiable(_tailorOffers),
     studentRides: List.unmodifiable(_studentRides),
@@ -1732,7 +1829,15 @@ class _MainTabScreenState extends State<MainTabScreen> {
     soundAlerts: _soundAlerts,
   );
 
-  void _persist() => widget.onSnapshotChanged(_currentSnapshot());
+  void _persist() {
+    if (_persistQueued) return;
+    _persistQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _persistQueued = false;
+      if (!mounted) return;
+      widget.onSnapshotChanged(_currentSnapshot());
+    });
+  }
 
   CommunityStats get _communityStats => const StatsService().fromAppState(
     announcements: _announcements,
@@ -1742,9 +1847,111 @@ class _MainTabScreenState extends State<MainTabScreen> {
     currentUserName: _userName,
   );
 
-  List<Widget> get _screens => [
+  List<NeighborhoodNotification> get _chromeNotifications {
+    return buildChromeNotifications(
+      announcements: _feedAnnouncements,
+      userSubDistrict: _defaultSubDistrict,
+      neighborhoodEnabled: _neighborhoodNotificationsEnabled,
+      radius: _notificationRadius,
+      categoryFilters: _notificationCategories,
+      reminders: _reminders,
+      favoriteStreets: _favoriteStreets,
+      mediaOutages: _mediaOutages,
+      readKeys: _chromeReadKeys,
+    );
+  }
+
+  int get _chromeUnreadCount =>
+      _chromeNotifications.where((item) => !item.isRead).length;
+
+  List<Widget> _chromeActionsOnce() => [
+    MainChromeActions(
+      userName: _userName,
+      unreadCount: _chromeUnreadCount,
+      onOpenNotifications: _openChromeNotifications,
+      onOpenSettings: _openChromeSettings,
+    ),
+  ];
+
+  void _openChromeNotifications() {
+    if (!mounted) return;
+    Navigator.of(context).push(
+      AppPageRoute<void>(
+        builder: (_) => NotificationCenterScreen(
+          notifications: _chromeNotifications,
+          onOpenNotification: (notification) {
+            setState(() => _chromeReadKeys.add(notification.readKey));
+            notification.openChromeTarget(
+              onOpenAnnouncement: _openAnnouncementDetails,
+              onOpenMessages: _openMessagesTab,
+              onOpenMediaOutages: _openMediaOutages,
+              onOpenInfrastructure: _openInfrastructure,
+              onOpenCrossingReports: _openCrossingReports,
+              onOpenNeighborHub: _openNeighborHub,
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  void _openChromeSettings() {
+    if (!mounted) return;
+    Navigator.of(context).push(
+      AppPageRoute<void>(
+        builder: (_) => StatefulBuilder(
+          builder: (context, setRouteState) {
+            return SettingsScreen(
+              isDarkMode: _isDarkMode,
+              onThemeChanged: (enabled) {
+                _setTheme(enabled);
+                setRouteState(() {});
+              },
+              widzewSkin: _widzewSkin,
+              onWidzewSkinChanged: (skin) {
+                _setWidzewSkin(skin);
+                setRouteState(() {});
+              },
+              onRestoreDefaults: () {
+                _restoreDefaults();
+                setRouteState(() {});
+              },
+              onDeleteAccount: (password) {
+                unawaited(_deleteAccountAndData(password: password));
+                setRouteState(() {});
+              },
+              accountEmail: FirebaseSession.email,
+              onVersionTileTap: _onVersionTileTap,
+              neighborhoodNotificationsEnabled:
+                  _neighborhoodNotificationsEnabled,
+              onNeighborhoodNotificationsChanged: (enabled) {
+                unawaited(
+                  _setNeighborhoodNotifications(enabled).then((_) {
+                    if (mounted) setRouteState(() {});
+                  }),
+                );
+              },
+              proStatusLabel: _liveAccount.subscriptionStatusLabel,
+              isProActive: _liveAccount.isProActive,
+              freeProForEveryone: _freeProForEveryone,
+              proExpiryLabel: _liveAccount.expiryDateLabel,
+              onRestorePurchases: () {
+                unawaited(_restoreProPurchases());
+              },
+              onOpenProDetails: _openTradespersonSubscription,
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  List<Widget> get _screens {
+    final chromeActions = _chromeActionsOnce();
+    return [
     HomeScreen(
       key: ValueKey('home-$_startDestination-$_defaultSubDistrict'),
+      handleSystemBack: _safeTabIndex == 0,
       announcements: _feedAnnouncements,
       onOpenAnnouncement: _openAnnouncementDetails,
       onToggleFavorite: _toggleFavorite,
@@ -1756,6 +1963,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
       userName: _userName,
       neighborhoodNotificationsEnabled: _neighborhoodNotificationsEnabled,
       onReportAnnouncement: _reportAnnouncement,
+      onBlockAuthor: _blockAuthor,
       polls: _polls,
       onVotePoll: _votePoll,
       events: _events,
@@ -1764,17 +1972,12 @@ class _MainTabScreenState extends State<MainTabScreen> {
       onRecordSearch: _recordSearch,
       onAddHelp: () =>
           _openAddAnnouncement(category: Announcement.helpCategory),
-      onAddEvent: _openAddEvent,
-      onAddLending: () =>
-          _openAddAnnouncement(category: Announcement.lendingCategory),
-      onSnapPost: _openSnapPost,
-      onRefresh: () async => _refreshCachedAnnouncements(),
+      onRefresh: _reloadLists,
+      onWriteToAuthor: _startChatWithAuthor,
       notificationRadius: _notificationRadius,
       notificationCategories: _notificationCategories,
       initialCategory: null,
-      driverMode: _driverMode,
       reminders: _reminders,
-      onOpenEcoPatrol: _openEcoPatrol,
       onRemindEvent: _remindEvent,
       favoriteStreets: _favoriteStreets,
       mediaOutages: _mediaOutages,
@@ -1817,8 +2020,12 @@ class _MainTabScreenState extends State<MainTabScreen> {
       onRemoveSearch: _removeSearchHistory,
       onClearSearchHistory: _clearSearchHistory,
       onReactAnnouncement: _reactAnnouncement,
+      onOpenTradespersonCatalog: _openTradespersonCatalogTab,
+      appBarActions: chromeActions,
+      onOpenSettings: _openChromeSettings,
     ),
     SavedAnnouncementsScreen(
+      key: const ValueKey('tab-saved'),
       announcements: _feedAnnouncements
           .where((announcement) => announcement.isFavorite)
           .toList(),
@@ -1826,13 +2033,22 @@ class _MainTabScreenState extends State<MainTabScreen> {
       onToggleFavorite: _toggleFavorite,
       onLikeAnnouncement: _likeAnnouncement,
       onReportAnnouncement: _reportAnnouncement,
+      onBlockAuthor: _blockAuthor,
       onReact: _reactAnnouncement,
+      onWriteToAuthor: _startChatWithAuthor,
+      onRefresh: _reloadLists,
+      onBrowseBoard: _openHomeTab,
+      appBarActions: chromeActions,
     ),
     MessagesHub(
-      conversations: NeighborConversation.group(_messages),
+      key: const ValueKey('tab-messages'),
+      conversations: NeighborConversation.group(_visibleMessages),
       activeConversation: _activeConversation(),
       onOpenConversation: _openConversation,
       onCloseConversation: _closeConversation,
+      onBlockPeer: _blockConversationPeer,
+      onRefresh: _reloadLists,
+      onBrowseBoard: _openHomeTab,
       chatBuilder: (conversation) => ChatScreen(
         peerName: conversation.peerName,
         listingTitle: conversation.listingTitle,
@@ -1841,9 +2057,12 @@ class _MainTabScreenState extends State<MainTabScreen> {
         onSendVoice: _sendVoiceMessage,
         onSendImage: _sendImageMessage,
         onClearHistory: _clearConversationHistory,
+        onBlockPeer: () => _blockConversationPeer(conversation),
       ),
+      appBarActions: chromeActions,
     ),
     ProfileScreen(
+      key: const ValueKey('tab-profile'),
       favoriteAnnouncements: _feedAnnouncements
           .where((announcement) => announcement.isFavorite)
           .toList(),
@@ -1852,12 +2071,15 @@ class _MainTabScreenState extends State<MainTabScreen> {
           .toList(),
       communityAnnouncements: _announcements,
       onOpenAnnouncement: _openAnnouncementDetails,
-      onToggleFavorite: _toggleFavorite,
-      onLikeAnnouncement: _likeAnnouncement,
       onRestoreDefaults: _restoreDefaults,
+      onDeleteAccount: (password) =>
+          unawaited(_deleteAccountAndData(password: password)),
+      accountIsAnonymous: FirebaseSession.isAnonymous,
+      accountEmail: FirebaseSession.email,
+      onAccountSessionChanged: _onAccountSessionChanged,
+      onAccountDisplayName: _setAccountDisplayName,
       onClearCachedAnnouncements: _clearCachedAnnouncements,
       userName: _userName,
-      defaultSubDistrict: _defaultSubDistrict,
       isDarkMode: _isDarkMode,
       createdAnnouncementCount: _createdAnnouncementCount,
       onThemeChanged: _setTheme,
@@ -1875,12 +2097,10 @@ class _MainTabScreenState extends State<MainTabScreen> {
       onOpenCooperativeBoard: _openCooperativeBoard,
       onOpenNeighborQr: _openNeighborQr,
       onScanQr: _openQrScan,
-      driverMode: _driverMode,
-      onDriverModeChanged: _setDriverMode,
       onOpenFoodGuide: _openFoodGuide,
       onOpenLocalDeals: _openLocalDeals,
       onOpenBookShelf: _openBookShelf,
-      timeBankHours: _timeBankHours,
+      appUsageMs: _displayedAppUsageMs,
       communityStats: _communityStats,
       onOpenCharityDrives: _openCharityDrives,
       onOpenInfrastructure: _openInfrastructure,
@@ -2136,24 +2356,18 @@ class _MainTabScreenState extends State<MainTabScreen> {
       avatarPhotoPath: _avatarPhotoPath,
       onAvatarChanged: _setAvatarIndex,
       onAvatarPhotoChanged: _setAvatarPhoto,
-      locationVerified: _locationVerified,
-      onConfirmLocation: _confirmWidzewLocation,
-      marketplace: _marketplace,
+      marketplace: _liveMarketplace,
       onTradespersonRoleChanged: _setTradespersonRole,
       onOpenTradespersonCard: _openTradespersonCard,
       onOpenTradespersonSubscription: _openTradespersonSubscription,
       onRenewTradespersonSubscription: () {
         unawaited(_renewTradespersonSubscription());
       },
-      onOpenTradespersonCatalog: _openTradespersonCatalogTab,
       onOpenFavoriteTradespeople: _openFavoriteTradespeopleTab,
       onOpenTradespersonPortfolio: _openTradespersonPortfolio,
       onOpenTradespersonPriceList: _openTradespersonPriceList,
-      exploredSubDistricts: List.unmodifiable(_exploredSubDistricts),
       infrastructureReports: List.unmodifiable(_infrastructureReports),
       unlockedBadgeIds: BadgeService.unlockedIds,
-      onDefaultSubDistrictChanged: _setDefaultSubDistrict,
-      onReportAnnouncement: _reportAnnouncement,
       onOpenContentReview: _openContentReview,
       onEditAnnouncement: _editAnnouncement,
       onCompleteAnnouncement: (announcement) =>
@@ -2161,8 +2375,11 @@ class _MainTabScreenState extends State<MainTabScreen> {
       onReopenAnnouncement: (announcement) =>
           _setStatus(announcement, AnnouncementStatus.current),
       onDeleteAnnouncement: _deleteAnnouncement,
+      onAddAnnouncement: _openAddAnnouncement,
+      appBarActions: chromeActions,
     ),
   ];
+  }
 
   void _toggleFavorite(Announcement announcement) {
     final index = _announcementIndex(announcement);
@@ -2174,10 +2391,25 @@ class _MainTabScreenState extends State<MainTabScreen> {
     _persist();
   }
 
-  void _openMessagesTab() {
+  void _openHomeTab() {
+    if (!mounted) return;
     if (Navigator.of(context).canPop()) {
       Navigator.of(context).pop();
     }
+    if (!mounted) return;
+    setState(() {
+      _groupsLanding = false;
+      _currentIndex = 0;
+      _activeConversationId = null;
+    });
+  }
+
+  void _openMessagesTab() {
+    if (!mounted) return;
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
+    if (!mounted) return;
     setState(() {
       _groupsLanding = false;
       _currentIndex = 2;
@@ -2199,6 +2431,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
         unawaited(_unlockBadges([BadgeIds.popularNeighbor]));
       }
     }
+    if (!mounted) return;
     Navigator.of(context).push(
       AppPageRoute<void>(
         builder: (_) => AnnouncementDetailScreen(
@@ -2208,6 +2441,12 @@ class _MainTabScreenState extends State<MainTabScreen> {
           currentUserName: _userName,
           onStatusChanged: (status) => _setStatus(opened, status),
           onReport: (reason) => _reportAnnouncement(opened, reason),
+          onBlockAuthor: opened.isMine
+              ? null
+              : () {
+                  Navigator.of(context).pop();
+                  _blockAuthor(opened);
+                },
           onRemindTomorrow: () => _remindAnnouncement(opened),
           onReact: (emoji) => _reactAnnouncement(opened, emoji),
           onWriteToAuthor: () => _startChatWithAuthor(opened),
@@ -2247,7 +2486,12 @@ class _MainTabScreenState extends State<MainTabScreen> {
   bool get _inWidgetTest => isFlutterWidgetTest;
 
   void _addComment(Announcement announcement, String comment) {
-    final filter = ContentFilter.inspect(comment);
+    final clipped = FirestoreWriteLimits.clip(
+      comment,
+      FirestoreWriteLimits.chatMessage,
+    );
+    if (clipped.isEmpty) return;
+    final filter = ContentFilter.inspect(clipped);
     if (filter.blocked) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -2261,11 +2505,14 @@ class _MainTabScreenState extends State<MainTabScreen> {
       final current = _announcements[index];
     late Announcement updated;
     setState(() {
+      final next = [
+        ...current.comments,
+        AnnouncementComment(authorName: _userName, text: clipped),
+      ];
       updated = current.copyWith(
-        comments: [
-          ...current.comments,
-          AnnouncementComment(authorName: _userName, text: comment),
-        ],
+        comments: next.length > FirestoreWriteLimits.comments
+            ? next.sublist(next.length - FirestoreWriteLimits.comments)
+            : next,
       );
       _announcements[index] = updated;
     });
@@ -2324,17 +2571,6 @@ class _MainTabScreenState extends State<MainTabScreen> {
     }
   }
 
-  void _exploreSubDistrict(String district) {
-    if (!Announcement.subDistricts.contains(district)) return;
-    if (_exploredSubDistricts.contains(district)) return;
-    setState(
-      () => _exploredSubDistricts = [..._exploredSubDistricts, district],
-    );
-    unawaited(
-      NeighborProfileStore.saveExploredDistricts(_exploredSubDistricts),
-    );
-  }
-
   int _announcementIndex(Announcement announcement) =>
       _announcements.indexWhere((item) => item.sameAs(announcement));
 
@@ -2382,13 +2618,101 @@ class _MainTabScreenState extends State<MainTabScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(outcome.message)));
-    unawaited(
-      ContentReportsFirestore.submit(
+    if (!outcome.accepted) return;
+    unawaited(() async {
+      final ok = await ContentReportsFirestore.submit(
         announcementId: announcement.id.isNotEmpty ? announcement.id : key,
         reason: reason,
         title: announcement.title,
-      ),
-    );
+      );
+      if (ok || !mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text(CloudErrorMessages.reportFailed)),
+        );
+    }());
+  }
+
+  void _blockAuthor(Announcement announcement) {
+    if (announcement.isMine) return;
+    _blockAuthorKey(announcement.authorBlockKey);
+  }
+
+  void _blockConversationPeer(NeighborConversation conversation) {
+    final key = 'name:${conversation.peerName.trim().toLowerCase()}';
+    if (_activeConversationId == conversation.id) {
+      _closeConversation();
+    }
+    _blockAuthorKey(key);
+  }
+
+  void _blockAuthorKey(String key) {
+    if (key.isEmpty || _blockedAuthorKeys.contains(key)) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Użytkownik zablokowany. Jego wpisy i wiadomości są ukryte.',
+            ),
+          ),
+        );
+      return;
+    }
+    setState(() {
+      _blockedAuthorKeys = [..._blockedAuthorKeys, key];
+    });
+    _persist();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Użytkownik zablokowany. Jego wpisy i wiadomości są ukryte.',
+          ),
+        ),
+      );
+  }
+
+  Future<void> _deleteAccountAndData({String password = ''}) async {
+    final uid = FirebaseSession.uid;
+    await AnnouncementsFirestore.deleteByAuthor(uid);
+    await UserSessionFirestore.deleteUser(uid: uid);
+    await TradespersonStore.clear();
+    EmailAuthService.clearDebugAccount();
+    await FirebaseSession.deleteAccountAndRestart(password: password);
+    if (!mounted) return;
+    _restoreDefaults();
+    setState(() {
+      _marketplace = const MarketplaceState();
+      _blockedAuthorKeys = const [];
+      _blockedAnnouncementKeys = const [];
+      _hiddenAnnouncementKeys.clear();
+    });
+    _persistMarketplace();
+    _persist();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('Konto i dane zostały usunięte.')),
+      );
+  }
+
+  void _onAccountSessionChanged() {
+    if (!mounted) return;
+    setState(() {});
+    unawaited(_hydrateProFromCloud());
+  }
+
+  void _setAccountDisplayName(String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return;
+    setState(() => _userName = trimmed);
+    _persist();
   }
 
   void _openContentReview() {
@@ -2460,19 +2784,86 @@ class _MainTabScreenState extends State<MainTabScreen> {
     return true;
   }
 
-  void _setNeighborhoodNotifications(bool enabled) {
-    setState(() => _neighborhoodNotificationsEnabled = enabled);
-    unawaited(LocalPushService.setEnabled(enabled));
+  var _awaitingNotificationSettings = false;
+
+  Future<void> _applyNotificationPreference(bool enabled) async {
+    if (!enabled) {
+      await LocalPushService.setEnabled(false);
+      unawaited(FirebaseSession.setPushEnabled(false));
+      return;
+    }
+    final status = await AppSystemSettings.notificationPermissionStatus();
+    if (status == NotificationPermissionStatus.granted) {
+      await LocalPushService.setEnabled(true);
+      unawaited(FirebaseSession.setPushEnabled(true));
+      return;
+    }
+    await LocalPushService.setEnabled(false);
+  }
+
+  Future<void> _hydrateNotificationPreference() async {
+    if (!_neighborhoodNotificationsEnabled) {
+      await _applyNotificationPreference(false);
+      return;
+    }
+    final status = await AppSystemSettings.notificationPermissionStatus();
+    if (status == NotificationPermissionStatus.granted) {
+      await LocalPushService.setEnabled(true);
+      unawaited(FirebaseSession.setPushEnabled(true));
+      return;
+    }
+    await LocalPushService.setEnabled(false);
+    if (!mounted) return;
+    setState(() => _neighborhoodNotificationsEnabled = false);
+  }
+
+  Future<void> _reconcileNotificationPermission() async {
+    if (!_awaitingNotificationSettings) return;
+    final status = await AppSystemSettings.notificationPermissionStatus();
+    if (status != NotificationPermissionStatus.granted) return;
+    _awaitingNotificationSettings = false;
+    await _setNeighborhoodNotifications(true);
+  }
+
+  Future<void> _setNeighborhoodNotifications(bool enabled) async {
+    if (!enabled) {
+      _awaitingNotificationSettings = false;
+      setState(() => _neighborhoodNotificationsEnabled = false);
+      await _applyNotificationPreference(false);
+      _persist();
+      return;
+    }
+    final result = await LocalPushService.enableForUser();
+    if (!mounted) return;
+    if (result == NotificationEnableResult.granted) {
+      _awaitingNotificationSettings = false;
+      setState(() => _neighborhoodNotificationsEnabled = true);
+      unawaited(FirebaseSession.setPushEnabled(true));
+      _persist();
+      return;
+    }
+    setState(() => _neighborhoodNotificationsEnabled = false);
     _persist();
+    if (result == NotificationEnableResult.permanentlyDenied) {
+      _awaitingNotificationSettings = true;
+      await AppSystemSettings.openNotificationSettings();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(context.tr('notificationsOpenSettings'))),
+        );
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(context.tr('notificationsPermissionDenied'))),
+      );
   }
 
   void _setSeniorMode(bool enabled) {
     setState(() => _seniorMode = enabled);
-    _persist();
-  }
-
-  void _setDriverMode(bool enabled) {
-    setState(() => _driverMode = enabled);
     _persist();
   }
 
@@ -2542,7 +2933,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
           defaultSubDistrict: _defaultSubDistrict,
           onAddService: _addService,
           onRecommend: _recommendService,
-          canPublishOffers: _marketplace.account.canPublishListing,
+          canPublishOffers: _liveAccount.canPublishListing,
           onNeedSubscription: _openTradespersonSubscription,
         ),
       ),
@@ -6166,6 +6557,8 @@ class _MainTabScreenState extends State<MainTabScreen> {
     );
   }
 
+  Future<void> _reloadLists() => AppPullRefresh.settle();
+
   void _refreshCachedAnnouncements() {
     final now = DateTime.now();
     final stamp =
@@ -7196,14 +7589,10 @@ class _MainTabScreenState extends State<MainTabScreen> {
     final marketplace = await TradespersonStore.load();
     final pruned = marketplace.prunedExpired();
     if (!mounted) return;
-    final explored = await NeighborProfileStore.loadExploredDistricts();
-    if (!mounted) return;
     setState(() {
       _avatarIndex = loaded.$1;
-      _locationVerified = loaded.$2;
-      _avatarPhotoPath = loaded.$3;
+      _avatarPhotoPath = loaded.$2;
       _marketplace = pruned;
-      _exploredSubDistricts = List.of(explored);
     });
     if (pruned.helpPosts.length != marketplace.helpPosts.length ||
         pruned.jobRequests.length != marketplace.jobRequests.length) {
@@ -7229,15 +7618,11 @@ class _MainTabScreenState extends State<MainTabScreen> {
           report.authorName == _userName &&
           report.status == InfrastructureStatus.repaired,
     );
-    await BadgeService.revoke([
-      'garage_king',
-      if (!_locationVerified) BadgeIds.gpsVerified,
-    ]);
+    await BadgeService.revoke(['garage_king', BadgeIds.gpsVerified]);
     await BadgeService.unlock(
       BadgeManager.idsFromCurrentState(
         createdCount: _createdAnnouncementCount,
         ownAnnouncements: own,
-        locationVerified: _locationVerified,
         neighborTrusted: false,
         helpedRepairJob: helpedRepairJob,
         solvedCityReport: solvedCityReport,
@@ -7280,34 +7665,46 @@ class _MainTabScreenState extends State<MainTabScreen> {
   }
 
   void _setTradespersonRole(bool enabled) {
-    setState(() {
-      _marketplace = _marketplace.copyWith(
-        account: _marketplace.account.copyWith(
-          isTradesperson: enabled,
-          listingPublished: enabled
-              ? _marketplace.account.listingPublished
-              : false,
-        ),
-      );
-    });
-    _persistMarketplace();
-    if (!enabled || !mounted) return;
-    if (!_marketplace.account.card.isComplete) {
-      _openTradespersonCard();
+    if (!mounted) return;
+    if (!enabled) {
+      setState(() {
+        _marketplace = _marketplace.copyWith(
+          account: _marketplace.account.copyWith(
+            isTradesperson: false,
+            listingPublished: false,
+          ),
+        );
+      });
+      _persistMarketplace();
+      return;
     }
+    if (_marketplace.account.card.isComplete) {
+      setState(() {
+        _marketplace = _marketplace.copyWith(
+          account: _marketplace.account.copyWith(isTradesperson: true),
+        );
+      });
+      _persistMarketplace();
+      return;
+    }
+    _openTradespersonCard(activateOnSave: true);
   }
 
-  void _openTradespersonCard() {
+  void _openTradespersonCard({bool activateOnSave = false}) {
+    if (!mounted) return;
     Navigator.of(context).push(
       AppPageRoute<void>(
         builder: (_) => TradespersonCardScreen(
           initial: _marketplace.account.card,
           onSave: (card) {
+            if (!mounted) return;
             final nipDigits = card.nip.replaceAll(RegExp(r'\D'), '');
             setState(() {
               _marketplace = _marketplace.copyWith(
                 account: _marketplace.account.copyWith(
-                  isTradesperson: true,
+                  isTradesperson: activateOnSave
+                      ? true
+                      : _marketplace.account.isTradesperson,
                   card: card,
                   companyVerified: nipDigits.length >= 10,
                 ),
@@ -7326,7 +7723,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
         builder: (_) => StatefulBuilder(
           builder: (context, setRouteState) {
             return TradespersonSubscriptionScreen(
-              account: _marketplace.account,
+              account: _liveAccount,
               jobRequests: _marketplace.jobRequests,
               onRenew: () async {
                 await _renewTradespersonSubscription();
@@ -7337,7 +7734,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
                 setRouteState(() {});
               },
               onListingPublishedChanged: (published) {
-                if (published && !_marketplace.account.canPublishListing) {
+                if (published && !_liveAccount.canPublishListing) {
                   return;
                 }
                 setState(() {
@@ -7359,7 +7756,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
 
   Widget _tradespersonCatalogScreen({required int tab}) {
     return TradespersonCatalogScreen(
-      account: _marketplace.account,
+      account: _liveAccount,
       clientName: _userName,
       helpPosts: _marketplace.activeHelpPosts(),
       reviews: _marketplace.reviews,
@@ -7377,6 +7774,8 @@ class _MainTabScreenState extends State<MainTabScreen> {
       onAcceptHelpPost: _acceptNeighborHelpPost,
       onOpenPortfolio: _openTradespersonPortfolio,
       onOpenPriceList: _openTradespersonPriceList,
+      onOpenCard: _openTradespersonCard,
+      onRefresh: _reloadLists,
     );
   }
 
@@ -7513,11 +7912,10 @@ class _MainTabScreenState extends State<MainTabScreen> {
   }
 
   void _addNeighborHelpPost(NeighborHelpPost post) {
-    final current = _marketplace.helpPosts.isEmpty
-        ? NeighborHelpPost.seeded()
-        : _marketplace.helpPosts;
     setState(() {
-      _marketplace = _marketplace.copyWith(helpPosts: [post, ...current]);
+      _marketplace = _marketplace.copyWith(
+        helpPosts: [post, ..._marketplace.helpPosts],
+      );
     });
     _persistMarketplace();
     _notifyProAboutHelpPost(post);
@@ -7538,7 +7936,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
   }
 
   void _notifyProAboutHelpPost(NeighborHelpPost post) {
-    if (!_marketplace.account.isProActive) return;
+    if (!_liveAccount.isProActive) return;
     if (!_helpPostInArea(post)) return;
     unawaited(
       LocalPushService.show(
@@ -7565,19 +7963,16 @@ class _MainTabScreenState extends State<MainTabScreen> {
   }
 
   void _acceptNeighborHelpPost(NeighborHelpPost post) {
-    if (!_marketplace.account.isProActive) {
+    if (!_liveAccount.isProActive) {
       _openTradespersonSubscription();
       return;
     }
     final name = _marketplace.account.card.displayName.isEmpty
         ? _userName
         : _marketplace.account.card.displayName;
-    final current = _marketplace.helpPosts.isEmpty
-        ? NeighborHelpPost.seeded()
-        : _marketplace.helpPosts;
     setState(() {
       _marketplace = _marketplace.copyWith(
-        helpPosts: current
+        helpPosts: _marketplace.helpPosts
             .map(
               (item) =>
                   item.id == post.id ? item.copyWith(acceptedBy: name) : item,
@@ -7587,6 +7982,20 @@ class _MainTabScreenState extends State<MainTabScreen> {
     });
     _persistMarketplace();
     unawaited(_unlockBadges([BadgeIds.goldenHand, BadgeIds.helpfulHand]));
+  }
+
+  TradespersonAccount get _liveAccount => _marketplace.account.copyWith(
+    freeProForEveryone: _freeProForEveryone,
+  );
+
+  MarketplaceState get _liveMarketplace =>
+      _marketplace.copyWith(account: _liveAccount);
+
+  Future<void> _hydrateAppSettings() async {
+    final free = await AppSettingsFirestore.loadFreeProForEveryone();
+    ProSubscriptionService.instance.freeProForEveryone = free;
+    if (!mounted || free == _freeProForEveryone) return;
+    setState(() => _freeProForEveryone = free);
   }
 
   Future<void> _hydrateProFromCloud() async {
@@ -7646,7 +8055,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
   }
 
   void _publishTradespersonListing() {
-    if (!_marketplace.account.canPublishListing) {
+    if (!_liveAccount.canPublishListing) {
       _openTradespersonSubscription();
       return;
     }
@@ -7657,9 +8066,11 @@ class _MainTabScreenState extends State<MainTabScreen> {
     });
     _persistMarketplace();
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Text(
-          'Oferta jest w katalogu. Numer telefonu widać tylko w opłaconym profilu PRO.',
+          _freeProForEveryone
+              ? 'Oferta jest w katalogu. Numer telefonu jest widoczny na wizytówce PRO.'
+              : 'Oferta jest w katalogu. Numer telefonu widać tylko w opłaconym profilu PRO.',
         ),
       ),
     );
@@ -7695,48 +8106,6 @@ class _MainTabScreenState extends State<MainTabScreen> {
   void _setAvatarPhoto(String? path) {
     setState(() => _avatarPhotoPath = path);
     unawaited(NeighborProfileStore.saveAvatarPhotoPath(path));
-  }
-
-  Future<void> _confirmWidzewLocation() async {
-    final fix = await WidzewLocation.current();
-    if (!mounted) return;
-    if (!fix.success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Brak lokalizacji GPS. Włącz dostęp albo wpisz adres w profilu.',
-          ),
-        ),
-      );
-      return;
-    }
-    setState(() {
-      _locationVerified = true;
-      if (fix.subDistrict.isNotEmpty) {
-        _defaultSubDistrict = fix.subDistrict;
-      }
-    });
-    unawaited(
-      NeighborProfileStore.saveVerifiedLocationFix(
-        latitude: fix.latitude,
-        longitude: fix.longitude,
-      ),
-    );
-    _persist();
-    if (!mounted) return;
-    final newly = await _unlockBadges([BadgeIds.gpsVerified]);
-    if (!mounted) return;
-    if (newly.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            fix.subDistrict.isEmpty
-                ? 'Lokalizacja GPS potwierdzona.'
-                : 'Lokalizacja potwierdzona: ${fix.subDistrict}.',
-          ),
-        ),
-      );
-    }
   }
 
   NeighborConversation? _activeConversation() {
@@ -7832,20 +8201,18 @@ class _MainTabScreenState extends State<MainTabScreen> {
     );
   }
 
-  void _setDefaultSubDistrict(String value) {
-    setState(() => _defaultSubDistrict = value);
-    _exploreSubDistrict(value);
-    _persist();
-  }
-
   void _restoreDefaults() {
     final initial = AppSnapshot.initial();
     setState(() {
-      _announcements = List.of(initial.announcements);
+      _announcements = [
+        for (final item in initial.announcements)
+          if (PlayDemoData.enabled ||
+              !PlayDemoData.announcementTitles.contains(item.title))
+            item,
+      ];
       _userName = initial.userName;
       _avatarIndex = 0;
       _avatarPhotoPath = null;
-      _locationVerified = false;
       _defaultSubDistrict = initial.defaultSubDistrict;
       _isDarkMode = initial.isDarkMode;
       _themePreference = initial.themePreference;
@@ -7870,10 +8237,11 @@ class _MainTabScreenState extends State<MainTabScreen> {
       _foodSpots = List.of(initial.foodSpots);
       _localDeals = List.of(initial.localDeals);
       _reminders = List.of(initial.reminders);
-      _driverMode = initial.driverMode;
       _bookOffers = List.of(initial.bookOffers);
       _timeBankOffers = List.of(initial.timeBankOffers);
       _timeBankHours = initial.timeBankHours;
+      _appUsageMs = initial.appUsageMs < 0 ? 0 : initial.appUsageMs;
+      _appUsageSessionStartedAt = DateTime.now();
       _favoriteStreets = const [];
       _parcelLockers = List.of(initial.parcelLockers);
       _charityDrives = List.of(initial.charityDrives);
@@ -7931,6 +8299,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
       _timelineEras = List.of(initial.timelineEras);
       _pinnedAnnouncementKeys = List.of(initial.pinnedAnnouncementKeys);
       _blockedAnnouncementKeys = List.of(initial.blockedAnnouncementKeys);
+      _blockedAuthorKeys = List.of(initial.blockedAuthorKeys);
       _evChargingOffers = List.of(initial.evChargingOffers);
       _tailorOffers = List.of(initial.tailorOffers);
       _studentRides = List.of(initial.studentRides);
@@ -8148,13 +8517,12 @@ class _MainTabScreenState extends State<MainTabScreen> {
       _hiddenAnnouncementKeys.clear();
       _currentIndex = 0;
       _marketplace = const MarketplaceState();
-      _exploredSubDistricts = [];
       _helpChatAnnouncement = null;
       _activeConversationId = null;
     });
     widget.onSnapshotChanged(initial);
     unawaited(
-      LocalPushService.setEnabled(initial.neighborhoodNotificationsEnabled),
+      _hydrateNotificationPreference(),
     );
     unawaited(NeighborProfileStore.clear());
     unawaited(TradespersonStore.clear());
@@ -8243,6 +8611,10 @@ class _MainTabScreenState extends State<MainTabScreen> {
       for (final item in mergedRemote) item.publishedAt.toIso8601String(),
     };
     final localOnly = _announcements.where((item) {
+      if (!PlayDemoData.enabled &&
+          PlayDemoData.announcementTitles.contains(item.title)) {
+        return false;
+      }
       if (item.id.isNotEmpty && remoteKeys.contains(item.id)) return false;
       return !remoteKeys.contains(_announcementKey(item)) &&
           !remoteKeys.contains(item.publishedAt.toIso8601String());
@@ -8264,6 +8636,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
   Future<void> _syncAnnouncementToCloud(Announcement announcement) async {
     if (_inWidgetTest || announcement.pendingSync) return;
     if (announcement.id.isEmpty && announcement.authorUid.isEmpty) return;
+    if (!AnnouncementsFirestore.isWritableByCurrentUser(announcement)) return;
     try {
       final ready = await _withUploadedPhoto(announcement);
       final saved = await AnnouncementsFirestore.upsert(ready);
@@ -8452,7 +8825,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
 
   void _clearCachedAnnouncements() {
     setState(() {
-      _announcements = List.of(AppSnapshot.initial().announcements);
+      _announcements = const [];
       _hiddenAnnouncementKeys.clear();
     });
     _persist();
@@ -8508,8 +8881,18 @@ class _MainTabScreenState extends State<MainTabScreen> {
   }
 
   void _sendNeighborMessage(String text) {
-    final trimmed = text.trim();
+    final trimmed = FirestoreWriteLimits.clip(
+      text,
+      FirestoreWriteLimits.chatMessage,
+    );
     if (trimmed.isEmpty) return;
+    final filter = ContentFilter.inspect(trimmed);
+    if (filter.blocked) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(filter.message)));
+      return;
+    }
     final meta = _activeConversationMeta();
     final message = NeighborMessage(
       id: 'msg-${DateTime.now().microsecondsSinceEpoch}',
@@ -8583,45 +8966,6 @@ class _MainTabScreenState extends State<MainTabScreen> {
     );
   }
 
-  Future<void> _openAddEvent() async {
-    final event = await Navigator.of(context).push<NeighborhoodEvent>(
-      AppPageRoute(
-        builder: (_) => AddEventScreen(initialPlace: _defaultSubDistrict),
-      ),
-    );
-    if (event == null || !mounted) return;
-    setState(() {
-      _events = [event, ..._events];
-      _currentIndex = 0;
-    });
-    _persist();
-  }
-
-  Future<void> _openSnapPost() async {
-    final gate = BoardSafety.publishGate(
-      BoardSafetyStore.publishTimes,
-      bypass: _inWidgetTest,
-    );
-    if (!gate.allowed) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(gate.message)));
-      return;
-    }
-    final announcement = await Navigator.of(context).push<Announcement>(
-      AppPageRoute(
-        builder: (_) => SnapPostScreen(
-          initialSubDistrict: _defaultSubDistrict,
-          authorName: _userName,
-        ),
-      ),
-    );
-    if (announcement != null && mounted) {
-      _commitLocalAnnouncement(announcement);
-    }
-  }
-
   Future<void> _openAddAnnouncement({String? category}) async {
     final gate = BoardSafety.publishGate(
       BoardSafetyStore.publishTimes,
@@ -8634,6 +8978,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
         ..showSnackBar(SnackBar(content: Text(gate.message)));
       return;
     }
+    if (!mounted) return;
     final announcement = await Navigator.of(context).push<Announcement>(
       AppPageRoute(
         builder: (_) => AddAnnouncementScreen(
@@ -8646,6 +8991,24 @@ class _MainTabScreenState extends State<MainTabScreen> {
     if (announcement != null && mounted) {
       _commitLocalAnnouncement(announcement);
     }
+  }
+
+  int get _safeTabIndex => _currentIndex.clamp(0, 3);
+
+  List<Widget> _cachedTabChildren() {
+    final screens = _screens;
+    return [
+      for (var i = 0; i < screens.length; i++)
+        _groupsLanding && i == 0
+            ? NeighborhoodGroupsScreen(
+                clubs: _clubs,
+                userName: _userName,
+                onToggleJoin: _toggleClubJoin,
+                onSendMessage: _sendClubMessage,
+                onClose: () => setState(() => _groupsLanding = false),
+              )
+            : screens[i],
+    ];
   }
 
   bool _handleShellBack() {
@@ -8673,6 +9036,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
+        if (!mounted) return;
         _handleShellBack();
       },
       child: Scaffold(
@@ -8680,28 +9044,16 @@ class _MainTabScreenState extends State<MainTabScreen> {
           children: [
             if (!_isOnline) const OfflineBanner(),
             Expanded(
-              child: KeyedSubtree(
-                key: ValueKey(
-                  _groupsLanding && _currentIndex == 0
-                      ? 'groups'
-                      : 'tab-$_currentIndex',
-                ),
-                child: _groupsLanding && _currentIndex == 0
-                    ? NeighborhoodGroupsScreen(
-                        clubs: _clubs,
-                        userName: _userName,
-                        onToggleJoin: _toggleClubJoin,
-                        onSendMessage: _sendClubMessage,
-                        onClose: () =>
-                            setState(() => _groupsLanding = false),
-                      )
-                    : _screens[_currentIndex.clamp(0, _screens.length - 1)],
+              child: MainTabSwitcher(
+                key: MainTabSwitcher.hostKey,
+                index: _safeTabIndex,
+                children: _cachedTabChildren(),
               ),
             ),
           ],
         ),
       bottomNavigationBar: NavigationBar(
-          selectedIndex: _currentIndex.clamp(0, 3),
+          selectedIndex: _safeTabIndex,
         onDestinationSelected: (index) {
           setState(() {
               _groupsLanding = false;

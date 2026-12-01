@@ -9,7 +9,7 @@ import '../utils/privacy_log.dart';
 
 /// Google Play Billing dla `lokalnie_pro_monthly` — bez płatnego backendu.
 class ProSubscriptionService {
-  ProSubscriptionService({this._store});
+  ProSubscriptionService({this._store, this.freeProForEveryone = true});
 
   static final instance = ProSubscriptionService();
 
@@ -19,7 +19,28 @@ class ProSubscriptionService {
   ProductDetails? _cachedProduct;
   var _listening = false;
 
+  /// Zdalna flaga `config/app_settings.freeProForEveryone`. Zakup Play zostaje.
+  bool freeProForEveryone;
+
   Stream<ProEntitlement> get entitlements => _entitlements.stream;
+
+  /// Łączy zakup `lokalnie_pro_monthly` z trybem darmowego startu.
+  static bool hasProAccess({
+    required bool freeProForEveryone,
+    required bool paidActive,
+  }) {
+    return freeProForEveryone || paidActive;
+  }
+
+  bool isEffectivelyPro({
+    required bool paidActive,
+    bool? freeProForEveryone,
+  }) {
+    return hasProAccess(
+      freeProForEveryone: freeProForEveryone ?? this.freeProForEveryone,
+      paidActive: paidActive,
+    );
+  }
 
   bool get _skipStore {
     if (kIsWeb) return true;

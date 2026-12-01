@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'banned_words_filter.dart';
+
 class PublishGate {
   final bool allowed;
   final String message;
@@ -140,11 +142,6 @@ class BoardSafety {
 }
 
 class ContentFilter {
-  static final _profanity = RegExp(
-    r'\b(kurw\w*|kurew\w*|chuj\w*|jeb\w*|pierdol\w*|spierdal\w*|kutas\w*|cip\w*|zjeb\w*|suka\b|sukinsyn\w*|peda[lł]\w*|cwel\w*)\b',
-    caseSensitive: false,
-  );
-
   static final _spam = RegExp(
     r'(viagra|cialis|crypto|bitcoin|forex|kasyno|casino|pożyczk\w*\s+bez\s+bik|darmowe pieniądze|kliknij tutaj|click here|telegram\.me|t\.me/|bit\.ly|tinyurl|okazja!!!|100%\s*gwarancja)',
     caseSensitive: false,
@@ -163,10 +160,9 @@ class ContentFilter {
   static FilterDecision inspect(String raw) {
     final text = raw.trim();
     if (text.isEmpty) return const FilterDecision.clean();
-    if (_profanity.hasMatch(text)) {
-      return const FilterDecision.block(
-        'Treść zawiera niedozwolone sformułowania. Usuń wulgaryzmy i spróbuj ponownie.',
-      );
+    final banned = BannedWordsFilter.findHit(text);
+    if (banned != null) {
+      return FilterDecision.block(banned.message);
     }
     if (_spam.hasMatch(text)) {
       return const FilterDecision.block(

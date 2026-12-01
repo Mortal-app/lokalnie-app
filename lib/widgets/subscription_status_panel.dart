@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models/app_remote_settings.dart';
 import '../models/tradesperson_marketplace.dart';
 import '../theme/widzew_ui.dart';
 
@@ -43,19 +44,26 @@ class SubscriptionStatusPanel extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            Text(
-              active
-                  ? 'Pakiet ważny do ${account.expiryDateLabel}'
-                  : account.subscriptionExpiryDate == null
-                  ? 'Abonament PRO nieaktywny — wykup dostęp, żeby publikować oferty i numer.'
-                  : 'Pakiet wygasł — odnów, żeby publikować oferty i numer.',
-            ),
-            Text(
-              active
-                  ? 'Pozostało ${account.remainingDays} dni'
-                  : 'Pozostało 0 dni',
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
+            if (account.freeProForEveryone)
+              const Text(
+                AppRemoteSettings.launchBanner,
+                key: ValueKey('free-pro-launch-banner'),
+              )
+            else ...[
+              Text(
+                active
+                    ? 'Pakiet ważny do ${account.expiryDateLabel}'
+                    : account.subscriptionExpiryDate == null
+                    ? 'Abonament PRO nieaktywny — wykup dostęp, żeby publikować oferty i numer.'
+                    : 'Pakiet wygasł — odnów, żeby publikować oferty i numer.',
+              ),
+              Text(
+                active
+                    ? 'Pozostało ${account.remainingDays} dni'
+                    : 'Pozostało 0 dni',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+            ],
             const SizedBox(height: 12),
             FilledButton.icon(
               key: const ValueKey('activate-pro-subscription'),

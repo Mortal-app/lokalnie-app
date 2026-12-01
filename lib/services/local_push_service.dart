@@ -1,6 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import 'app_system_settings.dart';
+
+enum NotificationEnableResult { granted, denied, permanentlyDenied }
+
 /// Lekkie powiadomienia systemowe. [LocalNotificationMock] zostaje
 /// źródłem listy w aplikacji — ta warstwa tylko wypycha alert na telefon.
 class LocalPushService {
@@ -15,6 +19,20 @@ class LocalPushService {
 
   static bool get enabled => _enabled;
 
+  @visibleForTesting
+  static int debugShowAttempts = 0;
+
+  @visibleForTesting
+  static int debugShown = 0;
+
+  @visibleForTesting
+  static void debugReset({bool enabled = true}) {
+    _enabled = enabled;
+    _ready = false;
+    debugShowAttempts = 0;
+    debugShown = 0;
+  }
+
   static Future<void> init() async {
     if (_inTest || _ready) return;
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -27,20 +45,34 @@ class LocalPushService {
         onTap?.call(payload);
       },
     );
-    await _plugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >()
-        ?.requestNotificationsPermission();
     _ready = true;
   }
 
   static Future<void> setEnabled(bool enabled) async {
     _enabled = enabled;
     if (_inTest) return;
-    if (enabled) return;
     await init();
+    if (enabled) return;
     await _plugin.cancelAll();
+  }
+
+  static Future<NotificationEnableResult> enableForUser() async {
+    var status = await AppSystemSettings.notificationPermissionStatus();
+    if (status == NotificationPermissionStatus.denied) {
+      final granted = await AppSystemSettings.requestNotificationPermission();
+      status = granted
+          ? NotificationPermissionStatus.granted
+          : await AppSystemSettings.notificationPermissionStatus();
+    }
+    if (status == NotificationPermissionStatus.granted) {
+      await setEnabled(true);
+      return NotificationEnableResult.granted;
+    }
+    await setEnabled(false);
+    if (status == NotificationPermissionStatus.permanentlyDenied) {
+      return NotificationEnableResult.permanentlyDenied;
+    }
+    return NotificationEnableResult.denied;
   }
 
   static Future<void> show({
@@ -49,7 +81,12 @@ class LocalPushService {
     int id = 0,
     String? payload,
   }) async {
-    if (_inTest || !_enabled) return;
+    debugShowAttempts += 1;
+    if (!_enabled) return;
+    if (_inTest) {
+      debugShown += 1;
+      return;
+    }
     await init();
     await _plugin.show(
       id,
@@ -67,5 +104,6 @@ class LocalPushService {
       ),
       payload: payload,
     );
+    debugShown += 1;
   }
 }

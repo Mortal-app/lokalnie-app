@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../models/neighbor_message.dart';
 import '../services/app_image_picker.dart';
+import '../services/board_safety.dart';
+import '../services/firestore_write_limits.dart';
 import '../theme/widzew_colors.dart';
 import '../theme/widzew_ui.dart';
 import '../utils/flutter_runtime.dart';
@@ -21,6 +23,7 @@ class ChatScreen extends StatefulWidget {
   final ValueChanged<VoiceNoteResult>? onSendVoice;
   final void Function(String imagePath, String caption)? onSendImage;
   final VoidCallback onClearHistory;
+  final VoidCallback? onBlockPeer;
 
   const ChatScreen({
     super.key,
@@ -31,6 +34,7 @@ class ChatScreen extends StatefulWidget {
     this.onSendVoice,
     this.onSendImage,
     required this.onClearHistory,
+    this.onBlockPeer,
   });
 
   @override
@@ -39,6 +43,7 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   final _draft = TextEditingController();
+  final _sendGuard = OnceSubmitGuard();
   String? _pendingImagePath;
 
   @override
@@ -70,17 +75,44 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   void _sendDraft() {
-    final image = _pendingImagePath;
-    final text = _draft.text.trim();
-    if (image != null && widget.onSendImage != null) {
-      widget.onSendImage!(image, text);
+    if (!_sendGuard.tryStart()) return;
+    try {
+      final image = _pendingImagePath;
+      final text = _draft.text.trim();
+      if (text.length > FirestoreWriteLimits.chatMessage) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(content: Text(FirestoreWriteLimits.chatTooLong)),
+          );
+        return;
+      }
+      if (text.isNotEmpty) {
+        final filter = ContentFilter.inspect(text);
+        if (filter.blocked) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                key: const ValueKey('chat-banned-word-message'),
+                content: Text(filter.message),
+              ),
+            );
+          return;
+        }
+      }
+      if (image != null && widget.onSendImage != null) {
+        widget.onSendImage!(image, text);
+        _draft.clear();
+        setState(() => _pendingImagePath = null);
+        return;
+      }
+      if (text.isEmpty) return;
+      widget.onSend(text);
       _draft.clear();
-      setState(() => _pendingImagePath = null);
-      return;
+    } finally {
+      _sendGuard.finish();
     }
-    if (text.isEmpty) return;
-    widget.onSend(text);
-    _draft.clear();
   }
 
   Future<void> _pickImage({required bool camera}) async {
@@ -141,6 +173,13 @@ class _ChatScreenState extends State<ChatScreen> {
                   ],
                 ),
           actions: [
+            if (widget.onBlockPeer != null)
+              IconButton(
+                key: const ValueKey('block-chat-peer'),
+                tooltip: 'Zablokuj użytkownika',
+                onPressed: widget.onBlockPeer,
+                icon: const Icon(Icons.block),
+              ),
             IconButton(
               tooltip: context.tr('clearConversation'),
               onPressed: () => _confirmClear(context),
@@ -166,9 +205,20 @@ class _ChatScreenState extends State<ChatScreen> {
                       itemCount: widget.messages.length,
                       addAutomaticKeepAlives: false,
                       addRepaintBoundaries: true,
+                      findChildIndexCallback: (key) {
+                        if (key is! ValueKey<String>) return null;
+                        final id = key.value;
+                        for (var i = 0; i < widget.messages.length; i++) {
+                          if (widget.messages[i].id == id) return i;
+                        }
+                        return null;
+                      },
                       itemBuilder: (context, index) {
                         final message = widget.messages[index];
-                        return _ChatBubble(message: message);
+                        return _ChatBubble(
+                          key: ValueKey(message.id),
+                          message: message,
+                        );
                       },
                     ),
             ),
@@ -189,6 +239,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               File(_pendingImagePath!),
                               width: 72,
                               height: 72,
+                              gaplessPlayback: true,
                               cacheWidth: WidzewUi.imageCachePixels(
                                 context,
                                 72,
@@ -236,16 +287,19 @@ class _ChatScreenState extends State<ChatScreen> {
                           child: TextField(
                             key: const ValueKey('chat-composer'),
                             controller: _draft,
+                            maxLength: FirestoreWriteLimits.chatMessage,
                             textInputAction: TextInputAction.send,
                             onSubmitted: (_) => _sendDraft(),
                             decoration: InputDecoration(
                               hintText: context.tr('messagesHint'),
                               isDense: true,
+                              counterText: '',
                               border: const OutlineInputBorder(),
                             ),
                           ),
                         ),
                         IconButton(
+                          key: const ValueKey('chat-send-button'),
                           tooltip: context.tr('send'),
                           onPressed: _sendDraft,
                           icon: const Icon(Icons.send),
@@ -268,7 +322,7 @@ class _ChatScreenState extends State<ChatScreen> {
 class _ChatBubble extends StatelessWidget {
   final NeighborMessage message;
 
-  const _ChatBubble({required this.message});
+  const _ChatBubble({super.key, required this.message});
 
   @override
   Widget build(BuildContext context) {
@@ -313,6 +367,7 @@ class _ChatBubble extends StatelessWidget {
                       File(message.imagePath!),
                       width: 220,
                       height: 160,
+                      gaplessPlayback: true,
                       cacheWidth: WidzewUi.imageCachePixels(context, 220),
                       cacheHeight: WidzewUi.imageCachePixels(context, 160),
                       fit: BoxFit.cover,

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../models/pro_subscription.dart';
 import '../utils/flutter_runtime.dart';
 import '../utils/privacy_log.dart';
+import 'firestore_write_limits.dart';
 
 /// Dokument `users/{uid}` — token FCM i metadane sesji urządzenia.
 class UserSessionFirestore {
@@ -20,7 +21,10 @@ class UserSessionFirestore {
     try {
       await FirebaseFirestore.instance.collection(collection).doc(trimmedUid).set(
         {
-          'fcmToken': trimmedToken,
+          'fcmToken': FirestoreWriteLimits.clip(
+            trimmedToken,
+            FirestoreWriteLimits.fcmToken,
+          ),
           'fcmUpdatedAt': FieldValue.serverTimestamp(),
           'platform': defaultTargetPlatform.name,
         },
@@ -45,7 +49,9 @@ class UserSessionFirestore {
       await FirebaseFirestore.instance.collection(collection).doc(trimmedUid).set(
         {
           'isPro': isPro,
-          'proProductId': productId,
+          'proProductId': productId == FirestoreWriteLimits.proProductId
+              ? productId
+              : FirestoreWriteLimits.proProductId,
           'proExpiryAt': expiryAt?.toIso8601String(),
           'proUpdatedAt': FieldValue.serverTimestamp(),
         },
@@ -54,6 +60,68 @@ class UserSessionFirestore {
       PrivacyLog.debug('PRO status zapisany isPro=$isPro');
     } catch (error) {
       PrivacyLog.debug('PRO status save FAILED', error);
+    }
+  }
+
+  static Future<void> saveProfile({
+    required String uid,
+    String email = '',
+    String displayName = '',
+  }) async {
+    if (isFlutterWidgetTest) return;
+    final trimmedUid = uid.trim();
+    if (trimmedUid.isEmpty) return;
+    try {
+      await FirebaseFirestore.instance.collection(collection).doc(trimmedUid).set(
+        {
+          if (email.trim().isNotEmpty)
+            'email': FirestoreWriteLimits.clip(
+              email.trim().toLowerCase(),
+              FirestoreWriteLimits.email,
+            ),
+          if (displayName.trim().isNotEmpty)
+            'displayName': FirestoreWriteLimits.clip(
+              displayName,
+              FirestoreWriteLimits.displayName,
+            ),
+          'authProvider': 'password',
+          'profileUpdatedAt': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true),
+      );
+    } catch (error) {
+      PrivacyLog.debug('profile save FAILED', error);
+    }
+  }
+
+  static Future<Map<String, dynamic>?> readProfile({required String uid}) async {
+    if (isFlutterWidgetTest) return null;
+    final trimmedUid = uid.trim();
+    if (trimmedUid.isEmpty) return null;
+    try {
+      final snap = await FirebaseFirestore.instance
+          .collection(collection)
+          .doc(trimmedUid)
+          .get();
+      return snap.data();
+    } catch (error) {
+      PrivacyLog.debug('profile read FAILED', error);
+      return null;
+    }
+  }
+
+  static Future<void> deleteUser({required String uid}) async {
+    if (isFlutterWidgetTest) return;
+    final trimmedUid = uid.trim();
+    if (trimmedUid.isEmpty) return;
+    try {
+      await FirebaseFirestore.instance
+          .collection(collection)
+          .doc(trimmedUid)
+          .delete();
+      PrivacyLog.debug('users doc deleted');
+    } catch (error) {
+      PrivacyLog.debug('users doc delete FAILED', error);
     }
   }
 

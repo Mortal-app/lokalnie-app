@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: ^3.13.5
@@ -44,7 +44,6 @@ dependencies:
   connectivity_plus: ^7.0.0
   share_plus: ^13.3.1
   url_launcher: ^6.3.2
-  geolocator: ^14.0.2
   flutter_local_notifications: ^19.5.0
   record: ^7.1.2
   audioplayers: ^6.8.1
@@ -53,7 +52,6 @@ dependencies:
   cloud_firestore: ^7.1.0
   firebase_auth: ^7.0.1
   firebase_messaging: ^17.0.1
-  firebase_storage: ^14.1.0
   in_app_purchase: ^3.2.3
 
 dependency_overrides:
@@ -130,9 +128,8 @@ flutter_launcher_icons:
 flutter_native_splash:
   color: "#D32F2F"
   image: assets/branding/splash.png
-  android: true
+  android: false
   ios: true
   android_12:
     color: "#D32F2F"
-    image: assets/branding/splash.png
     icon_background_color: "#D32F2F"

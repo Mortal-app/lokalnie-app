@@ -6,6 +6,7 @@ import 'package:lokalnie_widzew/models/announcement.dart';
 import 'package:lokalnie_widzew/screens/announcement_detail_screen.dart';
 import 'package:lokalnie_widzew/screens/my_announcements_screen.dart';
 import 'package:lokalnie_widzew/screens/privacy_terms_screen.dart';
+import 'package:lokalnie_widzew/widgets/announcement_card.dart';
 import 'package:lokalnie_widzew/widgets/empty_announcements.dart';
 
 Announcement _sample({bool isMine = false}) {
@@ -80,6 +81,32 @@ void main() {
     expect(find.text('Zgłoś treść'), findsNothing);
   });
 
+  testWidgets('listing card exposes report and block without opening a menu', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      _app(
+        Scaffold(
+          body: AnnouncementCard(
+            announcement: _sample(),
+            onTap: () {},
+            onFavoriteToggle: () {},
+            onLike: () {},
+            onReport: (_) {},
+            onBlockAuthor: () {},
+          ),
+        ),
+      ),
+    );
+    expect(find.byTooltip('Zgłoś nadużycie'), findsOneWidget);
+    expect(find.byTooltip('Zablokuj użytkownika'), findsOneWidget);
+    expect(find.byTooltip('Więcej opcji'), findsOneWidget);
+  });
+
   testWidgets('foreign listing shows Zgłoś treść', (tester) async {
     await tester.pumpWidget(
       _app(
@@ -105,8 +132,9 @@ void main() {
   ) async {
     await tester.pumpWidget(_app(const PrivacyTermsScreen()));
     expect(find.textContaining('Firebase Auth'), findsOneWidget);
-    expect(find.textContaining('Firestore'), findsOneWidget);
+    expect(find.textContaining('Firestore'), findsWidgets);
     expect(find.textContaining('FCM'), findsOneWidget);
+    expect(find.textContaining('Usuń moje konto'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.textContaining('SharedPreferences'),
       240,

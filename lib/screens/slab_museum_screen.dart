@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/slab_museum.dart';
+import '../widgets/dialog_text_owner.dart';
 
 class SlabMuseumScreen extends StatefulWidget {
   final List<SlabMemory> items;
@@ -27,29 +28,36 @@ class _SlabMuseumScreenState extends State<SlabMuseumScreen> {
   }
 
   Future<void> _addMemory(SlabMemory item) async {
-    final controller = TextEditingController();
     final text = await showDialog<String>(
       context: context,
       barrierDismissible: true,
-      builder: (context) => AlertDialog(
-        title: const Text('Wspomnienie'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(labelText: 'Jak było na budowie?'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Anuluj'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('Dodaj'),
-          ),
-        ],
+      builder: (dialogContext) => DialogTextOwner(
+        builder: (dialogContext, controllers, focusNodes) {
+          final controller = controllers.first;
+          return AlertDialog(
+            title: const Text('Wspomnienie'),
+            content: TextField(
+              controller: controller,
+              focusNode: focusNodes.first,
+              decoration: const InputDecoration(
+                labelText: 'Jak było na budowie?',
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => popDialogSafely(dialogContext),
+                child: const Text('Anuluj'),
+              ),
+              FilledButton(
+                onPressed: () =>
+                    popDialogSafely(dialogContext, controller.text.trim()),
+                child: const Text('Dodaj'),
+              ),
+            ],
+          );
+        },
       ),
     );
-    controller.dispose();
     if (text == null || text.isEmpty) return;
     setState(() {
       _items = _items

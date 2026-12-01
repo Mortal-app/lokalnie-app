@@ -43,6 +43,8 @@ class NeighborMessage {
     return path != null && path.isNotEmpty;
   }
 
+  String get peerBlockKey => 'name:${peerName.trim().toLowerCase()}';
+
   NeighborMessage copyWith({NeighborMessageStatus? status}) {
     return NeighborMessage(
       id: id,

@@ -21,6 +21,7 @@ class WidzewUi {
   /// pod pasek systemowy ani pływający przycisk akcji.
   static const scrollBottom = 80.0;
   static const fabScrollBottom = 120.0;
+  static const searchDebounce = Duration(milliseconds: 250);
   static const listCacheExtent = ScrollCacheExtent.pixels(1000);
   static const listPhysics = AlwaysScrollableScrollPhysics(
     parent: ClampingScrollPhysics(),
@@ -29,6 +30,16 @@ class WidzewUi {
   static int imageCachePixels(BuildContext context, double logicalSize) {
     final dpr = MediaQuery.devicePixelRatioOf(context);
     return (logicalSize * dpr).round().clamp(32, 2048);
+  }
+
+  /// Miniaturka listy: JPEG Spark ma max 400 px, więc nie dekodujemy na pełen ekran.
+  static int listingThumbCachePixels(
+    BuildContext context, {
+    bool compact = false,
+  }) {
+    final logical = compact ? 220.0 : 400.0;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    return (logical * dpr).round().clamp(64, compact ? 640 : 800);
   }
 
   static const listInsets = EdgeInsets.fromLTRB(

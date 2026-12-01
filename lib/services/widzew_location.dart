@@ -1,5 +1,4 @@
 import 'package:flutter/widgets.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 class WidzewFix {
@@ -29,7 +28,7 @@ class WidzewFix {
 }
 
 class WidzewLocation {
-  /// Test-only GPS override. Production never sets this.
+  /// Test-only GPS override. Production never requests location permission.
   static WidzewFix? debugOverride;
 
   static bool get _inTest =>
@@ -49,34 +48,7 @@ class WidzewLocation {
         success: true,
       );
     }
-
-    try {
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
-        return WidzewFix.unavailable;
-      }
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 8),
-        ),
-      );
-      return WidzewFix(
-        latitude: position.latitude,
-        longitude: position.longitude,
-        subDistrict: '',
-        addressLabel:
-            '${position.latitude.toStringAsFixed(5)}, '
-            '${position.longitude.toStringAsFixed(5)}',
-        success: true,
-      );
-    } catch (_) {
-      return WidzewFix.unavailable;
-    }
+    return WidzewFix.unavailable;
   }
 
   static LatLng asLatLng(WidzewFix fix) => LatLng(fix.latitude, fix.longitude);

@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app_info.dart';
 import '../l10n/app_localizations.dart';
 import '../services/change_proposal_store.dart';
+import 'dialog_text_owner.dart';
 
 class ProposeChangeDialog {
   const ProposeChangeDialog._();
@@ -12,41 +13,46 @@ class ProposeChangeDialog {
     BuildContext context, {
     required String userName,
   }) async {
-    final controller = TextEditingController();
-    final sent = await showDialog<bool>(
+    final sent = await showDialog<String>(
       context: context,
       barrierDismissible: true,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(dialogContext.tr('proposeChangeTitle')),
-        content: TextField(
-          controller: controller,
-          maxLines: 5,
-          minLines: 3,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(
-            hintText: dialogContext.tr('proposeChangeField'),
-            border: const OutlineInputBorder(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(dialogContext.tr('cancel')),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (controller.text.trim().isEmpty) return;
-              Navigator.of(dialogContext).pop(true);
-            },
-            child: Text(dialogContext.tr('send')),
-          ),
-        ],
+      builder: (dialogContext) => DialogTextOwner(
+        builder: (dialogContext, controllers, focusNodes) {
+          final controller = controllers.first;
+          return AlertDialog(
+            title: Text(dialogContext.tr('proposeChangeTitle')),
+            content: TextField(
+              controller: controller,
+              focusNode: focusNodes.first,
+              maxLines: 5,
+              minLines: 3,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                hintText: dialogContext.tr('proposeChangeField'),
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => popDialogSafely(dialogContext),
+                child: Text(dialogContext.tr('cancel')),
+              ),
+              FilledButton(
+                onPressed: () {
+                  final text = controller.text.trim();
+                  if (text.isEmpty) return;
+                  popDialogSafely(dialogContext, text);
+                },
+                child: Text(dialogContext.tr('send')),
+              ),
+            ],
+          );
+        },
       ),
     );
-    final text = controller.text.trim();
-    controller.dispose();
     if (!context.mounted) return;
-    if (sent != true) return;
+    if (sent == null) return;
+    final text = sent.trim();
     if (text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.tr('proposalEmpty'))),

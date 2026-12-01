@@ -38,7 +38,7 @@ class _TradespersonCardScreenState extends State<TradespersonCardScreen>
     _nip = TextEditingController(text: widget.initial.nip);
     _trade = TradespersonTrade.values.contains(widget.initial.trade)
         ? widget.initial.trade
-        : TradespersonTrade.values.first;
+        : '';
   }
 
   @override
@@ -92,7 +92,7 @@ class _TradespersonCardScreenState extends State<TradespersonCardScreen>
         padding: WidzewUi.insetsWide.copyWith(bottom: 100),
         children: [
           const Text(
-            'Konto Fachowca (Złota Rączka) — te dane trafią do katalogu po opłaceniu abonamentu PRO.',
+            'Konto Fachowca — te dane trafią do katalogu po opłaceniu abonamentu PRO.',
           ),
           const SizedBox(height: 16),
           TextField(
@@ -102,8 +102,11 @@ class _TradespersonCardScreenState extends State<TradespersonCardScreen>
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
-            initialValue: _trade,
-            decoration: const InputDecoration(labelText: 'Branża'),
+            initialValue: _trade.isEmpty ? null : _trade,
+            decoration: const InputDecoration(
+              labelText: 'Branża',
+              hintText: 'Wybierz specjalizację',
+            ),
             items: [
               for (final trade in TradespersonTrade.values)
                 DropdownMenuItem(value: trade, child: Text(trade)),
@@ -135,7 +138,7 @@ class _TradespersonCardScreenState extends State<TradespersonCardScreen>
             controller: _phone,
             keyboardType: TextInputType.phone,
             decoration: const InputDecoration(
-              labelText: 'Telefon (widoczny tylko przy aktywnym PRO)',
+              labelText: 'Telefon (widoczny na wizytówce PRO)',
             ),
           ),
           const SizedBox(height: 12),

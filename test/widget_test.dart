@@ -9,21 +9,28 @@ import 'package:lokalnie_widzew/models/neighborhood_tag.dart';
 import 'package:lokalnie_widzew/screens/add_announcement_screen.dart';
 import 'package:lokalnie_widzew/services/app_image_picker.dart';
 import 'package:lokalnie_widzew/screens/home_screen.dart';
+import 'package:lokalnie_widzew/screens/saved_announcements_screen.dart';
+import 'package:lokalnie_widzew/screens/conversations_list_screen.dart';
 import 'package:lokalnie_widzew/screens/announcement_detail_screen.dart';
 import 'package:lokalnie_widzew/screens/photo_gallery_screen.dart';
 import 'package:lokalnie_widzew/screens/events_screen.dart';
 import 'package:lokalnie_widzew/models/neighborhood_event.dart';
 import 'package:lokalnie_widzew/services/announcement_service.dart';
 import 'package:lokalnie_widzew/services/app_store.dart';
+import 'package:lokalnie_widzew/services/local_push_service.dart';
 import 'package:lokalnie_widzew/services/storage_backend.dart';
 import 'package:lokalnie_widzew/widgets/announcement_card.dart';
+import 'package:lokalnie_widzew/widgets/announcement_photo.dart';
 import 'package:lokalnie_widzew/utils/relative_time.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Finder _scrollableIn(String listKey) {
   final nested = find.descendant(
     of: find.byKey(ValueKey(listKey)),
-    matching: find.byType(Scrollable),
+    matching: find.byWidgetPredicate(
+      (widget) =>
+          widget is Scrollable && widget.axisDirection == AxisDirection.down,
+    ),
   );
   if (nested.evaluate().isNotEmpty) return nested.first;
   final host = find.byKey(ValueKey(listKey));
@@ -90,16 +97,19 @@ void main() {
         isDarkMode: true,
         createdAnnouncementCount: 3,
         neighborhoodNotificationsEnabled: false,
+        appUsageMs: 12345,
       );
 
       await store.save(snapshot);
       final restored = await store.load();
 
+      expect(restored.toJson().containsKey('driverMode'), isFalse);
       expect(restored.userName, 'Sąsiadka');
       expect(restored.defaultSubDistrict, 'Księży Młyn');
       expect(restored.isDarkMode, isTrue);
       expect(restored.createdAnnouncementCount, 3);
       expect(restored.neighborhoodNotificationsEnabled, isFalse);
+      expect(restored.appUsageMs, 12345);
       expect(restored.announcements.single.subDistrict, 'okolica');
       expect(restored.announcements.single.isFavorite, isTrue);
       expect(restored.announcements.single.likesCount, 12);
@@ -171,6 +181,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Zwierzaki'), findsOneWidget);
     expect(find.text('Inne'), findsOneWidget);
+    expect(find.text('Wypożyczalnia / Dzielenie się'), findsNothing);
   });
 
   testWidgets('searches announcement titles and descriptions', (
@@ -427,6 +438,24 @@ void main() {
     expect(find.byTooltip('Usuń z ulubionych'), findsOneWidget);
   }, skip: true);
 
+  testWidgets(
+    'home add button opens announcement form without report-issue sheet',
+    (WidgetTester tester) async {
+      await _pumpApp(tester);
+      expect(find.byTooltip('Dodaj ogłoszenie'), findsWidgets);
+      expect(find.text('Zgłoś sprawę'), findsNothing);
+
+      await tester.tap(find.byTooltip('Dodaj ogłoszenie'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Zgłoś sprawę'), findsNothing);
+      expect(find.text('Szybkie dodawanie'), findsNothing);
+      expect(find.byType(AddAnnouncementScreen), findsOneWidget);
+      expect(find.text('Dodaj ogłoszenie'), findsWidgets);
+      expect(find.text('Opublikuj ogłoszenie'), findsOneWidget);
+    },
+  );
+
   testWidgets('publishes an announcement and opens the profile', (
     WidgetTester tester,
   ) async {
@@ -616,6 +645,11 @@ void main() {
       250,
       scrollable: _scrollableIn('profile-list'),
     );
+    await tester.scrollUntilVisible(
+      find.text('Moje zgłoszenia i alerty'),
+      250,
+      scrollable: _scrollableIn('profile-list'),
+    );
     expect(find.text('Moje wpisy'), findsWidgets);
     expect(find.text('Moje ogłoszenia'), findsOneWidget);
     expect(find.text('Moje zgłoszenia i alerty'), findsOneWidget);
@@ -684,7 +718,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('O aplikacji Lokalnie'), findsWidgets);
-    expect(find.textContaining('1.0.0'), findsOneWidget);
+    expect(find.textContaining(AppInfo.version), findsOneWidget);
     expect(find.text('sfgame1818@gmail.com'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Regulamin osiedlowy'),
@@ -752,13 +786,23 @@ void main() {
     await _pumpApp(tester);
     await tester.tap(find.text('Profil').last);
     await tester.pumpAndSettle();
+    final notificationsSwitch = find.byKey(
+      const ValueKey('notifications-switch'),
+    );
     await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('notifications-switch')),
+      notificationsSwitch,
       250,
       scrollable: _scrollableIn('profile-list'),
     );
-    await tester.tap(find.byKey(const ValueKey('notifications-switch')));
+    await Scrollable.ensureVisible(
+      tester.element(notificationsSwitch),
+      alignment: 0.4,
+    );
     await tester.pumpAndSettle();
+    await tester.tap(notificationsSwitch);
+    await tester.pumpAndSettle();
+    expect(LocalPushService.enabled, isFalse);
+    expect(find.text('Wyłączone — bez powiadomień push'), findsOneWidget);
     await tester.tap(find.text('Główna').last);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Centrum powiadomień'));
@@ -841,7 +885,7 @@ void main() {
       pubspec,
       contains('version: ${AppInfo.version}+${AppInfo.buildNumber}'),
     );
-    expect(AppInfo.fullVersion, 'v1.0.0+1');
+    expect(AppInfo.fullVersion, 'v1.0.1+2');
   });
 
   testWidgets('opens privacy policy from profile and about footer', (
@@ -1002,7 +1046,20 @@ void main() {
       find.byKey(const ValueKey('activity-summary-header')),
       findsOneWidget,
     );
-    expect(find.text('Aktywny obszar'), findsOneWidget);
+    expect(find.text('Aktywny obszar'), findsNothing);
+    expect(find.text('Domyślne osiedle'), findsNothing);
+    expect(find.text('Potwierdź lokalizację GPS'), findsNothing);
+    expect(find.text('Jednorazowy check GPS, bez logowania'), findsNothing);
+    expect(find.byKey(const ValueKey('stat-area')), findsNothing);
+    expect(find.byKey(const ValueKey('pick-home-neighborhood')), findsNothing);
+    expect(find.byKey(const ValueKey('stat-posted')), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('app-usage-tile')),
+      280,
+      scrollable: _scrollableIn('profile-list'),
+    );
+    expect(find.text('Czas w aplikacji'), findsOneWidget);
+    expect(find.text('Godziny Banku Czasu'), findsNothing);
   });
 
   testWidgets('empty search results offer a filter reset', (
@@ -1053,6 +1110,133 @@ void main() {
     await tester.tap(find.text('Zapisane'));
     await tester.pumpAndSettle();
     expect(find.text('Nie masz jeszcze zapisanych ogłoszeń.'), findsOneWidget);
+  });
+
+  testWidgets('profile does not duplicate the saved listings section', (
+    WidgetTester tester,
+  ) async {
+    await _pumpApp(tester);
+    await tester.tap(find.text('Profil').last);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('my-announcements-tile')),
+      250,
+      scrollable: _scrollableIn('profile-list'),
+    );
+    expect(find.text('Moje ogłoszenia'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('my-reports-tile')),
+      200,
+      scrollable: _scrollableIn('profile-list'),
+    );
+    expect(find.text('Moje zgłoszenia i alerty'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('content-review-tile')),
+      200,
+      scrollable: _scrollableIn('profile-list'),
+    );
+    expect(find.text('Treści do weryfikacji'), findsOneWidget);
+    expect(find.text('Zapisane ogłoszenia'), findsNothing);
+    expect(find.text('Nie masz jeszcze zapisanych ogłoszeń.'), findsNothing);
+
+    await tester.tap(find.text('Zapisane'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SavedAnnouncementsScreen), findsOneWidget);
+    expect(find.text('Zapisane ogłoszenia'), findsOneWidget);
+    expect(find.text('Nie masz jeszcze zapisanych ogłoszeń.'), findsOneWidget);
+  });
+
+  testWidgets('profile has no GPS check or home neighborhood setting', (
+    WidgetTester tester,
+  ) async {
+    await _pumpApp(tester);
+    await tester.tap(find.text('Profil').last);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('activity-summary-grid')), findsOneWidget);
+    expect(find.byKey(const ValueKey('stat-posted')), findsOneWidget);
+    expect(find.byKey(const ValueKey('stat-favorites')), findsOneWidget);
+    expect(find.byKey(const ValueKey('stat-reports')), findsOneWidget);
+    expect(find.byKey(const ValueKey('stat-area')), findsNothing);
+    expect(find.byKey(const ValueKey('pick-home-neighborhood')), findsNothing);
+    expect(find.text('Domyślne osiedle'), findsNothing);
+    expect(find.text('Aktywny obszar'), findsNothing);
+    expect(find.text('Wybierz osiedle'), findsNothing);
+    expect(find.text('Potwierdź lokalizację GPS'), findsNothing);
+    expect(find.text('Jednorazowy check GPS, bez logowania'), findsNothing);
+    expect(find.text('Potwierdzony Mieszkaniec'), findsNothing);
+    expect(find.text('Tryb Kierowcy / Szybki Widok'), findsNothing);
+    expect(find.textContaining('Wielkie przyciski'), findsNothing);
+    expect(find.text('Alert drogowy'), findsNothing);
+
+    await tester.tap(find.text('Główna').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+
+    await tester.tap(find.text('Zapisane').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(SavedAnnouncementsScreen), findsOneWidget);
+
+    await tester.tap(find.text('Wiadomości').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(MessagesHub), findsOneWidget);
+
+    await tester.tap(find.text('Profil').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Profil'), findsWidgets);
+    expect(find.byKey(const ValueKey('pick-home-neighborhood')), findsNothing);
+    expect(find.text('Potwierdź lokalizację GPS'), findsNothing);
+    expect(find.text('Tryb Kierowcy / Szybki Widok'), findsNothing);
+  });
+
+  testWidgets('profile has no driver mode / quick view option', (
+    WidgetTester tester,
+  ) async {
+    await _pumpApp(tester);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.text('Alert drogowy'), findsNothing);
+    expect(find.text('Tryb Kierowcy / Szybki Widok'), findsNothing);
+
+    await tester.tap(find.text('Profil').last);
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Duża czcionka / Tryb dla seniora'),
+      250,
+      scrollable: _scrollableIn('profile-list'),
+    );
+    expect(find.text('Duża czcionka / Tryb dla seniora'), findsOneWidget);
+    expect(find.text('Tryb Kierowcy / Szybki Widok'), findsNothing);
+    expect(find.textContaining('Wielkie przyciski'), findsNothing);
+    expect(find.textContaining('alert drogowy'), findsNothing);
+    expect(find.text('Alert drogowy'), findsNothing);
+
+    await tester.tap(find.text('Główna').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.text('Alert drogowy'), findsNothing);
+
+    await tester.tap(find.text('Zapisane').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(SavedAnnouncementsScreen), findsOneWidget);
+
+    await tester.tap(find.text('Wiadomości').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(MessagesHub), findsOneWidget);
+
+    await tester.tap(find.text('Profil').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Profil'), findsWidgets);
+    expect(find.text('Tryb Kierowcy / Szybki Widok'), findsNothing);
+    expect(find.textContaining('Wielkie przyciski'), findsNothing);
+  });
+
+  test('legacy driverMode snapshot key is ignored on restore', () {
+    final json = Map<String, dynamic>.from(AppSnapshot.initial().toJson());
+    json['driverMode'] = true;
+    final restored = AppSnapshot.fromJson(json);
+    expect(restored.toJson().containsKey('driverMode'), isFalse);
+    expect(restored.seniorMode, isFalse);
   });
 
   testWidgets('quick neighborhood questions post a comment', (
@@ -1132,6 +1316,11 @@ void main() {
       scrollable: _scrollableIn('profile-list'),
     );
     expect(find.text('Moje ogłoszenia'), findsOneWidget);
+    await Scrollable.ensureVisible(
+      tester.element(find.byKey(const ValueKey('my-announcements-tile'))),
+      alignment: 0.4,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('my-announcements-tile')));
     await tester.pumpAndSettle();
     expect(find.text('Oddam deskę'), findsOneWidget);
@@ -1286,6 +1475,7 @@ void main() {
     await tester.tap(find.text('Dodaj zdjęcie'));
     await tester.pumpAndSettle();
     expect(find.text('Podgląd zdjęcia'), findsOneWidget);
+    expect(find.byType(AnnouncementPhotoFrame), findsOneWidget);
     await tester.tap(find.byIcon(Icons.close));
     await tester.pumpAndSettle();
     expect(find.text('Podgląd zdjęcia'), findsNothing);

@@ -28,8 +28,18 @@ class NeighborContact {
     _showSnackBar(context, messageSent);
   }
 
-  static void callOrSms(BuildContext context) {
-    unawaited(copyAndCall(context, AppInfo.adminPhone));
+  static void callOrSms(BuildContext context, [Announcement? announcement]) {
+    final phones = announcement == null
+        ? const <String>[]
+        : phonesIn(announcement, fallback: false);
+    if (phones.isEmpty) {
+      _showSnackBar(
+        context,
+        'Brak numeru w ogłoszeniu. Napisz do autora w aplikacji.',
+      );
+      return;
+    }
+    unawaited(copyAndCall(context, phones.first));
   }
 
   static Future<void> copyAndCall(BuildContext context, String phone) async {
@@ -155,7 +165,7 @@ class NeighborContact {
         .toSet()
         .toList();
     if (found.isNotEmpty) return found;
-    return fallback ? const [AppInfo.adminPhone] : const [];
+    return const [];
   }
 
   static List<String> emailsIn(

@@ -50,7 +50,7 @@ class TradespersonProBenefitsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Konto klienta jest darmowe. Konto Fachowca (Złota Rączka) z aktywnym PRO otwiera katalog, giełdę zleceń i zaufanie sąsiadów — bez prowizji od każdej naprawy, tylko prosty abonament.',
+              'Konto klienta jest darmowe. Konto Fachowca z aktywnym PRO otwiera katalog, giełdę zleceń i zaufanie sąsiadów — bez prowizji od każdej naprawy, tylko prosty abonament.',
             ),
             const SizedBox(height: 16),
             for (final item in _benefits)

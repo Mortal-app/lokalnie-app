@@ -6,6 +6,9 @@ import '../theme/widzew_ui.dart';
 import '../utils/neighbor_contact.dart';
 import '../utils/relative_time.dart';
 import '../utils/utf8_text_guard.dart';
+import '../widgets/app_pull_refresh.dart';
+import '../widgets/dialog_text_owner.dart';
+import '../widgets/empty_announcements.dart';
 
 class NeighborHelpBoardScreen extends StatelessWidget {
   final List<NeighborHelpPost> posts;
@@ -15,6 +18,7 @@ class NeighborHelpBoardScreen extends StatelessWidget {
   final ValueChanged<NeighborHelpPost> onAdd;
   final ValueChanged<NeighborHelpPost> onAccept;
   final VoidCallback onNeedSubscription;
+  final Future<void> Function()? onRefresh;
 
   const NeighborHelpBoardScreen({
     super.key,
@@ -25,6 +29,7 @@ class NeighborHelpBoardScreen extends StatelessWidget {
     required this.onAdd,
     required this.onAccept,
     required this.onNeedSubscription,
+    this.onRefresh,
   });
 
   List<NeighborHelpPost> _sorted(List<NeighborHelpPost> items) {
@@ -37,8 +42,6 @@ class NeighborHelpBoardScreen extends StatelessWidget {
   }
 
   Future<void> _compose(BuildContext context) async {
-    final title = TextEditingController();
-    final description = TextEditingController();
     var district = Announcement.subDistricts.first;
     var urgent = false;
     var saving = false;
@@ -46,97 +49,104 @@ class NeighborHelpBoardScreen extends StatelessWidget {
       context: context,
       barrierDismissible: true,
       builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: const Text('Szukam fachowca'),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: title,
-                      decoration: const InputDecoration(
-                        labelText: 'Temat (np. cieknący kran)',
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: description,
-                      minLines: 3,
-                      maxLines: 5,
-                      decoration: const InputDecoration(
-                        labelText: 'Opis problemu',
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    DropdownButtonFormField<String>(
-                      initialValue: district,
-                      decoration: const InputDecoration(labelText: 'Rejon'),
-                      items: [
-                        for (final item in Announcement.subDistricts)
-                          DropdownMenuItem(value: item, child: Text(item)),
+        return DialogTextOwner(
+          initialValues: const ['', ''],
+          builder: (dialogContext, controllers, focusNodes) {
+            final title = controllers[0];
+            final description = controllers[1];
+            return StatefulBuilder(
+              builder: (context, setDialogState) {
+                return AlertDialog(
+                  title: const Text('Szukam fachowca'),
+                  content: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        TextField(
+                          controller: title,
+                          focusNode: focusNodes[0],
+                          decoration: const InputDecoration(
+                            labelText: 'Temat (np. cieknący kran)',
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: description,
+                          focusNode: focusNodes[1],
+                          minLines: 3,
+                          maxLines: 5,
+                          decoration: const InputDecoration(
+                            labelText: 'Opis problemu',
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        DropdownButtonFormField<String>(
+                          initialValue: district,
+                          decoration: const InputDecoration(labelText: 'Rejon'),
+                          items: [
+                            for (final item in Announcement.subDistricts)
+                              DropdownMenuItem(value: item, child: Text(item)),
+                          ],
+                          onChanged: (value) {
+                            if (value == null) return;
+                            setDialogState(() => district = value);
+                          },
+                        ),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('Awaria / Pilne'),
+                          subtitle: const Text(
+                            'Wyróżni na giełdzie czerwoną etykietą',
+                          ),
+                          value: urgent,
+                          onChanged: (value) {
+                            setDialogState(() => urgent = value);
+                          },
+                        ),
                       ],
-                      onChanged: (value) {
-                        if (value == null) return;
-                        setDialogState(() => district = value);
-                      },
                     ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Awaria / Pilne'),
-                      subtitle: const Text(
-                        'Wyróżni na giełdzie czerwoną etykietą',
-                      ),
-                      value: urgent,
-                      onChanged: (value) {
-                        setDialogState(() => urgent = value);
-                      },
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => popDialogSafely(dialogContext),
+                      child: const Text('Anuluj'),
+                    ),
+                    FilledButton(
+                      onPressed: saving
+                          ? null
+                          : () {
+                              if (Utf8TextGuard.sanitize(title.text).isEmpty ||
+                                  Utf8TextGuard.sanitize(description.text)
+                                      .isEmpty) {
+                                return;
+                              }
+                              setDialogState(() => saving = true);
+                              popDialogSafely(
+                                dialogContext,
+                                NeighborHelpPost(
+                                  id: DateTime.now().millisecondsSinceEpoch
+                                      .toString(),
+                                  title: Utf8TextGuard.sanitize(title.text),
+                                  description: Utf8TextGuard.sanitize(
+                                    description.text,
+                                  ),
+                                  subDistrict: district,
+                                  clientName: clientName,
+                                  createdAt: DateTime.now(),
+                                  isUrgent: urgent,
+                                ),
+                              );
+                            },
+                      child: const Text('Opublikuj'),
                     ),
                   ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text('Anuluj'),
-                ),
-                FilledButton(
-                  onPressed: saving
-                      ? null
-                      : () {
-                          if (Utf8TextGuard.sanitize(title.text).isEmpty ||
-                              Utf8TextGuard.sanitize(description.text)
-                                  .isEmpty) {
-                            return;
-                          }
-                          setDialogState(() => saving = true);
-                          Navigator.pop(
-                            dialogContext,
-                            NeighborHelpPost(
-                              id: DateTime.now().millisecondsSinceEpoch
-                                  .toString(),
-                              title: Utf8TextGuard.sanitize(title.text),
-                              description: Utf8TextGuard.sanitize(
-                                description.text,
-                              ),
-                              subDistrict: district,
-                              clientName: clientName,
-                              createdAt: DateTime.now(),
-                              isUrgent: urgent,
-                            ),
-                          );
-                        },
-                  child: const Text('Opublikuj'),
-                ),
-              ],
+                );
+              },
             );
           },
         );
       },
     );
-    title.dispose();
-    description.dispose();
     if (created == null || !context.mounted) return;
     onAdd(created);
   }
@@ -233,10 +243,13 @@ class NeighborHelpBoardScreen extends StatelessWidget {
     final sortedPosts = _sorted(posts);
     return Stack(
       children: [
-        CustomScrollView(
+        AppPullRefresh(
+          indicatorKey: const ValueKey('help-board-refresh'),
+          onRefresh: onRefresh ?? AppPullRefresh.settle,
+          child: CustomScrollView(
           scrollCacheExtent: WidzewUi.listCacheExtent,
           shrinkWrap: false,
-          physics: const ClampingScrollPhysics(),
+          physics: AppPullRefresh.physics,
           slivers: [
             const SliverPadding(
               padding: EdgeInsets.fromLTRB(16, 12, 16, 12),
@@ -247,10 +260,17 @@ class NeighborHelpBoardScreen extends StatelessWidget {
               ),
             ),
             if (sortedPosts.isEmpty)
-              const SliverPadding(
-                padding: EdgeInsets.all(24),
+              SliverPadding(
+                padding: const EdgeInsets.all(24),
                 sliver: SliverToBoxAdapter(
-                  child: Text('Brak zapytań. Dodaj pierwsze zlecenie.'),
+                  child: EmptyAnnouncements(
+                    message: 'Brak zapytań. Dodaj pierwsze zlecenie.',
+                    hint:
+                        'Opisz krótko, czego potrzebujesz — fachowcy z okolicy to zobaczą.',
+                    icon: Icons.handyman_outlined,
+                    onAddAnnouncement: () => _compose(context),
+                    actionLabel: 'Dodaj zapytanie',
+                  ),
                 ),
               )
             else
@@ -267,6 +287,7 @@ class NeighborHelpBoardScreen extends StatelessWidget {
                 ),
               ),
           ],
+        ),
         ),
         Positioned(
           right: 16,

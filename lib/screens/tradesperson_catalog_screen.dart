@@ -1,8 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../models/tradesperson_marketplace.dart';
 import '../theme/widzew_ui.dart';
+import '../utils/flutter_runtime.dart';
 import '../widgets/app_page_route.dart';
+import '../widgets/app_pull_refresh.dart';
+import '../widgets/empty_announcements.dart';
+import '../widgets/route_pop_scope.dart';
 import '../widgets/tradesperson_listing_card.dart';
 import 'neighbor_help_board_screen.dart';
 import 'tradesperson_detail_screen.dart';
@@ -26,6 +32,8 @@ class TradespersonCatalogScreen extends StatefulWidget {
   final ValueChanged<String>? onRemoveSearch;
   final VoidCallback? onOpenPortfolio;
   final VoidCallback? onOpenPriceList;
+  final VoidCallback? onOpenCard;
+  final Future<void> Function()? onRefresh;
 
   const TradespersonCatalogScreen({
     super.key,
@@ -47,6 +55,8 @@ class TradespersonCatalogScreen extends StatefulWidget {
     this.onRemoveSearch,
     this.onOpenPortfolio,
     this.onOpenPriceList,
+    this.onOpenCard,
+    this.onRefresh,
   });
 
   @override
@@ -59,19 +69,25 @@ class _TradespersonCatalogScreenState extends State<TradespersonCatalogScreen>
   String _searchQuery = '';
   late final TextEditingController _search;
   late final TabController _tabs;
+  Timer? _searchDebounce;
+  var _tabIndex = 0;
+  var _listingsStamp = 0;
+  List<TradespersonListing> _cachedListings = const [];
 
   @override
   void initState() {
     super.initState();
     _search = TextEditingController();
+    _tabIndex = widget.catalogTabIndex.clamp(0, 2);
     _tabs = TabController(
       length: 3,
       vsync: this,
-      initialIndex: widget.catalogTabIndex.clamp(0, 2),
+      initialIndex: _tabIndex,
     );
     _tabs.addListener(() {
-      if (!mounted) return;
-      setState(() {});
+      if (!mounted || _tabs.indexIsChanging) return;
+      if (_tabIndex == _tabs.index) return;
+      setState(() => _tabIndex = _tabs.index);
     });
   }
 
@@ -85,6 +101,7 @@ class _TradespersonCatalogScreenState extends State<TradespersonCatalogScreen>
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _tabs.dispose();
     _search.dispose();
     super.dispose();
@@ -108,6 +125,25 @@ class _TradespersonCatalogScreenState extends State<TradespersonCatalogScreen>
     }).toList();
   }
 
+  List<TradespersonListing> _ensureVisibleListings(
+    List<TradespersonListing> all,
+  ) {
+    final stamp = Object.hash(
+      all.length,
+      _searchQuery,
+      Object.hashAll(all.map((item) => item.id)),
+      Object.hashAll(widget.favoriteListingIds),
+    );
+    if (stamp == _listingsStamp) return _cachedListings;
+    _listingsStamp = stamp;
+    _cachedListings = _filterListings(all);
+    return _cachedListings;
+  }
+
+  Future<void> _reload() {
+    return widget.onRefresh?.call() ?? AppPullRefresh.settle();
+  }
+
   List<TradespersonListing> _favoriteListings(List<TradespersonListing> all) {
     return all
         .where((item) => widget.favoriteListingIds.contains(item.id))
@@ -129,6 +165,7 @@ class _TradespersonCatalogScreenState extends State<TradespersonCatalogScreen>
           onActivatePro: listing.isMine && !listing.isPro
               ? widget.onOpenSubscription
               : null,
+          onEditCard: listing.isMine ? widget.onOpenCard : null,
         ),
       ),
     );
@@ -143,8 +180,27 @@ class _TradespersonCatalogScreenState extends State<TradespersonCatalogScreen>
     if (record) widget.onRecordSearch?.call(value);
   }
 
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    if (isFlutterWidgetTest) {
+      setState(() {
+        _searchQuery = value;
+        _listingsStamp = 0;
+      });
+      return;
+    }
+    _searchDebounce = Timer(WidzewUi.searchDebounce, () {
+      if (!mounted || _searchQuery == value) return;
+      setState(() {
+        _searchQuery = value;
+        _listingsStamp = 0;
+      });
+    });
+  }
+
   Widget _listingCard(TradespersonListing listing) {
     return TradespersonListingCard(
+      key: ValueKey('listing-${listing.id}'),
       listing: listing,
       isFavorite: widget.favoriteListingIds.contains(listing.id),
       onOpen: () => _openListing(listing),
@@ -158,10 +214,11 @@ class _TradespersonCatalogScreenState extends State<TradespersonCatalogScreen>
   @override
   Widget build(BuildContext context) {
     final allListings = _visibleListings();
-    final listings = _filterListings(allListings);
+    final listings = _ensureVisibleListings(allListings);
     final favorites = _favoriteListings(allListings);
     return Scaffold(
       appBar: AppBar(
+        leading: const AppBarBackButton(),
         title: const Text('Katalog Fachowców'),
         bottom: TabBar(
           controller: _tabs,
@@ -194,7 +251,7 @@ class _TradespersonCatalogScreenState extends State<TradespersonCatalogScreen>
         ),
       ),
       floatingActionButton: WidzewUi.maybeSafeFab(
-        _tabs.index == 0 && widget.account.isTradesperson
+        _tabIndex == 0 && widget.account.isTradesperson
             ? FloatingActionButton.extended(
                 onPressed: widget.account.canPublishListing
                     ? widget.onPublishMine
@@ -207,38 +264,49 @@ class _TradespersonCatalogScreenState extends State<TradespersonCatalogScreen>
       body: TabBarView(
         controller: _tabs,
         children: [
-          CustomScrollView(
+          AppPullRefresh(
+            indicatorKey: const ValueKey('catalog-refresh'),
+            onRefresh: _reload,
+            child: CustomScrollView(
             scrollCacheExtent: WidzewUi.listCacheExtent,
             shrinkWrap: false,
-            physics: const ClampingScrollPhysics(),
+            physics: AppPullRefresh.physics,
             slivers: [
-              const SliverPadding(
-                padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 sliver: SliverToBoxAdapter(
                   child: Text(
-                    'Usługi remontowo-naprawcze w Twojej okolicy. W katalogu tylko fachowcy z aktywnym abonamentem PRO.',
+                    widget.account.freeProForEveryone
+                        ? 'Fachowcy w Twojej okolicy. Funkcje PRO są obecnie odblokowane bezpłatnie dla wszystkich na start.'
+                        : 'Fachowcy w Twojej okolicy. W katalogu tylko wykonawcy z aktywnym abonamentem PRO.',
                   ),
                 ),
               ),
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 sliver: SliverToBoxAdapter(
-                  child: TextField(
-                    controller: _search,
-                    textInputAction: TextInputAction.search,
-                    decoration: InputDecoration(
-                      hintText: 'Szukaj fachowca (np. hydraulik, zamek)',
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon: _searchQuery.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: 'Wyczyść',
-                              icon: const Icon(Icons.close),
-                              onPressed: () => _applySearch(''),
-                            ),
-                    ),
-                    onChanged: (value) => setState(() => _searchQuery = value),
-                    onSubmitted: (value) => _applySearch(value, record: true),
+                  child: ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _search,
+                    builder: (context, value, _) {
+                      return TextField(
+                        controller: _search,
+                        textInputAction: TextInputAction.search,
+                        decoration: InputDecoration(
+                          hintText: 'Szukaj fachowca (np. hydraulik, zamek)',
+                          prefixIcon: const Icon(Icons.search),
+                          suffixIcon: value.text.isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: 'Wyczyść',
+                                  icon: const Icon(Icons.close),
+                                  onPressed: () => _applySearch(''),
+                                ),
+                        ),
+                        onChanged: _onSearchChanged,
+                        onSubmitted: (value) =>
+                            _applySearch(value, record: true),
+                      );
+                    },
                   ),
                 ),
               ),
@@ -298,27 +366,59 @@ class _TradespersonCatalogScreenState extends State<TradespersonCatalogScreen>
                 ),
               const SliverToBoxAdapter(child: SizedBox(height: 12)),
               if (listings.isEmpty)
-                const SliverPadding(
+                SliverPadding(
                   padding: WidzewUi.insetsWide,
                   sliver: SliverToBoxAdapter(
-                    child: Text(
-                      'Brak zweryfikowanych fachowców PRO w katalogu.',
+                    child: EmptyAnnouncements(
+                      message: _searchQuery.trim().isEmpty
+                          ? 'Nie ma jeszcze wizytówek fachowców. Gdy ktoś opublikuje ofertę, pojawi się tutaj.'
+                          : 'Nie znaleziono fachowców dla tej frazy.',
+                      hint: _searchQuery.trim().isEmpty
+                          ? 'Opublikuj pierwszą ofertę albo wróć później — tablica działa bez katalogu.'
+                          : 'Zmień frazę albo wyczyść wyszukiwanie.',
+                      icon: Icons.handyman_outlined,
+                      onResetFilters: _searchQuery.trim().isEmpty
+                          ? null
+                          : () => _applySearch(''),
+                      resetLabel: 'Wyczyść wyszukiwanie',
+                      onAddAnnouncement: widget.account.isTradesperson
+                          ? (widget.account.canPublishListing
+                                ? widget.onPublishMine
+                                : widget.onOpenSubscription)
+                          : null,
+                      actionLabel: 'Publikuj ofertę',
+                      actionIcon: Icons.add,
                     ),
                   ),
                 )
               else
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+                  key: const ValueKey('tradesperson-catalog-list'),
+                  padding: const EdgeInsets.fromLTRB(
+                    16,
+                    0,
+                    16,
+                    WidzewUi.fabScrollBottom + 24,
+                  ),
                   sliver: SliverList(
                     delegate: SliverChildBuilderDelegate(
                       (context, index) => _listingCard(listings[index]),
                       childCount: listings.length,
                       addAutomaticKeepAlives: false,
                       addRepaintBoundaries: true,
+                      findChildIndexCallback: (key) {
+                        if (key is! ValueKey<String>) return null;
+                        final id = key.value.replaceFirst('listing-', '');
+                        for (var i = 0; i < listings.length; i++) {
+                          if (listings[i].id == id) return i;
+                        }
+                        return null;
+                      },
                     ),
                   ),
                 ),
             ],
+          ),
           ),
           NeighborHelpBoardScreen(
             posts: widget.helpPosts,
@@ -330,11 +430,15 @@ class _TradespersonCatalogScreenState extends State<TradespersonCatalogScreen>
             onAdd: widget.onAddHelpPost,
             onAccept: widget.onAcceptHelpPost,
             onNeedSubscription: widget.onOpenSubscription,
+            onRefresh: widget.onRefresh,
           ),
-          CustomScrollView(
+          AppPullRefresh(
+            indicatorKey: const ValueKey('catalog-favorites-refresh'),
+            onRefresh: _reload,
+            child: CustomScrollView(
             scrollCacheExtent: WidzewUi.listCacheExtent,
             shrinkWrap: false,
-            physics: const ClampingScrollPhysics(),
+            physics: AppPullRefresh.physics,
             slivers: [
               const SliverPadding(
                 padding: EdgeInsets.fromLTRB(16, 12, 16, 12),
@@ -345,17 +449,30 @@ class _TradespersonCatalogScreenState extends State<TradespersonCatalogScreen>
                 ),
               ),
               if (favorites.isEmpty)
-                const SliverPadding(
+                SliverPadding(
                   padding: WidzewUi.insetsWide,
                   sliver: SliverToBoxAdapter(
-                    child: Text(
-                      'Brak ulubionych. Dodaj fachowca serduszkiem na karcie lub w profilu.',
+                    child: EmptyAnnouncements(
+                      message:
+                          'Brak ulubionych. Dodaj fachowca serduszkiem na karcie lub w profilu.',
+                      hint:
+                          'Otwórz katalog i zapisz zaufanego wykonawcę z okolicy.',
+                      icon: Icons.favorite_border,
+                      onAddAnnouncement: () => _tabs.animateTo(0),
+                      actionLabel: 'Przeglądaj katalog',
+                      actionIcon: Icons.handyman_outlined,
                     ),
                   ),
                 )
               else
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+                  key: const ValueKey('tradesperson-favorites-list'),
+                  padding: const EdgeInsets.fromLTRB(
+                    16,
+                    0,
+                    16,
+                    WidzewUi.fabScrollBottom + 24,
+                  ),
                   sliver: SliverList(
                     delegate: SliverChildBuilderDelegate(
                       (context, index) => _listingCard(favorites[index]),
@@ -366,6 +483,7 @@ class _TradespersonCatalogScreenState extends State<TradespersonCatalogScreen>
                   ),
                 ),
             ],
+          ),
           ),
         ],
       ),

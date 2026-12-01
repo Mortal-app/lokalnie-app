@@ -80,12 +80,6 @@ class AboutScreen extends StatelessWidget {
               );
             },
           ),
-          const ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.phone_outlined),
-            title: Text(AppInfo.adminPhone),
-            subtitle: Text('Infolinia osiedlowa'),
-          ),
           const SizedBox(height: 12),
           Text(
             'Regulamin osiedlowy',

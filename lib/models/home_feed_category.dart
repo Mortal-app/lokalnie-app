@@ -110,7 +110,12 @@ class HomeFeedCategory {
     id: 'wiecej',
     tileId: 'Inne',
     title: 'Inne',
-    aliases: ['wiecej', 'Więcej', Announcement.otherCategory],
+    aliases: [
+      'wiecej',
+      'Więcej',
+      Announcement.otherCategory,
+      Announcement.lendingCategory,
+    ],
   );
 
   static const all = [

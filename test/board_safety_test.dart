@@ -59,7 +59,9 @@ void main() {
   });
 
   test('blocks profanity and spam, flags external domains', () {
-    expect(ContentFilter.inspect('Sprzedam kurwa rower').blocked, isTrue);
+    final profanity = ContentFilter.inspect('Sprzedam kurwa rower');
+    expect(profanity.blocked, isTrue);
+    expect(profanity.message, contains('kurwa'));
     expect(
       ContentFilter.inspect('Kliknij tutaj po darmowe pieniądze').blocked,
       isTrue,

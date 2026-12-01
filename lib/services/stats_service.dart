@@ -20,7 +20,6 @@ class StatsService {
     final moment = now ?? DateTime.now();
     final weekAgo = moment.subtract(const Duration(days: 7));
     return CommunityStats(
-      rescuedItems: _rescuedItems(announcements),
       activeNeighborsThisWeek: _activeNeighbors(
         announcements: announcements,
         messages: messages,
@@ -34,16 +33,6 @@ class StatsService {
       ),
       neighborsOnBoard: _neighborsOnBoard(announcements),
     );
-  }
-
-  static int _rescuedItems(List<Announcement> announcements) {
-    return announcements.where((item) {
-      final isOddam = HomeFeedCategory.oddam.matchesAnnouncement(item);
-      final givenAway =
-          item.status == AnnouncementStatus.resolved &&
-          (isOddam || item.isFree);
-      return isOddam || givenAway;
-    }).length;
   }
 
   static int _activeNeighbors({

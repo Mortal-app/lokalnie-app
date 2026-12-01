@@ -10,6 +10,7 @@ Future<String?> showAnnouncementReportDialog(BuildContext context) {
     barrierDismissible: true,
     builder: (dialogContext) {
       var selected = reportReasons.first;
+      var sending = false;
       return StatefulBuilder(
         builder: (context, setState) {
           return AlertDialog(
@@ -36,7 +37,13 @@ Future<String?> showAnnouncementReportDialog(BuildContext context) {
                 child: const Text('Anuluj'),
               ),
               FilledButton(
-                onPressed: () => Navigator.of(dialogContext).pop(selected),
+                key: const ValueKey('report-submit-button'),
+                onPressed: sending
+                    ? null
+                    : () {
+                        setState(() => sending = true);
+                        Navigator.of(dialogContext).pop(selected);
+                      },
                 child: const Text('Zgłoś'),
               ),
             ],

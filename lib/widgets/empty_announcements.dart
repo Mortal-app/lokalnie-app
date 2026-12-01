@@ -8,6 +8,9 @@ class EmptyAnnouncements extends StatelessWidget {
   final VoidCallback? onAddAnnouncement;
   final VoidCallback? onResetFilters;
   final String? resetLabel;
+  final String? actionLabel;
+  final IconData? actionIcon;
+  final Key? actionKey;
   final IconData icon;
   final bool fill;
 
@@ -18,6 +21,9 @@ class EmptyAnnouncements extends StatelessWidget {
     this.onAddAnnouncement,
     this.onResetFilters,
     this.resetLabel,
+    this.actionLabel,
+    this.actionIcon,
+    this.actionKey,
     this.icon = Icons.campaign_outlined,
     this.fill = false,
   });
@@ -60,9 +66,10 @@ class EmptyAnnouncements extends StatelessWidget {
           if (onAddAnnouncement != null) ...[
             const SizedBox(height: 16),
             FilledButton.icon(
+              key: actionKey ?? const ValueKey('empty-list-action'),
               onPressed: onAddAnnouncement,
-              icon: const Icon(Icons.add),
-              label: Text(context.tr('addAnnouncement')),
+              icon: Icon(actionIcon ?? Icons.add),
+              label: Text(actionLabel ?? context.tr('addAnnouncement')),
             ),
           ],
         ],

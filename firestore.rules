@@ -9,6 +9,15 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == uid;
     }
 
+    // Flaga startu PRO i pola admina — tylko konsola, nigdy klient.
+    function noRemoteLaunchFlag() {
+      return !request.resource.data.keys().hasAny([
+        'freeProForEveryone',
+        'isAdmin',
+        'role'
+      ]);
+    }
+
     function optionalImageBase64() {
       return !('imageBase64' in request.resource.data)
         || request.resource.data.imageBase64 == null
@@ -20,7 +29,9 @@ service cloud.firestore {
       return !('imageUrl' in request.resource.data)
         || request.resource.data.imageUrl == null
         || (request.resource.data.imageUrl is string
-          && request.resource.data.imageUrl.size() <= 220000);
+          && request.resource.data.imageUrl.size() <= 220000
+          && (request.resource.data.imageUrl.size() == 0
+            || request.resource.data.imageUrl.matches('https?://.*')));
     }
 
     function optionalStatus() {
@@ -32,7 +43,8 @@ service cloud.firestore {
 
     function validAnnouncement() {
       let data = request.resource.data;
-      return data.title is string
+      return noRemoteLaunchFlag()
+        && data.title is string
         && data.title.size() > 0
         && data.title.size() <= 200
         && data.category is string
@@ -43,6 +55,26 @@ service cloud.firestore {
         && data.subDistrict.size() <= 120
         && data.description is string
         && data.description.size() <= 4000
+        && (!('authorName' in data)
+          || data.authorName == null
+          || (data.authorName is string && data.authorName.size() <= 80))
+        && (!('price' in data)
+          || data.price == null
+          || (data.price is string && data.price.size() <= 80))
+        && (!('time' in data)
+          || data.time == null
+          || (data.time is string && data.time.size() <= 40))
+        && (!('id' in data)
+          || data.id == null
+          || (data.id is string && data.id.size() <= 128))
+        && (!('titleLower' in data)
+          || data.titleLower == null
+          || (data.titleLower is string && data.titleLower.size() <= 200))
+        && (!('descriptionLower' in data)
+          || data.descriptionLower == null
+          || (data.descriptionLower is string && data.descriptionLower.size() <= 4000))
+        && (!('comments' in data)
+          || (data.comments is list && data.comments.size() <= 40))
         && data.authorUid is string
         && data.authorUid == request.auth.uid
         && optionalImageBase64()
@@ -52,12 +84,16 @@ service cloud.firestore {
 
     function validContentReport() {
       let data = request.resource.data;
-      return data.announcementId is string
+      return noRemoteLaunchFlag()
+        && data.announcementId is string
         && data.announcementId.size() > 0
         && data.announcementId.size() <= 120
         && data.reason is string
         && data.reason.size() > 0
         && data.reason.size() <= 120
+        && (!('title' in data)
+          || data.title == null
+          || (data.title is string && data.title.size() <= 200))
         && data.reporterUid is string
         && data.reporterUid == request.auth.uid;
     }
@@ -65,7 +101,7 @@ service cloud.firestore {
     match /announcements/{announcementId} {
       allow read: if signedIn();
       allow create: if signedIn() && validAnnouncement();
-      allow update: if signedIn()
+      allow update: if isOwner(resource.data.authorUid)
         && validAnnouncement()
         && resource.data.authorUid == request.resource.data.authorUid;
       allow delete: if isOwner(resource.data.authorUid);
@@ -82,17 +118,46 @@ service cloud.firestore {
       return (!('isPro' in data) || data.isPro is bool)
         && (!('proProductId' in data)
           || data.proProductId == null
-          || (data.proProductId is string
-            && data.proProductId.size() <= 80))
+          || data.proProductId == 'lokalnie_pro_monthly')
         && (!('proExpiryAt' in data)
           || data.proExpiryAt == null
           || data.proExpiryAt is string
           || data.proExpiryAt is timestamp);
     }
 
+    function optionalProfileFields() {
+      let data = request.resource.data;
+      return (!('email' in data)
+          || data.email == null
+          || (data.email is string && data.email.size() <= 120))
+        && (!('displayName' in data)
+          || data.displayName == null
+          || (data.displayName is string && data.displayName.size() <= 80))
+        && (!('authProvider' in data)
+          || data.authProvider == null
+          || (data.authProvider is string && data.authProvider.size() <= 40))
+        && (!('fcmToken' in data)
+          || data.fcmToken == null
+          || (data.fcmToken is string && data.fcmToken.size() <= 4096));
+    }
+
     match /users/{userId} {
       allow read: if isOwner(userId);
-      allow write: if isOwner(userId) && optionalProFields();
+      allow create, update: if isOwner(userId)
+        && noRemoteLaunchFlag()
+        && optionalProFields()
+        && optionalProfileFields();
+      allow delete: if isOwner(userId);
+    }
+
+    // Remote launch switch: bool freeProForEveryone (admin-only writes).
+    match /config/app_settings {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /config/{other} {
+      allow read, write: if false;
     }
   }
 }

@@ -113,7 +113,6 @@ class BadgeManager {
   static List<String> idsFromCurrentState({
     required int createdCount,
     required List<Announcement> ownAnnouncements,
-    required bool locationVerified,
     required bool neighborTrusted,
     required bool helpedRepairJob,
     required bool solvedCityReport,
@@ -125,7 +124,6 @@ class BadgeManager {
     if (createdCount >= 5 || ownAnnouncements.length >= 5) {
       ids.add(BadgeIds.localExpert);
     }
-    if (locationVerified) ids.add(BadgeIds.gpsVerified);
     if (neighborTrusted) ids.add(BadgeIds.verifiedNeighbor);
     final achievements = NeighborAchievements.evaluate(
       ownAnnouncements: ownAnnouncements,

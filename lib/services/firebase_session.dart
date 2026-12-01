@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 
 import '../firebase_options.dart';
 import '../utils/flutter_runtime.dart';
@@ -22,9 +23,11 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   );
 }
 
-/// Anonimowe Firebase Auth + podstawowe FCM przy starcie.
+/// Anonimowe Firebase Auth + opcjonalne konto e-mail/hasło + FCM przy starcie.
 class FirebaseSession {
   static String _uid = '';
+  static String _email = '';
+  static var _isAnonymous = true;
   static var _messagingReady = false;
   static Map<String, String>? _pendingOpen;
   static void Function(Map<String, String> data)? _onOpened;
@@ -33,6 +36,68 @@ class FirebaseSession {
   static StreamSubscription<RemoteMessage>? _foregroundSub;
 
   static String get uid => _uid;
+  static String get email => _email;
+  static bool get isAnonymous => _isAnonymous;
+  static bool get hasEmailAccount => _email.isNotEmpty && !_isAnonymous;
+
+  static void syncFromAuth() {
+    final user = FirebaseAuth.instance.currentUser;
+    _uid = user?.uid ?? '';
+    _email = user?.email?.trim() ?? '';
+    _isAnonymous = user == null || user.isAnonymous || _email.isEmpty;
+  }
+
+  static void clearLocal() {
+    applyLocalSession();
+  }
+
+  static void applyLocalSession({
+    String uid = '',
+    String email = '',
+    bool anonymous = true,
+  }) {
+    _uid = uid;
+    _email = email.trim();
+    _isAnonymous = anonymous || _email.isEmpty;
+  }
+
+  @visibleForTesting
+  static void debugApply({
+    String uid = '',
+    String email = '',
+    bool anonymous = true,
+  }) {
+    applyLocalSession(uid: uid, email: email, anonymous: anonymous);
+  }
+
+  static Future<void> deleteAccountAndRestart({String password = ''}) async {
+    if (isFlutterWidgetTest) {
+      clearLocal();
+      return;
+    }
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null &&
+          password.isNotEmpty &&
+          (user.email ?? '').isNotEmpty) {
+        await user.reauthenticateWithCredential(
+          EmailAuthProvider.credential(
+            email: user.email!,
+            password: password,
+          ),
+        );
+      }
+      await FirebaseAuth.instance.currentUser?.delete();
+    } catch (error) {
+      PrivacyLog.debug('Auth delete FAILED', error);
+      try {
+        await FirebaseAuth.instance.signOut();
+      } catch (_) {}
+    }
+    clearLocal();
+    _messagingReady = false;
+    await ensureSignedIn();
+  }
 
   static Future<void> ensureSignedIn() async {
     if (isFlutterWidgetTest) return;
@@ -40,13 +105,16 @@ class FirebaseSession {
       final auth = FirebaseAuth.instance;
       final existing = auth.currentUser;
       if (existing != null) {
-        _uid = existing.uid;
+        syncFromAuth();
       } else {
         final credential = await auth.signInAnonymously();
         _uid = credential.user?.uid ?? '';
+        _email = '';
+        _isAnonymous = true;
       }
       PrivacyLog.debug(
-        'Firebase Auth OK uid=${_uid.isEmpty ? 'brak' : _uid}',
+        'Firebase Auth OK uid=${_uid.isEmpty ? 'brak' : _uid} '
+        'anon=${_isAnonymous ? 'tak' : 'nie'}',
       );
     } catch (error) {
       PrivacyLog.debug('Firebase Auth FAILED', error);
@@ -78,16 +146,6 @@ class FirebaseSession {
     if (isFlutterWidgetTest || _messagingReady) return;
     try {
       final messaging = FirebaseMessaging.instance;
-      await messaging.requestPermission(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
-      await messaging.setForegroundNotificationPresentationOptions(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
       await _registeredSub?.cancel();
       _registeredSub = messaging.onRegistered.listen((token) {
         PrivacyLog.debug('FCM init OK fidLen=${token.length}');
@@ -96,7 +154,6 @@ class FirebaseSession {
           await UserSessionFirestore.saveFcmToken(uid: _uid, token: token);
         }());
       });
-      await messaging.register();
       await _foregroundSub?.cancel();
       _foregroundSub = FirebaseMessaging.onMessage.listen(_showForegroundMessage);
       await _openedSub?.cancel();
@@ -110,6 +167,38 @@ class FirebaseSession {
       _messagingReady = true;
     } catch (error) {
       PrivacyLog.debug('FCM init FAILED', error);
+    }
+  }
+
+  static Future<void> setPushEnabled(bool enabled) async {
+    if (isFlutterWidgetTest) return;
+    try {
+      final messaging = FirebaseMessaging.instance;
+      if (enabled) {
+        await messaging.requestPermission(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+        await messaging.setForegroundNotificationPresentationOptions(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+        if (!_messagingReady) await initMessaging();
+        await messaging.register();
+        return;
+      }
+      await messaging.setForegroundNotificationPresentationOptions(
+        alert: false,
+        badge: false,
+        sound: false,
+      );
+      try {
+        await messaging.unregister();
+      } catch (_) {}
+    } catch (error) {
+      PrivacyLog.debug('FCM setPushEnabled FAILED', error);
     }
   }
 

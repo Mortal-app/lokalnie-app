@@ -4,6 +4,7 @@ import '../models/announcement.dart';
 import '../utils/flutter_runtime.dart';
 import '../utils/privacy_log.dart';
 import 'firebase_session.dart';
+import 'firestore_write_limits.dart';
 
 /// Kolekcja `announcements` — źródło tablicy w czasie rzeczywistym.
 class AnnouncementsFirestore {
@@ -38,7 +39,18 @@ class AnnouncementsFirestore {
         });
   }
 
+  /// Cudze ogłoszenia: polubienia, zapisane i komentarze zostają lokalnie.
+  static bool isWritableByCurrentUser(Announcement announcement) {
+    final uid = FirebaseSession.uid;
+    if (announcement.authorUid.isEmpty) return uid.isNotEmpty;
+    return announcement.authorUid == uid;
+  }
+
   static Future<Announcement> upsert(Announcement announcement) async {
+    if (!isWritableByCurrentUser(announcement)) {
+      PrivacyLog.debug('Firestore upsert skipped: not owner');
+      return announcement;
+    }
     final uid = FirebaseSession.uid;
     final withUid = announcement.copyWith(
       authorUid: announcement.authorUid.isNotEmpty
@@ -55,7 +67,27 @@ class AnnouncementsFirestore {
 
   static Future<void> delete(Announcement announcement) async {
     if (announcement.id.isEmpty) return;
+    if (announcement.authorUid.isNotEmpty && !isWritableByCurrentUser(announcement)) {
+      PrivacyLog.debug('Firestore delete skipped: not owner');
+      return;
+    }
     await _col.doc(announcement.id).delete();
+  }
+
+  static Future<int> deleteByAuthor(String uid) async {
+    if (isFlutterWidgetTest) return 0;
+    final trimmed = uid.trim();
+    if (trimmed.isEmpty) return 0;
+    try {
+      final snap = await _col.where('authorUid', isEqualTo: trimmed).get();
+      for (final doc in snap.docs) {
+        await doc.reference.delete();
+      }
+      return snap.docs.length;
+    } catch (error) {
+      PrivacyLog.debug('Firestore deleteByAuthor FAILED', error);
+      return 0;
+    }
   }
 
   static Announcement fromDoc(
@@ -87,14 +119,55 @@ class AnnouncementsFirestore {
     json.remove('isSupported');
     json.remove('myReaction');
     json.remove('imagePath');
-    json['category'] = Announcement.canonicalizeCategory(announcement.category);
+    json.remove('freeProForEveryone');
+    json.remove('isAdmin');
+    json.remove('role');
+    json['title'] = FirestoreWriteLimits.clip(
+      announcement.title,
+      FirestoreWriteLimits.title,
+    );
+    json['category'] = FirestoreWriteLimits.clip(
+      Announcement.canonicalizeCategory(announcement.category),
+      FirestoreWriteLimits.category,
+    );
+    json['subDistrict'] = FirestoreWriteLimits.clip(
+      announcement.subDistrict,
+      FirestoreWriteLimits.subDistrict,
+    );
+    json['description'] = FirestoreWriteLimits.clip(
+      announcement.description,
+      FirestoreWriteLimits.description,
+    );
+    json['authorName'] = FirestoreWriteLimits.clip(
+      announcement.authorName,
+      FirestoreWriteLimits.authorName,
+    );
+    json['time'] = FirestoreWriteLimits.clip(
+      announcement.time,
+      FirestoreWriteLimits.time,
+    );
+    json['price'] = FirestoreWriteLimits.clipOrNull(
+      announcement.price,
+      FirestoreWriteLimits.price,
+    );
+    final comments = announcement.comments;
+    if (comments.length > FirestoreWriteLimits.comments) {
+      json['comments'] = comments
+          .take(FirestoreWriteLimits.comments)
+          .map((comment) => comment.toJson())
+          .toList();
+    }
     final encoded = announcement.imageBase64;
-    json['imageBase64'] = (encoded != null && encoded.isNotEmpty)
+    json['imageBase64'] =
+        (encoded != null &&
+            encoded.isNotEmpty &&
+            encoded.length <= FirestoreWriteLimits.imageBase64)
         ? encoded
         : null;
     final url = announcement.imageUrl;
     if (url != null &&
-        (url.startsWith('http://') || url.startsWith('https://'))) {
+        (url.startsWith('http://') || url.startsWith('https://')) &&
+        url.length <= FirestoreWriteLimits.imageBase64) {
       json['imageUrl'] = url;
     } else {
       json.remove('imageUrl');
@@ -102,8 +175,8 @@ class AnnouncementsFirestore {
     json['authorUid'] = announcement.authorUid.isNotEmpty
         ? announcement.authorUid
         : FirebaseSession.uid;
-    json['titleLower'] = announcement.title.toLowerCase();
-    json['descriptionLower'] = announcement.description.toLowerCase();
+    json['titleLower'] = (json['title'] as String).toLowerCase();
+    json['descriptionLower'] = (json['description'] as String).toLowerCase();
     return json;
   }
 }

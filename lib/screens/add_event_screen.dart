@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/neighborhood_event.dart';
+import '../services/board_safety.dart';
 
 class AddEventScreen extends StatefulWidget {
   final String initialPlace;
@@ -33,6 +34,15 @@ class _AddEventScreenState extends State<AddEventScreen> {
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
+    final filter = ContentFilter.inspect(
+      '${_titleController.text} ${_descriptionController.text}',
+    );
+    if (filter.blocked) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(filter.message)));
+      return;
+    }
     final now = DateTime.now().add(const Duration(days: 1));
     Navigator.of(context).pop(
       NeighborhoodEvent(

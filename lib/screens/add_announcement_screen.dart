@@ -1,19 +1,22 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../models/announcement.dart';
-import '../models/borrow_terms.dart';
 import '../services/announcement_storage.dart';
 import '../services/cloud_error_messages.dart';
 import '../services/app_image_picker.dart';
 import '../services/board_safety.dart';
+import '../services/firestore_write_limits.dart';
 import '../services/form_draft_store.dart';
+import '../services/photo_moderation.dart';
+import '../utils/base64_image_cache.dart';
 import '../utils/flutter_runtime.dart';
+import '../services/local_image_compressor.dart';
 import '../theme/widzew_ui.dart';
+import '../widgets/announcement_photo.dart';
 import '../widgets/fade_slide_in.dart';
 import '../widgets/route_pop_scope.dart';
 
@@ -49,7 +52,9 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
   String? _imageUrl;
   String? _imageBase64;
   var _uploading = false;
-  BorrowTerms _borrowTerms = BorrowTerms.free;
+  final _publishGuard = OnceSubmitGuard();
+  var _photoReviewSuggested = false;
+  var _photoMarkedForReview = false;
 
   static const _categories = Announcement.formCategories;
 
@@ -63,19 +68,19 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
       _titleController.text = existing.title;
       _descriptionController.text = existing.description;
       _priceController.text = existing.price ?? '';
-      _category = Announcement.canonicalizeCategory(existing.category);
+      _category = _formCategory(existing.category);
       _subDistrict = existing.subDistrict;
       _placeController.text = existing.subDistrict;
       _imagePath = existing.imagePath;
       _imageUrl = existing.imageUrl;
       _imageBase64 = existing.imageBase64;
-      _borrowTerms = existing.borrowTerms ?? BorrowTerms.free;
+      _photoMarkedForReview = existing.contentFlagged;
     } else {
       _subDistrict = widget.initialSubDistrict;
       _placeController.text = widget.initialSubDistrict;
       final initialCategory = widget.initialCategory;
       if (initialCategory != null) {
-        _category = Announcement.canonicalizeCategory(initialCategory);
+        _category = _formCategory(initialCategory);
       }
       final peek = FormDraftStore.peek(FormDraftStore.addAnnouncement);
       if (peek.isNotEmpty) {
@@ -84,7 +89,7 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
         _priceController.text = peek['price'] ?? '';
         final category = peek['category'];
         if (category != null) {
-          _category = Announcement.canonicalizeCategory(category);
+          _category = _formCategory(category);
         }
         final subDistrict = peek['subDistrict'];
         if (subDistrict != null && subDistrict.trim().isNotEmpty) {
@@ -109,7 +114,7 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
       _priceController.text = draft['price'] ?? _priceController.text;
       final category = draft['category'];
       if (category != null) {
-        _category = Announcement.canonicalizeCategory(category);
+        _category = _formCategory(category);
       }
       final subDistrict = draft['subDistrict'];
       if (subDistrict != null && subDistrict.trim().isNotEmpty) {
@@ -139,6 +144,11 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
     super.dispose();
   }
 
+  static String _formCategory(String category) {
+    final mapped = Announcement.canonicalizeCategory(category);
+    return _categories.contains(mapped) ? mapped : Announcement.otherCategory;
+  }
+
   IconData get _categoryIcon {
     if (_category == Announcement.alertCategory ||
         _category == Announcement.wildlifeCategory) {
@@ -147,33 +157,42 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
     if (_category == Announcement.petCategory) {
       return Icons.pets_outlined;
     }
-    if (_category == Announcement.lendingCategory) {
-      return Icons.handyman_outlined;
-    }
     if (_category == Announcement.otherCategory) {
       return Icons.more_horiz;
     }
     return Icons.campaign;
   }
 
-  bool get _isLending => _category == Announcement.lendingCategory;
+  bool get _publishLocked => _uploading || _publishGuard.isBusy;
 
   Future<void> _submit() async {
-    if (_uploading) return;
-    if (!_formKey.currentState!.validate()) return;
+    if (!_publishGuard.tryStart()) return;
+    if (!_formKey.currentState!.validate()) {
+      _publishGuard.finish();
+      return;
+    }
     final filter = ContentFilter.inspect(
       '${_titleController.text} ${_descriptionController.text} ${_priceController.text}',
     );
     if (filter.blocked) {
+      _publishGuard.finish();
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(filter.message)));
+        ..showSnackBar(
+          SnackBar(key: const ValueKey('banned-word-message'), content: Text(filter.message)),
+        );
       return;
     }
-    FormDraftStore.clear(FormDraftStore.addAnnouncement);
-    final place = _placeController.text.trim();
+    setState(() {});
+    final place = FirestoreWriteLimits.clip(
+      _placeController.text,
+      FirestoreWriteLimits.subDistrict,
+    );
     _subDistrict = place.isEmpty ? Announcement.subDistricts.first : place;
-    final price = _priceController.text.trim();
+    final price = FirestoreWriteLimits.clip(
+      _priceController.text,
+      FirestoreWriteLimits.price,
+    );
     var imageUrl = _imageUrl;
     var imageBase64 = _imageBase64;
     final path = _imagePath;
@@ -197,14 +216,28 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
         );
       }
     }
+    FormDraftStore.clear(FormDraftStore.addAnnouncement);
+    if (imageBase64 != null && imageBase64.isNotEmpty) {
+      final photo = PhotoModeration.inspectBase64(imageBase64);
+      if (photo.reviewSuggested) {
+        _photoReviewSuggested = true;
+      }
+    }
     final existing = widget.existing;
+    final flagged = filter.flagged || _photoMarkedForReview;
     if (existing != null) {
       Navigator.of(context).pop(
         existing.copyWith(
-          title: _titleController.text.trim(),
+          title: FirestoreWriteLimits.clip(
+            _titleController.text,
+            FirestoreWriteLimits.title,
+          ),
           category: _category,
           subDistrict: _subDistrict,
-          description: _descriptionController.text.trim(),
+          description: FirestoreWriteLimits.clip(
+            _descriptionController.text,
+            FirestoreWriteLimits.description,
+          ),
           icon: _categoryIcon,
           imagePath: _imagePath,
           imageUrl: imageUrl,
@@ -213,27 +246,34 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
               (imageBase64 == null || imageBase64.isEmpty) &&
               (imageUrl == null || imageUrl.isEmpty),
           price: price,
-          borrowTerms: _isLending ? _borrowTerms : existing.borrowTerms,
+          borrowTerms: existing.borrowTerms,
+          contentFlagged: flagged,
         ),
       );
       return;
     }
     Navigator.of(context).pop(
       Announcement(
-        title: _titleController.text.trim(),
+        title: FirestoreWriteLimits.clip(
+          _titleController.text,
+          FirestoreWriteLimits.title,
+        ),
         category: _category,
         subDistrict: _subDistrict,
         time: 'Teraz',
         icon: _categoryIcon,
         publishedAt: DateTime.now(),
-        description: _descriptionController.text.trim(),
+        description: FirestoreWriteLimits.clip(
+          _descriptionController.text,
+          FirestoreWriteLimits.description,
+        ),
         isMine: true,
         authorName: widget.authorName,
         imagePath: _imagePath,
         imageUrl: imageUrl,
         imageBase64: imageBase64,
         price: price.isEmpty ? null : price,
-        borrowTerms: _isLending ? _borrowTerms : null,
+        contentFlagged: flagged,
       ),
     );
   }
@@ -248,14 +288,7 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
   Uint8List? get _previewBytes {
     final encoded = _imageBase64;
     if (encoded == null || encoded.isEmpty) return null;
-    try {
-      final payload = encoded.contains(',') ? encoded.split(',').last : encoded;
-      if (payload.isEmpty) return null;
-      final bytes = base64Decode(payload);
-      return bytes.isEmpty ? null : bytes;
-    } catch (_) {
-      return null;
-    }
+    return Base64ImageCache.decode(encoded);
   }
 
   bool get _showFilePreview {
@@ -269,6 +302,27 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
     return true;
   }
 
+  void _clearPhoto() {
+    setState(() {
+      _imagePath = null;
+      _imageUrl = null;
+      _imageBase64 = null;
+      _photoReviewSuggested = false;
+      _photoMarkedForReview = false;
+    });
+  }
+
+  Future<void> _refreshPhotoModeration() async {
+    final result = PhotoModeration.inspectBase64(_imageBase64);
+    if (!mounted) return;
+    setState(() {
+      _photoReviewSuggested = result.reviewSuggested;
+      if (!result.reviewSuggested) {
+        _photoMarkedForReview = false;
+      }
+    });
+  }
+
   Future<void> _pickImage() async {
     try {
       final path = await widget.imagePicker.pickFromGallery();
@@ -277,7 +331,16 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
         _imagePath = path;
         _imageUrl = null;
         _imageBase64 = null;
+        _photoMarkedForReview = false;
       });
+      if (!isFlutterWidgetTest) {
+        final encoded = await LocalImageCompressor.encodeListingBase64(path);
+        if (!mounted) return;
+        if (encoded != null && encoded.isNotEmpty) {
+          setState(() => _imageBase64 = encoded);
+        }
+      }
+      await _refreshPhotoModeration();
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -311,23 +374,32 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
             children: [
               TextFormField(
                 controller: _titleController,
+                maxLength: FirestoreWriteLimits.title,
                 decoration: const InputDecoration(
                   labelText: 'Tytuł ogłoszenia',
+                  counterText: '',
                   border: OutlineInputBorder(
                     borderRadius: WidzewUi.borderRadius,
                   ),
                 ),
                 textCapitalization: TextCapitalization.sentences,
-                validator: (value) => value == null || value.trim().isEmpty
-                    ? 'Wpisz tytuł ogłoszenia'
-                    : null,
+                validator: (value) {
+                  final title = value?.trim() ?? '';
+                  if (title.isEmpty) return 'Wpisz tytuł ogłoszenia';
+                  if (title.length > FirestoreWriteLimits.title) {
+                    return FirestoreWriteLimits.titleTooLong;
+                  }
+                  return null;
+                },
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _placeController,
+                maxLength: FirestoreWriteLimits.subDistrict,
                 decoration: const InputDecoration(
                   labelText: 'Lokalizacja (opcjonalnie)',
                   hintText: 'Adres, osiedle lub Twoja okolica',
+                  counterText: '',
                   border: OutlineInputBorder(
                     borderRadius: WidzewUi.borderRadius,
                   ),
@@ -376,39 +448,13 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
                   _persistDraft();
                 },
               ),
-              if (_isLending) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'Np. wiertarka, drabina, bagażnik dachowy, kosiarka, gry planszowe.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 16),
-                DropdownButtonFormField<BorrowTerms>(
-                  initialValue: _borrowTerms,
-                  decoration: const InputDecoration(
-                    labelText: 'Warunki wypożyczenia',
-                    border: OutlineInputBorder(
-                      borderRadius: WidzewUi.borderRadius,
-                    ),
-                  ),
-                  items: BorrowTerms.values
-                      .map(
-                        (terms) => DropdownMenuItem(
-                          value: terms,
-                          child: Text(terms.label),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (value) {
-                    if (value != null) setState(() => _borrowTerms = value);
-                  },
-                ),
-              ],
               const SizedBox(height: 16),
               TextFormField(
                 controller: _priceController,
+                maxLength: FirestoreWriteLimits.price,
                 decoration: const InputDecoration(
                   labelText: 'Cena / warunki (opcjonalnie)',
+                  counterText: '',
                   border: OutlineInputBorder(
                     borderRadius: WidzewUi.borderRadius,
                   ),
@@ -417,10 +463,12 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _descriptionController,
+                maxLength: FirestoreWriteLimits.description,
                 decoration: const InputDecoration(
                   labelText: 'Opis (opcjonalnie)',
                   hintText: 'Szczegóły ogłoszenia — możesz zostawić puste',
                   alignLabelWithHint: true,
+                  counterText: '',
                   border: OutlineInputBorder(
                     borderRadius: WidzewUi.borderRadius,
                   ),
@@ -428,6 +476,13 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
                 minLines: 4,
                 maxLines: 7,
                 textCapitalization: TextCapitalization.sentences,
+                validator: (value) {
+                  final description = value?.trim() ?? '';
+                  if (description.length > FirestoreWriteLimits.description) {
+                    return FirestoreWriteLimits.descriptionTooLong;
+                  }
+                  return null;
+                },
               ),
               const SizedBox(height: 16),
               Text(
@@ -438,25 +493,45 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
               if (_hasPhoto) ...[
                 const Text('Podgląd zdjęcia'),
                 const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: WidzewUi.borderRadius,
-                  child: AspectRatio(
-                    aspectRatio: 16 / 9,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        _showFilePreview
-                            ? Image.file(
-                                File(_imagePath!),
-                                fit: BoxFit.cover,
-                                cacheWidth: WidzewUi.imageCachePixels(
+                AnnouncementPhotoFrame(
+                  overlay: Align(
+                    alignment: Alignment.topRight,
+                    child: IconButton.filled(
+                      tooltip: 'Usuń wybrane zdjęcie',
+                      onPressed: _clearPhoto,
+                      icon: const Icon(Icons.close),
+                    ),
+                  ),
+                  child: _showFilePreview
+                      ? Image.file(
+                          File(_imagePath!),
+                          fit: BoxFit.contain,
+                          gaplessPlayback: true,
+                          cacheWidth: WidzewUi.listingThumbCachePixels(context),
+                          cacheHeight: WidzewUi.imageCachePixels(
+                            context,
+                            400 / AnnouncementPhotoFrame.aspectRatio,
+                          ),
+                          errorBuilder: (_, _, _) => const ColoredBox(
+                            color: Color(0xFFFFEBEE),
+                            child: Center(
+                              child: Icon(Icons.image_outlined),
+                            ),
+                          ),
+                        )
+                      : (_previewBytes != null
+                            ? Image.memory(
+                                _previewBytes!,
+                                fit: BoxFit.contain,
+                                cacheWidth: WidzewUi.listingThumbCachePixels(
                                   context,
-                                  MediaQuery.sizeOf(context).width,
                                 ),
                                 cacheHeight: WidzewUi.imageCachePixels(
                                   context,
-                                  MediaQuery.sizeOf(context).width * 9 / 16,
+                                  400 / AnnouncementPhotoFrame.aspectRatio,
                                 ),
+                                gaplessPlayback: true,
+                                filterQuality: FilterQuality.low,
                                 errorBuilder: (_, _, _) => const ColoredBox(
                                   color: Color(0xFFFFEBEE),
                                   child: Center(
@@ -464,39 +539,12 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
                                   ),
                                 ),
                               )
-                            : (_previewBytes != null
-                                  ? Image.memory(
-                                      _previewBytes!,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, _, _) =>
-                                          const ColoredBox(
-                                            color: Color(0xFFFFEBEE),
-                                            child: Center(
-                                              child: Icon(Icons.image_outlined),
-                                            ),
-                                          ),
-                                    )
-                                  : const ColoredBox(
-                                      color: Color(0xFFFFEBEE),
-                                      child: Center(
-                                        child: Icon(Icons.image_outlined),
-                                      ),
-                                    )),
-                        Align(
-                          alignment: Alignment.topRight,
-                          child: IconButton.filled(
-                            tooltip: 'Usuń wybrane zdjęcie',
-                            onPressed: () => setState(() {
-                              _imagePath = null;
-                              _imageUrl = null;
-                              _imageBase64 = null;
-                            }),
-                            icon: const Icon(Icons.close),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                            : const ColoredBox(
+                                color: Color(0xFFFFEBEE),
+                                child: Center(
+                                  child: Icon(Icons.image_outlined),
+                                ),
+                              )),
                 ),
                 const SizedBox(height: 8),
               ],
@@ -507,13 +555,50 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
                   _hasPhoto ? 'Zmień zdjęcie' : 'Dodaj zdjęcie',
                 ),
               ),
+              if (_hasPhoto && _photoReviewSuggested) ...[
+                const SizedBox(height: 8),
+                DecoratedBox(
+                  key: const ValueKey('photo-moderation-hint'),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .secondaryContainer
+                        .withValues(alpha: 0.55),
+                    borderRadius: WidzewUi.borderRadius,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'To zdjęcie ma nietypowy udział odcieni skóry. '
+                          'Zwykłe zdjęcia z wakacji, sportu i codzienności możesz zostawić. '
+                          'W razie wątpliwości zmień zdjęcie albo oznacz je do sprawdzenia.',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        if (_photoMarkedForReview)
+                          const Padding(
+                            padding: EdgeInsets.only(top: 8, bottom: 4),
+                            child: Text('Oznaczone do sprawdzenia przez moderatora.'),
+                          )
+                        else
+                          TextButton.icon(
+                            key: const ValueKey('photo-mark-review-button'),
+                            onPressed: () => setState(
+                              () => _photoMarkedForReview = true,
+                            ),
+                            icon: const Icon(Icons.flag_outlined),
+                            label: const Text('Oznacz do moderacji'),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
               if (_hasPhoto)
                 TextButton.icon(
-                  onPressed: () => setState(() {
-                    _imagePath = null;
-                    _imageUrl = null;
-                    _imageBase64 = null;
-                  }),
+                  onPressed: _clearPhoto,
                   icon: const Icon(Icons.delete_outline),
                   label: const Text('Usuń zdjęcie'),
                 ),
@@ -548,8 +633,9 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
           child: FilledButton.icon(
-            onPressed: _uploading ? null : _submit,
-            icon: Icon(_uploading ? Icons.cloud_upload : Icons.publish),
+            key: const ValueKey('add-announcement-submit'),
+            onPressed: _publishLocked ? null : _submit,
+            icon: Icon(_publishLocked ? Icons.cloud_upload : Icons.publish),
             label: Text(
               _uploading
                   ? 'Przygotowujemy zdjęcie…'

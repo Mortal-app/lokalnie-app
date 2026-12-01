@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lokalnie_widzew/app_info.dart';
 import 'package:lokalnie_widzew/l10n/app_locale.dart';
 import 'package:lokalnie_widzew/l10n/app_localizations.dart';
 import 'package:lokalnie_widzew/main.dart';
@@ -21,12 +22,16 @@ import 'package:lokalnie_widzew/services/network_gate.dart';
 import 'package:lokalnie_widzew/services/pro_subscription_service.dart';
 import 'package:lokalnie_widzew/services/widzew_location.dart';
 import 'package:lokalnie_widzew/widgets/app_page_route.dart';
+import 'package:lokalnie_widzew/widgets/main_chrome_actions.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Finder _scrollableOf(String listKey) {
   final nested = find.descendant(
     of: find.byKey(ValueKey(listKey)),
-    matching: find.byType(Scrollable),
+    matching: find.byWidgetPredicate(
+      (widget) =>
+          widget is Scrollable && widget.axisDirection == AxisDirection.down,
+    ),
   );
   if (nested.evaluate().isNotEmpty) return nested.first;
   return find.byType(Scrollable).first;
@@ -160,6 +165,13 @@ void main() {
       expect(rules, contains('optionalProFields'));
       expect(rules, contains('isPro'));
       expect(rules, contains("match /users/{userId}"));
+      expect(rules, contains('optionalProfileFields'));
+      expect(rules, contains('match /config/app_settings'));
+      expect(rules, contains('freeProForEveryone'));
+      expect(rules, contains('noRemoteLaunchFlag'));
+      expect(rules, contains('allow write: if false'));
+      expect(rules, contains('isOwner(resource.data.authorUid)'));
+      expect(rules, contains('data.price is string && data.price.size() <= 80'));
       expect(rules, isNot(contains('match /b/storage')));
     });
 
@@ -176,6 +188,12 @@ void main() {
       final gradle = File('android/app/build.gradle.kts').readAsStringSync();
       expect(gradle, contains('applicationId = "pl.patryk.lokalnie"'));
       expect(gradle, contains('namespace = "pl.patryk.lokalnie"'));
+      expect(File('pubspec.yaml').readAsStringSync(), contains('version: 1.0.1+2'));
+      expect(AppInfo.version, '1.0.1');
+      expect(AppInfo.buildNumber, '2');
+      expect(AppInfo.fullVersion, 'v1.0.1+2');
+      final firebase = File('firebase.json').readAsStringSync();
+      expect(firebase, isNot(contains('"storage"')));
     });
 
     test('home copy has no leftover Widzew district names', () {
@@ -205,23 +223,54 @@ void main() {
 
       await _tapVisible(
         tester,
-        find.byKey(const ValueKey('category-Fachowcy')),
+        find.byKey(const ValueKey('category-Oddam/Kupię')),
         listKey: 'home-list',
       );
       expect(find.byKey(const ValueKey('home-subview-back')), findsOneWidget);
-      expect(find.textContaining('hydraulik'), findsWidgets);
-      expect(find.textContaining('pralkę'), findsNothing);
+      expect(find.textContaining('pralkę'), findsWidgets);
+      expect(find.textContaining('hydraulik'), findsNothing);
 
       await tester.tap(find.byKey(const ValueKey('home-subview-back')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('home-subview-back')), findsNothing);
       await _reveal(
         tester,
-        find.textContaining('pralkę'),
+        find.textContaining('hydraulik'),
         listKey: 'home-list',
       );
-      expect(find.textContaining('pralkę'), findsWidgets);
+      expect(find.textContaining('hydraulik'), findsWidgets);
     });
+
+    testWidgets(
+      'Fachowcy tile opens the catalog and returns to home',
+      (tester) async {
+        await _pumpApp(tester);
+        await _tapVisible(
+          tester,
+          find.byKey(const ValueKey('category-Fachowcy')),
+          listKey: 'home-list',
+        );
+        expect(find.text('Katalog Fachowców'), findsOneWidget);
+        expect(find.text('Hydraulik – Marek Nowak'), findsOneWidget);
+        expect(find.text('Szukam Fachowca'), findsOneWidget);
+        expect(find.byType(BackButton), findsWidgets);
+
+        await _appBarBack(tester);
+        expect(find.text('Katalog Fachowców'), findsNothing);
+        expect(find.text('Lokalnie'), findsWidgets);
+        expect(find.byKey(const ValueKey('category-Fachowcy')), findsOneWidget);
+
+        await _tapVisible(
+          tester,
+          find.byKey(const ValueKey('category-Fachowcy')),
+          listKey: 'home-list',
+        );
+        expect(find.text('Katalog Fachowców'), findsOneWidget);
+        await _systemBack(tester);
+        expect(find.text('Katalog Fachowców'), findsNothing);
+        expect(find.text('Lokalnie'), findsWidgets);
+      },
+    );
 
     testWidgets('search box filters announcements by text', (tester) async {
       await _pumpApp(tester);
@@ -259,7 +308,7 @@ void main() {
       await _pumpApp(tester);
       await _tapVisible(
         tester,
-        find.byKey(const ValueKey('category-Fachowcy')),
+        find.byKey(const ValueKey('category-Oddam/Kupię')),
         listKey: 'home-list',
       );
       expect(find.byKey(const ValueKey('home-subview-back')), findsOneWidget);
@@ -281,7 +330,10 @@ void main() {
 
       await tester.tap(find.byTooltip('Dodaj ogłoszenie'));
       await tester.pumpAndSettle();
+      expect(find.text('Zgłoś sprawę'), findsNothing);
+      expect(find.text('Szybkie dodawanie'), findsNothing);
       expect(find.text('Dodaj ogłoszenie'), findsWidgets);
+      expect(find.text('Opublikuj ogłoszenie'), findsOneWidget);
       await _appBarBack(tester);
       expect(find.text('Opublikuj ogłoszenie'), findsNothing);
       expect(find.text('Lokalnie'), findsWidgets);
@@ -339,6 +391,8 @@ void main() {
       await tester.enterText(find.byType(TextFormField).first, 'Oddam doniczkę');
       await tester.tap(find.byType(DropdownButtonFormField<String>));
       await tester.pumpAndSettle();
+      expect(find.text('Wypożyczalnia / Dzielenie się'), findsNothing);
+      expect(find.text('Inne'), findsWidgets);
       await tester.tap(find.text('Inne').last);
       await tester.pumpAndSettle();
       await _tapVisible(tester, find.text('Dodaj zdjęcie'));
@@ -470,6 +524,11 @@ void main() {
         ),
       );
       expect(find.text('Oddam deskę do prasowania'), findsOneWidget);
+      expect(find.byType(Card), findsOneWidget);
+      expect(find.byKey(const ValueKey('my-announcement-status')), findsOneWidget);
+      expect(find.text('Aktualne'), findsOneWidget);
+      expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.delete_outline), findsOneWidget);
       await tester.tap(find.text('Edytuj'));
       await tester.pumpAndSettle();
       expect(edited, isTrue);
@@ -523,17 +582,46 @@ void main() {
       await tester.tap(find.text('Zapisane'));
       await tester.pumpAndSettle();
       expect(find.text('Nie masz jeszcze zapisanych ogłoszeń.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('propose-change-home')), findsOneWidget);
+      expect(find.byKey(const ValueKey('chrome-notifications')), findsOneWidget);
+      expect(find.byKey(const ValueKey('profile-settings')), findsOneWidget);
 
       await tester.tap(find.text('Wiadomości'));
       await tester.pumpAndSettle();
-      expect(find.text('Wiadomości sąsiedzkie'), findsOneWidget);
+      expect(
+        find.widgetWithText(ChromeAppBarTitle, 'Wiadomości'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('propose-change-home')), findsOneWidget);
+      expect(find.byKey(const ValueKey('chrome-notifications')), findsOneWidget);
+      expect(find.byKey(const ValueKey('profile-settings')), findsOneWidget);
 
       await tester.tap(find.text('Profil'));
       await tester.pumpAndSettle();
       expect(find.text('Profil'), findsWidgets);
+      expect(find.text('Tryb Kierowcy / Szybki Widok'), findsNothing);
+      expect(find.textContaining('Wielkie przyciski'), findsNothing);
+      expect(find.byKey(const ValueKey('propose-change-home')), findsOneWidget);
+      expect(find.byKey(const ValueKey('chrome-notifications')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('profile-settings')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('dark-mode-switch')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('settings-notifications-switch')),
+        findsOneWidget,
+      );
+      await _reveal(
+        tester,
+        find.byKey(const ValueKey('restore-pro-purchases')),
+        listKey: 'settings-list',
+      );
+      expect(find.text('Przywróć zakupy'), findsOneWidget);
+      await _reveal(
+        tester,
+        find.byKey(const ValueKey('settings-delete-account')),
+        listKey: 'settings-list',
+      );
+      expect(find.text('Usuń moje konto i dane'), findsOneWidget);
       await _tapVisible(
         tester,
         find.text('Polityka prywatności i regulamin'),
@@ -541,8 +629,9 @@ void main() {
       );
       expect(find.textContaining('Firebase Auth'), findsOneWidget);
       expect(find.textContaining('Base64'), findsOneWidget);
-      await _appBarBack(tester);
-      expect(find.byKey(const ValueKey('dark-mode-switch')), findsOneWidget);
+      await tester.tap(find.byType(BackButton).last);
+      await tester.pumpAndSettle();
+      expect(find.text('Ustawienia'), findsOneWidget);
     });
   });
 
@@ -620,6 +709,60 @@ void main() {
       expect(find.text(ProProduct.fallbackPriceLabel), findsOneWidget);
       expect(find.textContaining(ProProduct.id), findsOneWidget);
     });
+
+    testWidgets('profile no longer duplicates the tradesperson catalog', (
+      tester,
+    ) async {
+      await _pumpApp(tester);
+      await tester.tap(find.text('Profil'));
+      await tester.pumpAndSettle();
+      await _reveal(
+        tester,
+        find.text('Ulubieni Fachowcy'),
+        listKey: 'profile-list',
+      );
+      expect(find.text('Konto Fachowca'), findsOneWidget);
+      expect(find.text('Ulubieni Fachowcy'), findsOneWidget);
+      expect(find.text('Katalog Fachowców'), findsNothing);
+      expect(
+        find.text('Zweryfikowani fachowcy PRO w Twojej okolicy'),
+        findsNothing,
+      );
+    });
+
+    testWidgets(
+      'cancelling tradesperson card leaves the profile switch off',
+      (tester) async {
+        await _pumpApp(tester);
+        await tester.tap(find.text('Profil'));
+        await tester.pumpAndSettle();
+        final switchTile = find.byKey(const ValueKey('tradesperson-role-switch'));
+        await _reveal(tester, switchTile, listKey: 'profile-list');
+        expect(
+          tester.widget<SwitchListTile>(switchTile).value,
+          isFalse,
+        );
+
+        await tester.tap(
+          find.descendant(of: switchTile, matching: find.byType(Switch)),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Wizytówka fachowca'), findsOneWidget);
+        expect(find.text('Zapisz wizytówkę'), findsOneWidget);
+
+        await _appBarBack(tester);
+        expect(find.text('Zapisz wizytówkę'), findsNothing);
+        await _reveal(tester, switchTile, listKey: 'profile-list');
+        expect(
+          tester.widget<SwitchListTile>(switchTile).value,
+          isFalse,
+        );
+        expect(
+          find.text('Konto klienta — zlecenia przez katalog'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 
   group('privacy screen isolated', () {

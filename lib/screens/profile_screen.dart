@@ -15,15 +15,16 @@ import '../models/neighbor_trust.dart';
 import '../models/infrastructure_report.dart';
 import '../models/community_stats.dart';
 import '../models/tradesperson_marketplace.dart';
+import '../services/app_usage_tracker.dart';
 import '../widgets/subscription_status_panel.dart';
 import '../widgets/community_stats_panel.dart';
 import '../models/neighbor_avatar.dart';
-import '../widgets/announcement_card.dart';
-import '../widgets/empty_announcements.dart';
+import '../widgets/account_section.dart';
 import '../widgets/badges_modal.dart';
 import '../theme/widzew_colors.dart';
 import '../theme/widzew_ui.dart';
 import '../widgets/app_page_route.dart';
+import '../widgets/main_chrome_actions.dart';
 import '../utils/flutter_runtime.dart';
 import 'my_announcements_screen.dart';
 import 'my_reports_screen.dart';
@@ -35,25 +36,25 @@ class ProfileScreen extends StatelessWidget {
   final List<Announcement> ownAnnouncements;
   final List<Announcement> communityAnnouncements;
   final ValueChanged<Announcement> onOpenAnnouncement;
-  final ValueChanged<Announcement> onToggleFavorite;
-  final ValueChanged<Announcement> onLikeAnnouncement;
   final String userName;
-  final String defaultSubDistrict;
   final int createdAnnouncementCount;
   final bool isDarkMode;
-  final ValueChanged<String> onDefaultSubDistrictChanged;
   final ValueChanged<bool> onThemeChanged;
   final bool neighborhoodNotificationsEnabled;
   final ValueChanged<bool> onNeighborhoodNotificationsChanged;
-  final void Function(Announcement announcement, String reason)
-  onReportAnnouncement;
   final VoidCallback? onOpenContentReview;
   final Future<Announcement?> Function(Announcement announcement)
   onEditAnnouncement;
   final ValueChanged<Announcement> onCompleteAnnouncement;
   final ValueChanged<Announcement> onReopenAnnouncement;
   final ValueChanged<Announcement> onDeleteAnnouncement;
+  final VoidCallback? onAddAnnouncement;
   final VoidCallback onRestoreDefaults;
+  final ValueChanged<String>? onDeleteAccount;
+  final bool accountIsAnonymous;
+  final String accountEmail;
+  final VoidCallback? onAccountSessionChanged;
+  final ValueChanged<String>? onAccountDisplayName;
   final VoidCallback onClearCachedAnnouncements;
   final List<NeighborhoodEvent> events;
   final bool seniorMode;
@@ -65,12 +66,10 @@ class ProfileScreen extends StatelessWidget {
   final VoidCallback onOpenCooperativeBoard;
   final VoidCallback onOpenNeighborQr;
   final VoidCallback onScanQr;
-  final bool driverMode;
-  final ValueChanged<bool> onDriverModeChanged;
   final VoidCallback onOpenFoodGuide;
   final VoidCallback onOpenLocalDeals;
   final VoidCallback onOpenBookShelf;
-  final int timeBankHours;
+  final int appUsageMs;
   final CommunityStats communityStats;
   final VoidCallback onOpenCharityDrives;
   final VoidCallback onOpenInfrastructure;
@@ -328,20 +327,17 @@ class ProfileScreen extends StatelessWidget {
   final String? avatarPhotoPath;
   final ValueChanged<int>? onAvatarChanged;
   final ValueChanged<String?>? onAvatarPhotoChanged;
-  final bool locationVerified;
-  final VoidCallback? onConfirmLocation;
   final MarketplaceState marketplace;
   final ValueChanged<bool>? onTradespersonRoleChanged;
   final VoidCallback? onOpenTradespersonCard;
   final VoidCallback? onOpenTradespersonSubscription;
   final VoidCallback? onRenewTradespersonSubscription;
-  final VoidCallback? onOpenTradespersonCatalog;
   final VoidCallback? onOpenFavoriteTradespeople;
   final VoidCallback? onOpenTradespersonPortfolio;
   final VoidCallback? onOpenTradespersonPriceList;
-  final List<String> exploredSubDistricts;
   final List<InfrastructureReport> infrastructureReports;
   final Set<String> unlockedBadgeIds;
+  final List<Widget>? appBarActions;
 
   const ProfileScreen({
     super.key,
@@ -349,23 +345,24 @@ class ProfileScreen extends StatelessWidget {
     required this.ownAnnouncements,
     this.communityAnnouncements = const [],
     required this.onOpenAnnouncement,
-    required this.onToggleFavorite,
-    required this.onLikeAnnouncement,
     required this.userName,
-    required this.defaultSubDistrict,
     required this.createdAnnouncementCount,
     required this.isDarkMode,
-    required this.onDefaultSubDistrictChanged,
     required this.onThemeChanged,
     required this.neighborhoodNotificationsEnabled,
     required this.onNeighborhoodNotificationsChanged,
-    required this.onReportAnnouncement,
     this.onOpenContentReview,
     required this.onEditAnnouncement,
     required this.onCompleteAnnouncement,
     required this.onReopenAnnouncement,
     required this.onDeleteAnnouncement,
+    this.onAddAnnouncement,
     required this.onRestoreDefaults,
+    this.onDeleteAccount,
+    this.accountIsAnonymous = true,
+    this.accountEmail = '',
+    this.onAccountSessionChanged,
+    this.onAccountDisplayName,
     required this.onClearCachedAnnouncements,
     this.events = const [],
     this.seniorMode = false,
@@ -377,12 +374,10 @@ class ProfileScreen extends StatelessWidget {
     required this.onOpenCooperativeBoard,
     required this.onOpenNeighborQr,
     required this.onScanQr,
-    this.driverMode = false,
-    required this.onDriverModeChanged,
     required this.onOpenFoodGuide,
     required this.onOpenLocalDeals,
     required this.onOpenBookShelf,
-    this.timeBankHours = 0,
+    this.appUsageMs = 0,
     required this.communityStats,
     required this.onOpenCharityDrives,
     required this.onOpenInfrastructure,
@@ -640,20 +635,17 @@ class ProfileScreen extends StatelessWidget {
     this.avatarPhotoPath,
     this.onAvatarChanged,
     this.onAvatarPhotoChanged,
-    this.locationVerified = false,
-    this.onConfirmLocation,
     this.marketplace = const MarketplaceState(),
     this.onTradespersonRoleChanged,
     this.onOpenTradespersonCard,
     this.onOpenTradespersonSubscription,
     this.onRenewTradespersonSubscription,
-    this.onOpenTradespersonCatalog,
     this.onOpenFavoriteTradespeople,
     this.onOpenTradespersonPortfolio,
     this.onOpenTradespersonPriceList,
-    this.exploredSubDistricts = const [],
     this.infrastructureReports = const [],
     this.unlockedBadgeIds = const {},
+    this.appBarActions,
   });
 
   bool get _expandProfileMenus => isFlutterWidgetTest;
@@ -679,6 +671,7 @@ class ProfileScreen extends StatelessWidget {
           onComplete: onCompleteAnnouncement,
           onReopen: onReopenAnnouncement,
           onDelete: onDeleteAnnouncement,
+          onAddAnnouncement: onAddAnnouncement,
         ),
       ),
     );
@@ -702,48 +695,20 @@ class ProfileScreen extends StatelessWidget {
           widzewSkin: widzewSkin,
           onWidzewSkinChanged: onWidzewSkinChanged,
           onRestoreDefaults: onRestoreDefaults,
+          onDeleteAccount: onDeleteAccount,
+          accountEmail: accountEmail,
           onVersionTileTap: onVersionTileTap,
+          neighborhoodNotificationsEnabled: neighborhoodNotificationsEnabled,
+          onNeighborhoodNotificationsChanged:
+              onNeighborhoodNotificationsChanged,
+          proStatusLabel: marketplace.account.subscriptionStatusLabel,
+          isProActive: marketplace.account.isProActive,
+          freeProForEveryone: marketplace.account.freeProForEveryone,
+          proExpiryLabel: marketplace.account.expiryDateLabel,
+          onOpenProDetails: onOpenTradespersonSubscription,
         ),
       ),
     );
-  }
-
-  Future<void> _pickHomeNeighborhood(BuildContext context) async {
-    final controller = TextEditingController(text: defaultSubDistrict);
-    final selected = await showDialog<String>(
-      context: context,
-      barrierDismissible: true,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(dialogContext.tr('pickDistrict')),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
-            labelText: 'Adres lub okolica',
-            hintText: 'Wpisz ręcznie, jeśli GPS jest wyłączony',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Anuluj'),
-          ),
-          TextButton(
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(controller.text.trim()),
-            child: const Text('Zapisz'),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-    if (!context.mounted) return;
-    if (selected != null &&
-        selected.isNotEmpty &&
-        selected != defaultSubDistrict) {
-      onDefaultSubDistrictChanged(selected);
-    }
   }
 
   File? get _avatarPhotoFile {
@@ -976,21 +941,10 @@ class ProfileScreen extends StatelessWidget {
         id: 'verified_neighbor',
         title: context.tr('verifiedNeighbor'),
         description: context.tr(
-          locationVerified && verified
-              ? 'badgeVerifiedEarnedHint'
-              : 'badgeVerifiedHint',
+          verified ? 'badgeVerifiedEarnedHint' : 'badgeVerifiedHint',
         ),
         icon: Icons.verified_user,
-        unlocked: locationVerified && verified,
-      ),
-      NeighborBadge(
-        id: 'gps_verified',
-        title: context.tr('confirmedResident'),
-        description: context.tr(
-          locationVerified ? 'badgeResidentEarnedHint' : 'badgeResidentHint',
-        ),
-        icon: Icons.location_on,
-        unlocked: locationVerified,
+        unlocked: verified,
       ),
       ?withPersisted(firstPost),
       NeighborBadge(
@@ -1080,15 +1034,18 @@ class ProfileScreen extends StatelessWidget {
     final earnedCount = badges.where((badge) => badge.unlocked).length;
     return Scaffold(
       appBar: AppBar(
-        title: Text(context.tr('profileTitle')),
-        actions: [
-          IconButton(
-            key: const ValueKey('profile-settings'),
-            tooltip: context.tr('settingsTooltip'),
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => _openSettings(context),
-          ),
-        ],
+        titleSpacing: kChromeTitleSpacing,
+        title: ChromeAppBarTitle(context.tr('profileTitle')),
+        actionsPadding: kChromeActionsPadding,
+        actions: appBarActions ??
+            [
+              IconButton(
+                key: const ValueKey('profile-settings'),
+                tooltip: context.tr('settingsTooltip'),
+                icon: const Icon(Icons.settings_outlined),
+                onPressed: () => _openSettings(context),
+              ),
+            ],
       ),
       body: CustomScrollView(
         key: const ValueKey('profile-list'),
@@ -1179,6 +1136,13 @@ class ProfileScreen extends StatelessWidget {
                         ?.copyWith(fontWeight: FontWeight.w700, height: 1.2),
                   ),
           ),
+                AccountSection(
+                  isAnonymous: accountIsAnonymous,
+                  email: accountEmail,
+                  currentDisplayName: userName,
+                  onSessionChanged: onAccountSessionChanged,
+                  onDisplayName: onAccountDisplayName,
+                ),
           const SizedBox(height: 12),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1269,25 +1233,6 @@ class ProfileScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (onConfirmLocation != null)
-                  ListTile(
-                    leading: const Icon(Icons.my_location_outlined),
-                    title: Text(context.tr('confirmLocation')),
-                    subtitle: Text(
-                      locationVerified
-                          ? context.tr('locationOn')
-                          : context.tr('locationOff'),
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: onConfirmLocation,
-          ),
-          ListTile(
-            leading: const Icon(Icons.push_pin_outlined),
-                  title: Text(context.tr('defaultDistrict')),
-            subtitle: Text(defaultSubDistrict),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _pickHomeNeighborhood(context),
-          ),
           Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
                   child: Align(
@@ -1303,66 +1248,50 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _ProfileStat(
-                          label: context.tr('statPosted'),
-                    value: '$createdAnnouncementCount',
-                    icon: Icons.campaign_outlined,
-                  ),
-                ),
-                      const SizedBox(width: 8),
-                Expanded(
-                  child: _ProfileStat(
-                          label: context.tr('statFavorites'),
-                    value: '${favoriteAnnouncements.length}',
-                    icon: Icons.bookmark_border,
-                  ),
-                ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _ProfileStat(
-                          label: context.tr('statArea'),
-                          value: defaultSubDistrict,
-                          icon: Icons.location_on_outlined,
-                  ),
-                ),
-              ],
-            ),
-          ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _ProfileStat(
-                          label: context.tr('statReports'),
-                          value:
-                              '${ownAnnouncements.where((item) => item.isAlert || item.isHelp).length}',
-                          icon: Icons.report_outlined,
-                        ),
+                  key: const ValueKey('activity-summary-grid'),
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                  child: _ActivitySummaryRow(
+                    key: const ValueKey('activity-summary-row-1'),
+                    tiles: [
+                      _ProfileStat(
+                        key: const ValueKey('stat-posted'),
+                        label: context.tr('statPosted'),
+                        value: '$createdAnnouncementCount',
+                        icon: Icons.campaign_outlined,
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _ProfileStat(
-                          label: context.tr('statMyPosts'),
-                          value: '${ownAnnouncements.length}',
-                          icon: Icons.inventory_2_outlined,
-                        ),
+                      _ProfileStat(
+                        key: const ValueKey('stat-favorites'),
+                        label: context.tr('statFavorites'),
+                        value: '${favoriteAnnouncements.length}',
+                        icon: Icons.bookmark_border,
+                      ),
+                      _ProfileStat(
+                        key: const ValueKey('stat-reports'),
+                        label: context.tr('statReports'),
+                        value:
+                            '${ownAnnouncements.where((item) => item.isAlert || item.isHelp).length}',
+                        icon: Icons.report_outlined,
+                      ),
+                      _ProfileStat(
+                        key: const ValueKey('stat-my-posts'),
+                        label: context.tr('statMyPosts'),
+                        value: '${ownAnnouncements.length}',
+                        icon: Icons.inventory_2_outlined,
                       ),
                     ],
                   ),
                 ),
                 ListTile(
+                  key: const ValueKey('app-usage-tile'),
                   leading: const Icon(Icons.hourglass_bottom),
                   title: Text(context.tr('timeBankTitle')),
                   subtitle: Text(
-                    context.tr('timeBankHint', {'hours': '$timeBankHours'}),
+                    context.tr('timeBankHint', {
+                      'duration': AppUsageTracker.format(
+                        Duration(milliseconds: appUsageMs < 0 ? 0 : appUsageMs),
+                        locale: appLocale.name,
+                      ),
+                    }),
                   ),
                 ),
                 CommunityStatsPanel(
@@ -1370,8 +1299,9 @@ class ProfileScreen extends StatelessWidget {
                   stats: communityStats,
           ),
           SwitchListTile(
+                  key: const ValueKey('tradesperson-role-switch'),
                   secondary: const Icon(Icons.handyman_outlined),
-                  title: const Text('Konto Fachowca (Złota Rączka)'),
+                  title: const Text('Konto Fachowca'),
                   subtitle: Text(
                     marketplace.account.isTradesperson
                         ? 'Wizytówka fachowca · PRO ${marketplace.account.subscriptionStatusLabel}'
@@ -1455,15 +1385,6 @@ class ProfileScreen extends StatelessWidget {
                   },
                 ),
                 ListTile(
-                  leading: const Icon(Icons.home_repair_service_outlined),
-                  title: const Text('Katalog Fachowców'),
-                  subtitle: const Text(
-                    'Zweryfikowani fachowcy PRO w Twojej okolicy',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: onOpenTradespersonCatalog,
-                ),
-                ListTile(
                   leading: const Icon(Icons.favorite_outline),
                   title: const Text('Ulubieni Fachowcy'),
                   subtitle: Text(
@@ -1472,8 +1393,7 @@ class ProfileScreen extends StatelessWidget {
                         : '${marketplace.favoriteListingIds.length} zapisanych fachowców',
                   ),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap:
-                      onOpenFavoriteTradespeople ?? onOpenTradespersonCatalog,
+                  onTap: onOpenFavoriteTradespeople,
                 ),
                 SwitchListTile(
                   secondary: const Icon(Icons.text_increase),
@@ -1481,13 +1401,6 @@ class ProfileScreen extends StatelessWidget {
                   subtitle: Text(context.tr('seniorModeHint')),
                   value: seniorMode,
                   onChanged: onSeniorModeChanged,
-                ),
-                SwitchListTile(
-                  secondary: const Icon(Icons.directions_car_outlined),
-                  title: Text(context.tr('driverMode')),
-                  subtitle: Text(context.tr('driverModeHint')),
-                  value: driverMode,
-                  onChanged: onDriverModeChanged,
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
@@ -1571,50 +1484,36 @@ class ProfileScreen extends StatelessWidget {
                       onTap: onOpenContentReview,
                     ),
                   ),
-                const Divider(),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                  child: Text(
-                    context.tr('savedTitle'),
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-            ),
-          ),
-          if (favoriteAnnouncements.isEmpty)
-                  EmptyAnnouncements(
-                    message: context.tr('savedEmpty'),
-                    hint: context.tr('savedEmptyHint'),
-                    icon: Icons.bookmark_border,
-                  ),
+                const SizedBox(height: 80),
               ]),
             ),
           ),
-          if (favoriteAnnouncements.isNotEmpty)
-            SliverPadding(
-              padding: const EdgeInsets.only(bottom: 80),
-              sliver: SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    final announcement = favoriteAnnouncements[index];
-                    return AnnouncementCard(
-                      key: ValueKey(announcement.heroTag),
-              announcement: announcement,
-                      useHero: false,
-              onTap: () => onOpenAnnouncement(announcement),
-              onFavoriteToggle: () => onToggleFavorite(announcement),
-              onLike: () => onLikeAnnouncement(announcement),
-                      onReport: (reason) =>
-                          onReportAnnouncement(announcement, reason),
-                    );
-                  },
-                  childCount: favoriteAnnouncements.length,
-                  addAutomaticKeepAlives: false,
-                  addRepaintBoundaries: true,
-                ),
-              ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ActivitySummaryRow extends StatelessWidget {
+  static const gap = 6.0;
+  static const columns = 4;
+
+  final List<Widget> tiles;
+
+  const _ActivitySummaryRow({super.key, required this.tiles});
+
+  @override
+  Widget build(BuildContext context) {
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < columns; i++) ...[
+            if (i > 0) const SizedBox(width: gap),
+            Expanded(
+              child: i < tiles.length ? tiles[i] : const SizedBox.shrink(),
             ),
+          ],
         ],
       ),
     );
@@ -1627,6 +1526,7 @@ class _ProfileStat extends StatelessWidget {
   final IconData icon;
 
   const _ProfileStat({
+    super.key,
     required this.label,
     required this.value,
     required this.icon,
@@ -1634,28 +1534,43 @@ class _ProfileStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
+    final theme = Theme.of(context);
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(10),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 20),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            softWrap: true,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          Text(
-            label,
-            softWrap: true,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Icon(icon, size: 16),
+            const SizedBox(height: 4),
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                fontSize: 15,
+                height: 1.1,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontSize: 11,
+                height: 1.15,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -15,7 +15,6 @@ abstract interface class StorageBackend {
 class LocalPreferencesBackend implements StorageBackend {
   static const _keyPrefix = 'lokalnie_widzew_doc_';
   static const hasCompletedOnboardingKey = 'has_completed_onboarding';
-  static const userHomeNeighborhoodKey = 'user_home_neighborhood';
   static const cachedAnnouncementsKey = 'cached_announcements';
   static const cachedAlertsKey = 'cached_alerts';
   static const cachedFavoriteServicesKey = 'cached_favorite_services';
@@ -68,17 +67,14 @@ class LocalPreferencesBackend implements StorageBackend {
   Map<String, dynamic>? _cacheFallback(SharedPreferences preferences) {
     final cachedAnnouncements = preferences.getString(cachedAnnouncementsKey);
     final completed = preferences.getBool(hasCompletedOnboardingKey);
-    final neighborhood = preferences.getString(userHomeNeighborhoodKey);
     final notificationsEnabled = preferences.getBool(notificationsEnabledKey);
     if (cachedAnnouncements == null &&
         completed == null &&
-        neighborhood == null &&
         notificationsEnabled == null) {
       return null;
     }
     final data = <String, dynamic>{};
     if (completed != null) data['onboardingCompleted'] = completed;
-    if (neighborhood != null) data['defaultSubDistrict'] = neighborhood;
     if (notificationsEnabled != null) {
       data['neighborhoodNotificationsEnabled'] = notificationsEnabled;
     }
@@ -116,10 +112,6 @@ class LocalPreferencesBackend implements StorageBackend {
     final completed = preferences.getBool(hasCompletedOnboardingKey);
     if (completed != null) {
       merged['onboardingCompleted'] = completed;
-    }
-    final neighborhood = preferences.getString(userHomeNeighborhoodKey);
-    if (neighborhood != null && neighborhood.isNotEmpty) {
-      merged['defaultSubDistrict'] = neighborhood;
     }
     if (merged['announcements'] == null) {
       final cachedAnnouncements = preferences.getString(cachedAnnouncementsKey);
@@ -170,10 +162,7 @@ class LocalPreferencesBackend implements StorageBackend {
     if (notificationsEnabled is bool) {
       await preferences.setBool(notificationsEnabledKey, notificationsEnabled);
     }
-    final neighborhood = data['defaultSubDistrict'];
-    if (neighborhood is String && neighborhood.isNotEmpty) {
-      await preferences.setString(userHomeNeighborhoodKey, neighborhood);
-    }
+    await preferences.remove('user_home_neighborhood');
     final announcements = data['announcements'];
     if (announcements is List) {
       await preferences.setString(

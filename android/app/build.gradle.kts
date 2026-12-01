@@ -43,14 +43,24 @@ android {
 
     signingConfigs {
         create("release") {
+            check(keystorePropertiesFile.exists()) {
+                "Brak android/key.properties — release wymaga upload Keystore, nie klucza debug."
+            }
+            val storePath = keystoreProperties.getProperty("storeFile")
+            check(!storePath.isNullOrBlank()) { "key.properties: brak storeFile" }
+            val store = file(storePath)
+            check(store.exists()) { "Nie znaleziono Keystore: ${store.absolutePath}" }
             keyAlias = keystoreProperties.getProperty("keyAlias")
             keyPassword = keystoreProperties.getProperty("keyPassword")
-            storeFile = file(keystoreProperties.getProperty("storeFile"))
+            storeFile = store
             storePassword = keystoreProperties.getProperty("storePassword")
         }
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         release {
             signingConfig = signingConfigs.getByName("release")
         }
@@ -69,4 +79,5 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    implementation("androidx.core:core-ktx:1.16.0")
 }

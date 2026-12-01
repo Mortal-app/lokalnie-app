@@ -6,7 +6,9 @@ import '../utils/neighbor_contact.dart';
 import '../utils/neighbor_share.dart';
 import '../utils/utf8_text_guard.dart';
 import '../widgets/app_page_route.dart';
+import '../widgets/dialog_text_owner.dart';
 import '../widgets/quality_guarantee_badge.dart';
+import '../widgets/route_pop_scope.dart';
 import '../widgets/verified_tradesperson_badge.dart';
 import 'path_photo_gallery_screen.dart';
 import 'tradesperson_job_request_screen.dart';
@@ -22,6 +24,7 @@ class TradespersonDetailScreen extends StatefulWidget {
   final VoidCallback? onOpenPortfolio;
   final VoidCallback? onOpenPriceList;
   final VoidCallback? onActivatePro;
+  final VoidCallback? onEditCard;
 
   const TradespersonDetailScreen({
     super.key,
@@ -34,6 +37,7 @@ class TradespersonDetailScreen extends StatefulWidget {
     this.onOpenPortfolio,
     this.onOpenPriceList,
     this.onActivatePro,
+    this.onEditCard,
   });
 
   @override
@@ -50,6 +54,7 @@ class _TradespersonDetailScreenState extends State<TradespersonDetailScreen> {
   ValueChanged<TradespersonJobRequest> get onSubmitJob => widget.onSubmitJob;
   VoidCallback? get onOpenPortfolio => widget.onOpenPortfolio;
   VoidCallback? get onOpenPriceList => widget.onOpenPriceList;
+  VoidCallback? get onEditCard => widget.onEditCard;
 
   @override
   void initState() {
@@ -77,70 +82,74 @@ class _TradespersonDetailScreenState extends State<TradespersonDetailScreen> {
   Future<void> _addReview() async {
     var stars = 5;
     var saving = false;
-    final text = TextEditingController();
     final created = await showDialog<TradespersonReview>(
       context: context,
       barrierDismissible: true,
       builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: const Text('Opinia o fachowcu'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Slider(
-                    value: stars.toDouble(),
-                    min: 1,
-                    max: 5,
-                    divisions: 4,
-                    label: '$stars / 5',
-                    onChanged: (value) {
-                      setDialogState(() => stars = value.round());
-                    },
-                  ),
-                  TextField(
-                    controller: text,
-                    minLines: 2,
-                    maxLines: 4,
-                    decoration: const InputDecoration(
-                      labelText: 'Krótka opinia',
-                    ),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text('Anuluj'),
-                ),
-                FilledButton(
-                  onPressed: saving
-                      ? null
-                      : () {
-                          setDialogState(() => saving = true);
-                          Navigator.pop(
-                            dialogContext,
-                            TradespersonReview(
-                              listingId: listing.id,
-                              authorName: clientName,
-                              stars: stars,
-                              text: Utf8TextGuard.sanitize(text.text).isEmpty
-                                  ? 'Polecam tego fachowca z okolicy.'
-                                  : Utf8TextGuard.sanitize(text.text),
-                              createdAt: DateTime.now(),
-                            ),
-                          );
+        return DialogTextOwner(
+          builder: (dialogContext, controllers, focusNodes) {
+            final text = controllers.first;
+            return StatefulBuilder(
+              builder: (context, setDialogState) {
+                return AlertDialog(
+                  title: const Text('Opinia o fachowcu'),
+                  content: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Slider(
+                        value: stars.toDouble(),
+                        min: 1,
+                        max: 5,
+                        divisions: 4,
+                        label: '$stars / 5',
+                        onChanged: (value) {
+                          setDialogState(() => stars = value.round());
                         },
-                  child: const Text('Zapisz opinię'),
-                ),
-              ],
+                      ),
+                      TextField(
+                        controller: text,
+                        focusNode: focusNodes.first,
+                        minLines: 2,
+                        maxLines: 4,
+                        decoration: const InputDecoration(
+                          labelText: 'Krótka opinia',
+                        ),
+                      ),
+                    ],
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => popDialogSafely(dialogContext),
+                      child: const Text('Anuluj'),
+                    ),
+                    FilledButton(
+                      onPressed: saving
+                          ? null
+                          : () {
+                              setDialogState(() => saving = true);
+                              popDialogSafely(
+                                dialogContext,
+                                TradespersonReview(
+                                  listingId: listing.id,
+                                  authorName: clientName,
+                                  stars: stars,
+                                  text: Utf8TextGuard.sanitize(text.text).isEmpty
+                                      ? 'Polecam tego fachowca z okolicy.'
+                                      : Utf8TextGuard.sanitize(text.text),
+                                  createdAt: DateTime.now(),
+                                ),
+                              );
+                            },
+                      child: const Text('Zapisz opinię'),
+                    ),
+                  ],
+                );
+              },
             );
           },
         );
       },
     );
-    text.dispose();
     if (created == null || !mounted) return;
     setState(() => _reviews = [created, ..._reviews]);
     widget.onAddReview?.call(created);
@@ -150,7 +159,12 @@ class _TradespersonDetailScreenState extends State<TradespersonDetailScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(listing.trade),
+        leading: const AppBarBackButton(),
+        title: Text(
+          listing.isMine
+              ? 'Twoja wizytówka'
+              : (listing.hasTrade ? listing.trade : listing.displayName),
+        ),
         actions: [
           IconButton(
             tooltip: 'Udostępnij profil',
@@ -187,24 +201,30 @@ class _TradespersonDetailScreenState extends State<TradespersonDetailScreen> {
         children: [
           Text(
             listing.displayName,
-            style: Theme.of(context).textTheme.headlineSmall,
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              Chip(label: Text(listing.trade)),
-              Chip(label: Text(listing.subDistrict)),
-              VerifiedTradespersonBadge(visible: listing.showsVerifiedBadge),
-              QualityGuaranteeBadge(visible: _hasQualityGuarantee),
-              if (listing.companyVerified)
-                const Chip(label: Text('NIP / dowód')),
-              Chip(
-                label: Text(listing.isPro ? 'PRO Aktywny' : 'PRO Wygasł'),
-              ),
-            ],
-          ),
+          if (listing.isMine)
+            _MineSummary(
+              listing: listing,
+              onEditCard: onEditCard,
+              onActivatePro: widget.onActivatePro,
+            )
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (listing.hasTrade) Chip(label: Text(listing.trade)),
+                VerifiedTradespersonBadge(visible: listing.showsVerifiedBadge),
+                QualityGuaranteeBadge(visible: _hasQualityGuarantee),
+                if (listing.companyVerified)
+                  const Chip(label: Text('NIP / dowód')),
+                Chip(label: Text(listing.proStatusLabel)),
+              ],
+            ),
           const SizedBox(height: 16),
           Text(listing.description),
           const SizedBox(height: 8),
@@ -218,8 +238,10 @@ class _TradespersonDetailScreenState extends State<TradespersonDetailScreen> {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.phone_outlined),
               title: Text(listing.phone),
-              subtitle: const Text(
-                'Numer z opłaconego profilu PRO — nie kopiuj do ogłoszeń poza aplikacją',
+              subtitle: Text(
+                listing.isMine
+                    ? 'Numer z Twojej wizytówki — nie kopiuj do ogłoszeń poza aplikacją'
+                    : 'Numer z profilu PRO — nie kopiuj do ogłoszeń poza aplikacją',
               ),
             ),
             Row(
@@ -259,7 +281,7 @@ class _TradespersonDetailScreenState extends State<TradespersonDetailScreen> {
                           ? 'Numer telefonu jest ukryty w katalogu. Skorzystaj z formularza zleceń w aplikacji.'
                           : 'Bez aktywnego abonamentu fachowiec nie udostępnia numeru i nie publikuje oferty.',
                     ),
-                    if (widget.onActivatePro != null) ...[
+                    if (widget.onActivatePro != null && !listing.isMine) ...[
                       const SizedBox(height: 12),
                       FilledButton.icon(
                         key: const ValueKey('activate-pro-detail'),
@@ -272,19 +294,21 @@ class _TradespersonDetailScreenState extends State<TradespersonDetailScreen> {
                 ),
               ),
             ),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: () {
-              TradespersonQuoteSheet.show(
-                context,
-                listing: listing,
-                clientName: clientName,
-                onSubmit: onSubmitJob,
-              );
-            },
-            icon: const Icon(Icons.request_quote_outlined),
-            label: const Text('Poproś o wycenę'),
-          ),
+          if (!listing.isMine) ...[
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: () {
+                TradespersonQuoteSheet.show(
+                  context,
+                  listing: listing,
+                  clientName: clientName,
+                  onSubmit: onSubmitJob,
+                );
+              },
+              icon: const Icon(Icons.request_quote_outlined),
+              label: const Text('Poproś o wycenę'),
+            ),
+          ],
           const SizedBox(height: 20),
           Row(
             children: [
@@ -388,10 +412,11 @@ class _TradespersonDetailScreenState extends State<TradespersonDetailScreen> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
-              TextButton(
-                onPressed: _addReview,
-                child: const Text('Dodaj opinię'),
-              ),
+              if (!listing.isMine)
+                TextButton(
+                  onPressed: _addReview,
+                  child: const Text('Dodaj opinię'),
+                ),
             ],
           ),
           if (_reviews.isEmpty)
@@ -412,21 +437,148 @@ class _TradespersonDetailScreenState extends State<TradespersonDetailScreen> {
                 subtitle: Text(review.text),
               ),
           ],
-          const SizedBox(height: 16),
+          if (!listing.isMine) ...[
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: () {
+                Navigator.of(context).push(
+                  AppPageRoute<void>(
+                    builder: (_) => TradespersonJobRequestScreen(
+                      listing: listing,
+                      clientName: clientName,
+                      onSubmit: onSubmitJob,
+                    ),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.assignment_outlined),
+              label: const Text('Wyślij zlecenie w aplikacji'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _MineSummary extends StatelessWidget {
+  final TradespersonListing listing;
+  final VoidCallback? onEditCard;
+  final VoidCallback? onActivatePro;
+
+  const _MineSummary({
+    required this.listing,
+    required this.onEditCard,
+    required this.onActivatePro,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final specialty = listing.hasTrade
+        ? listing.trade
+        : 'Uzupełnij specjalizację w edycji wizytówki';
+    final visibility = listing.isPro
+        ? 'Oferta i kontakt są widoczne w katalogu dla klientów.'
+        : 'Oferta i kontakt nie są widoczne dla klientów. Aktywuj PRO, aby publikować wizytówkę.';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _InfoRow(
+          icon: Icons.handyman_outlined,
+          label: 'Specjalizacja',
+          value: specialty,
+        ),
+        if (listing.subDistrict.trim().isNotEmpty)
+          _InfoRow(
+            icon: Icons.place_outlined,
+            label: 'Okolica',
+            value: listing.subDistrict.trim(),
+          ),
+        _InfoRow(
+          icon: Icons.workspace_premium_outlined,
+          label: 'Abonament',
+          value: listing.proStatusLabel,
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            visibility,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            Chip(label: Text(listing.proStatusLabel)),
+            VerifiedTradespersonBadge(visible: listing.showsVerifiedBadge),
+            if (listing.companyVerified)
+              const Chip(label: Text('NIP / dowód')),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (onEditCard != null)
           FilledButton.icon(
-            onPressed: () {
-              Navigator.of(context).push(
-                AppPageRoute<void>(
-                  builder: (_) => TradespersonJobRequestScreen(
-                    listing: listing,
-                    clientName: clientName,
-                    onSubmit: onSubmitJob,
+            key: const ValueKey('edit-tradesperson-card'),
+            onPressed: onEditCard,
+            icon: const Icon(Icons.edit_outlined),
+            label: const Text('Edytuj wizytówkę'),
+          ),
+        if (onActivatePro != null && !listing.isPro) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const ValueKey('activate-pro-mine-summary'),
+            onPressed: onActivatePro,
+            icon: const Icon(Icons.workspace_premium_outlined),
+            label: const Text('Aktywuj abonament PRO'),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _InfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: theme.colorScheme.onSurfaceVariant),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-              );
-            },
-            icon: const Icon(Icons.assignment_outlined),
-            label: const Text('Wyślij zlecenie w aplikacji'),
+                Text(value, style: theme.textTheme.bodyLarge),
+              ],
+            ),
           ),
         ],
       ),

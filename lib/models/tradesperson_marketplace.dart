@@ -1,3 +1,5 @@
+import '../utils/play_demo_data.dart';
+
 class TradespersonTrade {
   static const values = [
     'Hydraulika',
@@ -104,12 +106,14 @@ class TradespersonCard {
 
   const TradespersonCard({
     this.displayName = '',
-    this.trade = 'Złota rączka',
+    this.trade = '',
     this.description = '',
     this.rateLabel = '',
     this.phone = '',
     this.nip = '',
   });
+
+  bool get hasTrade => trade.trim().isNotEmpty;
 
   bool get isComplete =>
       displayName.trim().isNotEmpty &&
@@ -147,7 +151,7 @@ class TradespersonCard {
     if (json == null) return const TradespersonCard();
     return TradespersonCard(
       displayName: json['displayName'] as String? ?? '',
-      trade: json['trade'] as String? ?? TradespersonTrade.values.last,
+      trade: json['trade'] as String? ?? '',
       description: json['description'] as String? ?? '',
       rateLabel: json['rateLabel'] as String? ?? '',
       phone: json['phone'] as String? ?? '',
@@ -159,6 +163,7 @@ class TradespersonCard {
 class TradespersonAccount {
   final bool isTradesperson;
   final bool isPro;
+  final bool freeProForEveryone;
   final TradespersonCard card;
   final DateTime? subscriptionExpiryDate;
   final bool listingPublished;
@@ -170,6 +175,7 @@ class TradespersonAccount {
   const TradespersonAccount({
     this.isTradesperson = false,
     this.isPro = false,
+    this.freeProForEveryone = false,
     this.card = const TradespersonCard(),
     DateTime? subscriptionExpiryDate,
     DateTime? subscriptionExpiresAt,
@@ -182,12 +188,14 @@ class TradespersonAccount {
 
   DateTime? get subscriptionExpiresAt => subscriptionExpiryDate;
 
-  bool get isProActive {
+  bool get paidProActive {
     if (!isTradesperson || !isPro) return false;
     final end = subscriptionExpiryDate;
     if (end == null) return true;
     return end.isAfter(DateTime.now());
   }
+
+  bool get isProActive => freeProForEveryone || paidProActive;
 
   String get subscriptionStatusLabel {
     if (isProActive) return 'Aktywny';
@@ -210,6 +218,9 @@ class TradespersonAccount {
   }
 
   String get expiryDateLabel {
+    if (freeProForEveryone && subscriptionExpiryDate == null) {
+      return 'bezpłatnie na start';
+    }
     final end = subscriptionExpiryDate;
     if (end == null) return 'brak pakietu';
     final day = end.day.toString().padLeft(2, '0');
@@ -220,6 +231,7 @@ class TradespersonAccount {
   TradespersonAccount copyWith({
     bool? isTradesperson,
     bool? isPro,
+    bool? freeProForEveryone,
     TradespersonCard? card,
     DateTime? subscriptionExpiryDate,
     DateTime? subscriptionExpiresAt,
@@ -233,6 +245,7 @@ class TradespersonAccount {
     return TradespersonAccount(
       isTradesperson: isTradesperson ?? this.isTradesperson,
       isPro: clearSubscription ? false : (isPro ?? this.isPro),
+      freeProForEveryone: freeProForEveryone ?? this.freeProForEveryone,
       card: card ?? this.card,
       subscriptionExpiryDate: clearSubscription
           ? null
@@ -358,6 +371,10 @@ class TradespersonListing {
   bool get showsDirectPhone => subscriptionActive;
 
   bool get showsVerifiedBadge => subscriptionActive;
+
+  bool get hasTrade => trade.trim().isNotEmpty;
+
+  String get proStatusLabel => isPro ? 'PRO aktywne' : 'PRO nieaktywne';
 
   double get rating {
     if (reviews.isEmpty) return 0;
@@ -563,7 +580,9 @@ class MarketplaceState {
   });
 
   List<NeighborHelpPost> get boardPosts =>
-      helpPosts.isEmpty ? NeighborHelpPost.seeded() : helpPosts;
+      helpPosts.isEmpty && PlayDemoData.enabled
+          ? NeighborHelpPost.seeded()
+          : helpPosts;
 
   List<NeighborHelpPost> activeHelpPosts({DateTime? now}) => boardPosts
       .where((post) => post.isActive(now: now))
@@ -634,7 +653,15 @@ class MarketplaceState {
             ),
           )
           .toList(),
-      helpPosts: posts.isEmpty ? NeighborHelpPost.seeded() : posts,
+      helpPosts: PlayDemoData.enabled
+          ? (posts.isEmpty ? NeighborHelpPost.seeded() : posts)
+          : posts
+              .where(
+                (post) =>
+                    !PlayDemoData.helpPostIds.contains(post.id) &&
+                    !PlayDemoData.samplePhones.contains(post.clientPhone),
+              )
+              .toList(),
       reviews: (json['reviews'] as List<dynamic>? ?? const [])
           .map(
             (item) => TradespersonReview.fromJson(
@@ -805,7 +832,8 @@ class TradespersonCatalog {
     }
 
     final listings = [
-      for (final item in seeded())
+      if (PlayDemoData.enabled)
+        for (final item in seeded())
         TradespersonListing(
           id: item.id,
           displayName: item.displayName,
@@ -829,7 +857,7 @@ class TradespersonCatalog {
         displayName: account.card.displayName.isEmpty
             ? 'Twoja wizytówka fachowca'
             : account.card.displayName,
-        trade: account.card.trade,
+        trade: account.card.trade.trim(),
         description: account.card.description.isEmpty
             ? 'Uzupełnij wizytówkę i aktywuj abonament PRO, żeby publikować ofertę.'
             : account.card.description,
