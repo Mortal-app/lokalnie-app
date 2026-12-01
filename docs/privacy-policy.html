@@ -78,7 +78,7 @@
           to tablica ogłoszeń sąsiedzkich. Nie sprzedajemy danych, nie prowadzimy
           reklamowej analityki i nie zbieramy numerów kart płatniczych.
         </p>
-        <p>Ostatnia aktualizacja: 22 listopada 2026.</p>
+        <p>Ostatnia aktualizacja: 1 grudnia 2026.</p>
       </header>
 
       <section>
@@ -100,7 +100,14 @@
       <section>
         <h2>Firebase Auth</h2>
         <ul>
-          <li>anonimowy identyfikator sesji (<code>uid</code>), bez adresu e-mail i hasła,</li>
+          <li>
+            przy starcie anonimowy identyfikator sesji (<code>uid</code>) — bez
+            logowania, żeby recenzent i mieszkaniec od razu widzieli tablicę,
+          </li>
+          <li>
+            opcjonalne konto e-mail i hasło (Profil → Konto) do odzyskania sesji;
+            wtedy w <code>users/{uid}</code> może pojawić się adres e-mail,
+          </li>
           <li>służy do rozpoznania Twoich ogłoszeń, zgłoszeń treści i uprawnień zapisu.</li>
         </ul>
       </section>
@@ -110,7 +117,7 @@
         <ul>
           <li>
             ogłoszenia i zgłoszenia usterki (tytuł, kategoria, opis, lokalizacja
-            tekstowa, opcjonalne współrzędne GPS, status aktualne/zakończone,
+            tekstowa wpisana przez użytkownika, status aktualne/zakończone,
             identyfikator autora),
           </li>
           <li>
@@ -119,9 +126,12 @@
           </li>
           <li>zgłoszenia nieodpowiednich treści (<code>content_reports</code>),</li>
           <li>
-            dokument <code>users/{uid}</code>: token FCM urządzenia oraz status
-            subskrypcji <code>isPro</code> (identyfikator produktu
-            <code>lokalnie_pro_monthly</code> i data ważności, jeśli dotyczy).
+            dokument <code>users/{uid}</code>: token FCM urządzenia, opcjonalny
+            e-mail i nazwa oraz status subskrypcji <code>isPro</code>
+            (identyfikator produktu <code>lokalnie_pro_monthly</code> i data
+            ważności, jeśli dotyczy). Klient nie zapisuje flagi startu
+            <code>freeProForEveryone</code> — tylko odczyt
+            <code>config/app_settings</code>.
           </li>
         </ul>
         <p>
@@ -146,9 +156,9 @@
         <h2>Lokalizacja, aparat i mikrofon</h2>
         <ul>
           <li>
-            GPS jest opcjonalny (szybkie zgłoszenie). Bez zgody systemu nie
-            pobieramy pozycji. Brak GPS nie podstawia dzielnicy — wpis może
-            zostać jako „Twoja okolica”.
+            aplikacja <strong>nie pobiera lokalizacji GPS</strong> i nie prosi
+            o uprawnienie lokalizacji. Dzielnica to pole tekstowe (np. „Twoja
+            okolica”), nie pozycja z czujnika.
           </li>
           <li>
             zdjęcie z aparatu lub galerii jest opcjonalne; miniaturka trafia do
@@ -187,7 +197,10 @@
             dane w imieniu aplikacji, aby tablica, powiadomienia i zakupy działały,
           </li>
           <li>nie sprzedajemy danych, nie włączamy reklamowej analityki ani identyfikatorów reklamowych,</li>
-          <li>nie wymagamy konta Google do przeglądania tablicy — sesja Auth jest anonimowa.</li>
+          <li>
+            nie wymagamy konta Google ani e-maila do przeglądania tablicy — sesja
+            Auth startuje anonimowo; e-mail jest opcjonalny.
+          </li>
         </ul>
       </section>
 
@@ -201,6 +214,16 @@
           <li>
             zgłoszenie cudzej treści: przycisk <strong>Zgłoś treść</strong> /
             <strong>Zgłoś nadużycie</strong>,
+          </li>
+          <li>
+            blokada: <strong>Zablokuj użytkownika</strong> ukrywa ogłoszenia i
+            wiadomości tej osoby na Twoim urządzeniu,
+          </li>
+          <li>
+            usunięcie konta: Ustawienia → <strong>Usuń moje konto i dane</strong>
+            kasuje Twoje ogłoszenia i dokument <code>users/{uid}</code> (token
+            FCM, profil, status PRO) w Firestore, czyści lokalną wizytówkę
+            fachowca i resetuje sesję (potem nowa sesja anonimowa),
           </li>
           <li>
             kopia lokalna: Ustawienia → wyczyszczenie pamięci aplikacji albo
