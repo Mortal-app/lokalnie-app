@@ -72,7 +72,9 @@ class _TradespersonCatalogScreenState extends State<TradespersonCatalogScreen>
   Timer? _searchDebounce;
   var _tabIndex = 0;
   var _listingsStamp = 0;
+  var _favoritesStamp = 0;
   List<TradespersonListing> _cachedListings = const [];
+  List<TradespersonListing> _cachedFavorites = const [];
 
   @override
   void initState() {
@@ -145,9 +147,17 @@ class _TradespersonCatalogScreenState extends State<TradespersonCatalogScreen>
   }
 
   List<TradespersonListing> _favoriteListings(List<TradespersonListing> all) {
-    return all
+    final stamp = Object.hash(
+      all.length,
+      Object.hashAll(all.map((item) => item.id)),
+      Object.hashAll(widget.favoriteListingIds),
+    );
+    if (stamp == _favoritesStamp) return _cachedFavorites;
+    _favoritesStamp = stamp;
+    _cachedFavorites = all
         .where((item) => widget.favoriteListingIds.contains(item.id))
-        .toList();
+        .toList(growable: false);
+    return _cachedFavorites;
   }
 
   void _openListing(TradespersonListing listing) {

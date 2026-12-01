@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 import '../models/announcement.dart';
 import '../utils/flutter_runtime.dart';
@@ -9,18 +10,35 @@ import 'firestore_write_limits.dart';
 /// Kolekcja `announcements` — źródło tablicy w czasie rzeczywistym.
 class AnnouncementsFirestore {
   static const collection = 'announcements';
+  static const pageSize = 80;
 
   static CollectionReference<Map<String, dynamic>> get _col =>
       FirebaseFirestore.instance.collection(collection);
 
+  static Stream<List<Announcement>>? _sharedWatch;
+
+  @visibleForTesting
+  static void resetSharedWatch() {
+    _sharedWatch = null;
+  }
+
   static Stream<List<Announcement>> watch({String? categoryEquals}) {
     if (isFlutterWidgetTest) return const Stream.empty();
-    Query<Map<String, dynamic>> query = _col;
     final category = categoryEquals?.trim() ?? '';
     if (category.isNotEmpty) {
-      query = query.where('category', isEqualTo: category);
+      return _queryStream(categoryEquals: category);
+    }
+    return _sharedWatch ??= _queryStream().asBroadcastStream();
+  }
+
+  static Stream<List<Announcement>> _queryStream({String categoryEquals = ''}) {
+    Query<Map<String, dynamic>> query = _col;
+    if (categoryEquals.isNotEmpty) {
+      query = query.where('category', isEqualTo: categoryEquals);
     }
     return query
+        .orderBy('publishedAt', descending: true)
+        .limit(pageSize)
         .snapshots()
         .map((snapshot) {
           final items = <Announcement>[];

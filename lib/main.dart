@@ -601,7 +601,7 @@ void main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
-  await FirebaseSession.ensureSignedIn();
+  unawaited(FirebaseSession.ensureSignedIn());
   unawaited(FirebaseSession.initMessaging());
   unawaited(FirestorePing.run());
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -1092,22 +1092,36 @@ class _MainTabScreenState extends State<MainTabScreen>
       ? announcement.id
       : announcement.publishedAt.toIso8601String();
 
-  List<Announcement> get _feedAnnouncements => _announcements
-      .where(
-        (announcement) =>
-            !_hiddenAnnouncementKeys.contains(_announcementKey(announcement)) &&
-            (announcement.isMine ||
-                !_blockedAuthorKeys.contains(announcement.authorBlockKey)),
-      )
-      .toList();
+  List<Announcement>? _feedCache;
+  List<NeighborMessage>? _messagesCache;
 
-  List<NeighborMessage> get _visibleMessages => _messages
-      .where(
-        (message) =>
-            message.isMine ||
-            !_blockedAuthorKeys.contains(message.peerBlockKey),
-      )
-      .toList();
+  @override
+  void setState(VoidCallback fn) {
+    _feedCache = null;
+    _messagesCache = null;
+    super.setState(fn);
+  }
+
+  List<Announcement> get _feedAnnouncements =>
+      _feedCache ??= _announcements
+          .where(
+            (announcement) =>
+                !_hiddenAnnouncementKeys.contains(
+                  _announcementKey(announcement),
+                ) &&
+                (announcement.isMine ||
+                    !_blockedAuthorKeys.contains(announcement.authorBlockKey)),
+          )
+          .toList(growable: false);
+
+  List<NeighborMessage> get _visibleMessages =>
+      _messagesCache ??= _messages
+          .where(
+            (message) =>
+                message.isMine ||
+                !_blockedAuthorKeys.contains(message.peerBlockKey),
+          )
+          .toList(growable: false);
 
   @override
   void initState() {

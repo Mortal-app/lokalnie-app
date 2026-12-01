@@ -74,18 +74,24 @@ class AnnouncementPhoto extends StatelessWidget {
   });
 
   static Uint8List? decodeBytes(Announcement announcement) {
-    final embedded = announcement.imageBase64;
-    if (embedded != null && embedded.isNotEmpty) {
-      return _decode(embedded);
-    }
-    final url = announcement.imageUrl;
-    if (url != null && url.startsWith('data:image')) {
-      return _decode(url);
-    }
-    return null;
+    final raw = _raw(announcement);
+    if (raw == null) return null;
+    return Base64ImageCache.decode(raw);
   }
 
-  static Uint8List? _decode(String raw) => Base64ImageCache.decode(raw);
+  static MemoryImage? providerOf(Announcement announcement) {
+    final raw = _raw(announcement);
+    if (raw == null) return null;
+    return Base64ImageCache.imageOf(raw);
+  }
+
+  static String? _raw(Announcement announcement) {
+    final embedded = announcement.imageBase64;
+    if (embedded != null && embedded.isNotEmpty) return embedded;
+    final url = announcement.imageUrl;
+    if (url != null && url.startsWith('data:image')) return url;
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -95,13 +101,15 @@ class AnnouncementPhoto extends StatelessWidget {
     final cacheHeight = memCacheHeight == null
         ? null
         : WidzewUi.imageCachePixels(context, memCacheHeight!);
-    final bytes = decodeBytes(announcement);
-    if (bytes != null && bytes.isNotEmpty) {
-      return Image.memory(
-        bytes,
+    final provider = providerOf(announcement);
+    if (provider != null) {
+      return Image(
+        image: ResizeImage(
+          provider,
+          width: cacheWidth,
+          height: cacheHeight,
+        ),
         fit: fit,
-        cacheWidth: cacheWidth,
-        cacheHeight: cacheHeight,
         gaplessPlayback: true,
         filterQuality: FilterQuality.low,
         errorBuilder: (_, _, _) => const _PhotoFallback(),

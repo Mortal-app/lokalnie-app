@@ -27,6 +27,7 @@ import '../l10n/app_localizations.dart';
 import '../theme/widzew_colors.dart';
 import '../theme/widzew_ui.dart';
 import '../services/announcements_firestore.dart';
+import '../services/firebase_session.dart';
 import '../services/form_draft_store.dart';
 import '../utils/flutter_runtime.dart';
 import '../widgets/development_notice_dialog.dart';
@@ -221,26 +222,8 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     _scrollController.addListener(_onHomeScroll);
     if (!_isWidgetTest) {
-      _liveBoard = AnnouncementsFirestore.watch();
       _boardLoading = true;
-      _boardSub = _liveBoard!.listen(
-        (items) {
-          if (!mounted) return;
-          setState(() {
-            _liveItems = items;
-            _boardLoading = false;
-            _boardLoadError = false;
-            _visibleStamp = 0;
-          });
-        },
-        onError: (_) {
-          if (!mounted) return;
-          setState(() {
-            _boardLoading = false;
-            _boardLoadError = true;
-          });
-        },
-      );
+      unawaited(_listenLiveBoard());
       _applyFilterDraft(FormDraftStore.peek(FormDraftStore.homeFilters));
       unawaited(_restoreHomeFilters());
       if (!_welcomeScheduled) {
@@ -376,6 +359,30 @@ class _HomeScreenState extends State<HomeScreen> {
     _scrollController.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _listenLiveBoard() async {
+    await FirebaseSession.ensureSignedIn();
+    if (!mounted) return;
+    _liveBoard = AnnouncementsFirestore.watch();
+    _boardSub = _liveBoard!.listen(
+      (items) {
+        if (!mounted) return;
+        setState(() {
+          _liveItems = items;
+          _boardLoading = false;
+          _boardLoadError = false;
+          _visibleStamp = 0;
+        });
+      },
+      onError: (_) {
+        if (!mounted) return;
+        setState(() {
+          _boardLoading = false;
+          _boardLoadError = true;
+        });
+      },
+    );
   }
 
   Future<void> _refreshFeed() async {

@@ -47,6 +47,14 @@ void main() {
       File('lib/services/app_settings_firestore.dart').readAsStringSync(),
       isNot(contains('.set(')),
     );
+    final watch = File(
+      'lib/services/announcements_firestore.dart',
+    ).readAsStringSync();
+    expect(watch, contains('static const pageSize = 80'));
+    expect(watch, contains('.limit(pageSize)'));
+    expect(watch, contains("orderBy('publishedAt', descending: true)"));
+    expect(watch, contains('asBroadcastStream()'));
+    expect(AnnouncementsFirestore.pageSize, 80);
   });
 
   test('Dart sources do not embed keystore files or store passwords', () {

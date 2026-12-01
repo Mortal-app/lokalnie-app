@@ -62,6 +62,13 @@ void main() {
     final second = Base64ImageCache.decode(_tinyPngBase64);
     expect(first, isNotNull);
     expect(identical(first, second), isTrue);
+    expect(
+      identical(
+        Base64ImageCache.imageOf(_tinyPngBase64),
+        Base64ImageCache.imageOf(_tinyPngBase64),
+      ),
+      isTrue,
+    );
 
     final viaPhoto = AnnouncementPhoto.decodeBytes(
       _item(0, photo: true),
@@ -299,6 +306,7 @@ void main() {
 
     final image = tester.widget<Image>(find.byType(Image));
     expect(image.gaplessPlayback, isTrue);
+    expect(image.image, isA<ResizeImage>());
   });
 
   testWidgets('home search filters without an intermediate choice sheet', (

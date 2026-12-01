@@ -125,8 +125,14 @@ class FirebaseSession {
     await ensureSignedIn();
   }
 
-  static Future<void> ensureSignedIn() async {
-    if (isFlutterWidgetTest) return;
+  static Future<void>? _ensureFuture;
+
+  static Future<void> ensureSignedIn() {
+    if (isFlutterWidgetTest) return Future.value();
+    return _ensureFuture ??= _ensureSignedInBody();
+  }
+
+  static Future<void> _ensureSignedInBody() async {
     try {
       final auth = FirebaseAuth.instance;
       final existing = auth.currentUser;
@@ -137,12 +143,14 @@ class FirebaseSession {
         _uid = credential.user?.uid ?? '';
         _email = '';
         _isAnonymous = true;
+        _provider = 'anonymous';
       }
       PrivacyLog.debug(
         'Firebase Auth OK uid=${_uid.isEmpty ? 'brak' : _uid} '
         'anon=${_isAnonymous ? 'tak' : 'nie'}',
       );
     } catch (error) {
+      _ensureFuture = null;
       PrivacyLog.debug('Firebase Auth FAILED', error);
     }
   }
