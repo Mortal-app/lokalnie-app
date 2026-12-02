@@ -885,7 +885,7 @@ void main() {
       pubspec,
       contains('version: ${AppInfo.version}+${AppInfo.buildNumber}'),
     );
-    expect(AppInfo.fullVersion, 'v1.0.7+8');
+    expect(AppInfo.fullVersion, 'v1.0.8+9');
   });
 
   testWidgets('opens privacy policy from profile and about footer', (

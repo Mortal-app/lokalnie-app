@@ -4,14 +4,14 @@ Zestawienie do ręcznego przeklikania w konsoli. Źródło: aktualny kod w `lib/
 
 Ostatnia aktualizacja zestawienia: 2 grudnia 2026.
 
-### Stan wydania `1.0.7+8`
+### Stan wydania `1.0.8+9`
 
 | Temat | Status |
 |---|---|
-| Wersja | `pubspec.yaml` i `AppInfo`: **1.0.7+8** (`versionName` 1.0.7, `versionCode` 8). Application ID `pl.patryk.lokalnie`. Kody 4–7 są już zajęte w Play Console. |
+| Wersja | `pubspec.yaml` i `AppInfo`: **1.0.8+9** (`versionName` 1.0.8, `versionCode` 9). Application ID `pl.patryk.lokalnie`. Kody 4–8 są już zajęte w Play Console. |
 | Podpis release | `android/app/build.gradle.kts` → `signingConfigs.release` z `android/key.properties` (`keyAlias=upload`, `storeFile=upload-keystore.jks` względem `android/app`). Brak pliku = błąd budowy, nie podpis debug. `key.properties` i `*.jks` są w `.gitignore`. |
 | GPS / lokalizacja urządzenia | **Brak.** Manifest bez `ACCESS_FINE` / `ACCESS_COARSE`. Brak `geolocator`. `WidzewLocation.current()` w produkcji zwraca `unavailable`. Dzielnica i miejsce to pola tekstowe; Nominatim dostaje tylko wpisane `q`. UI nie pokazuje „Szukam GPS” ani opcjonalnego GPS. |
-| Zdjęcia | Galeria przez systemowy Android Photo Picker (`image_picker` 1.2.4 + `useAndroidPhotoPicker`). `READ_MEDIA_IMAGES` usuwane z merged manifestu (`tools:node="remove"`). Miniaturka nadal `imageBase64` w Firestore. |
+| Zdjęcia | Galeria: Android Photo Picker (`image_picker` 1.2.4 + `useAndroidPhotoPicker`). `READ_MEDIA_IMAGES` pochodziło z **własnego** `android/app/src/main/AndroidManifest.xml` (od kopii z 8.11.2026, na starą galerię `image_picker`) — **żaden plugin w `pubspec.yaml` go nie deklaruje**. W manifeście jest `tools:node="remove"`, więc scalony release **nie** ma tego uprawnienia. Miniaturka: `imageBase64` w Firestore. |
 | GitHub Pages | Polityka z `/docs` na `main`. `docs/.nojekyll` wyłącza Jekyll (uniknięcie padu `jekyll-build-pages`). `docs/index.html` + `docs/privacy-policy.html` jako pliki statyczne: `https://mortal-app.github.io/lokalnie-app/privacy-policy.html`. |
 
 ---
@@ -22,14 +22,14 @@ Ostatnia aktualizacja zestawienia: 2 grudnia 2026.
 |---|---|
 | Plik AAB | `c:\Users\Patryk\lokalnie_widzew\build\app\outputs\bundle\release\app-release.aab` |
 | Ścieżka względna | `build\app\outputs\bundle\release\app-release.aab` |
-| `versionName` | `1.0.7` |
-| `versionCode` | `8` |
-| Wersja pubspec | `1.0.7+8` |
+| `versionName` | `1.0.8` |
+| `versionCode` | `9` |
+| Wersja pubspec | `1.0.8+9` |
 | Application ID | `pl.patryk.lokalnie` |
 | Nazwa | Lokalnie |
 | Język karty | polski |
 | Kategoria (propozycja) | Styl życia (ew. Dom) |
-| Rozmiar ostatniego AAB | 70,1 MB (73 501 231 bajtów, 2 grudnia 2026) |
+| Rozmiar ostatniego AAB | 70,1 MB (73 501 560 bajtów, 2 grudnia 2026) |
 
 W Konsoli: **Testowanie i publikowanie → Produkcja** (albo test wewnętrzny) → **Utwórz nową wersję** → wgraj AAB.
 
@@ -83,7 +83,7 @@ Polityka prywatności: https://mortal-app.github.io/lokalnie-app/privacy-policy.
 Kontakt: sfgame1818@gmail.com
 ```
 
-### Co nowego (1.0.7)
+### Co nowego (1.0.8)
 
 ```
 Zdjęcia z galerii przez systemowy Photo Picker — bez dostępu do całej galerii.
@@ -212,7 +212,7 @@ Zaznacz w deklaracji uprawnień zgodnie z manifestem:
 
 ## 10. Co i tak trzeba kliknąć ręcznie
 
-1. Wgrać AAB (`1.0.7+8`).
+1. Wgrać AAB (`1.0.8+9`).
 2. Utworzyć subskrypcję `lokalnie_pro_monthly`.
 3. Wkleić krótki i pełny opis, e-mail i URL polityki.
 4. Wypełnić Bezpieczeństwo danych, UGC, klasyfikację wiekową i IAP według sekcji 5–8.
