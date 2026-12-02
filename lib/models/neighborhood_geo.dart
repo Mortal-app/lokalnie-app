@@ -4,7 +4,7 @@ import 'package:latlong2/latlong.dart';
 
 import 'announcement.dart';
 
-/// Fallback współrzędnych, gdy ogłoszenie nie ma GPS.
+/// Fallback współrzędnych mapy, gdy ogłoszenie nie ma przypiętego punktu.
 class NeighborhoodGeo {
   static const areaCenter = LatLng(51.7478, 19.5405);
   static const widzewCenter = areaCenter;

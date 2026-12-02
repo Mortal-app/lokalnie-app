@@ -4,7 +4,7 @@ import 'dart:io';
 import '../utils/flutter_runtime.dart';
 import '../utils/privacy_log.dart';
 
-/// Podpowiedzi adresu z OSM Nominatim — tylko po debounce, bez GPS.
+/// Podpowiedzi adresu z OSM Nominatim — tylko po debounce, po wpisanym tekście.
 class NominatimPlaces {
   static const minQueryLength = 3;
   static const limit = 5;

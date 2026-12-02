@@ -28,7 +28,7 @@ class WidzewFix {
 }
 
 class WidzewLocation {
-  /// Test-only GPS override. Production never requests location permission.
+  /// Test-only coordinate override. Production never requests location permission.
   static WidzewFix? debugOverride;
 
   static bool get _inTest =>
@@ -43,7 +43,7 @@ class WidzewLocation {
         longitude: 19.54,
         subDistrict: fallbackDistrict,
         addressLabel: fallbackDistrict.isEmpty
-            ? 'GPS (test)'
+            ? 'Lokalizacja (test)'
             : fallbackDistrict,
         success: true,
       );

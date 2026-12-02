@@ -2,7 +2,16 @@
 
 Zestawienie do ręcznego przeklikania w konsoli. Źródło: aktualny kod w `lib/`, `pubspec.yaml`, `android/` i `firestore.rules`. Spark Firebase (0 zł) — bez Storage.
 
-Ostatnia aktualizacja zestawienia: 1 grudnia 2026.
+Ostatnia aktualizacja zestawienia: 2 grudnia 2026.
+
+### Stan wydania `1.0.3+4`
+
+| Temat | Status |
+|---|---|
+| Wersja | `pubspec.yaml` i `AppInfo`: **1.0.3+4** (`versionName` 1.0.3, `versionCode` 4). Application ID `pl.patryk.lokalnie`. |
+| Podpis release | `android/app/build.gradle.kts` → `signingConfigs.release` z `android/key.properties` (`keyAlias=upload`, `storeFile=upload-keystore.jks` względem `android/app`). Brak pliku = błąd budowy, nie podpis debug. `key.properties` i `*.jks` są w `.gitignore`. |
+| GPS / lokalizacja urządzenia | **Brak.** Manifest bez `ACCESS_FINE` / `ACCESS_COARSE`. Brak `geolocator`. `WidzewLocation.current()` w produkcji zwraca `unavailable`. Dzielnica i miejsce to pola tekstowe; Nominatim dostaje tylko wpisane `q`. UI nie pokazuje „Szukam GPS” ani opcjonalnego GPS. |
+| GitHub Pages | Polityka z `/docs` na `main`. `docs/.nojekyll` wyłącza Jekyll (uniknięcie padu `jekyll-build-pages`). `docs/index.html` + `docs/privacy-policy.html` jako pliki statyczne: `https://mortal-app.github.io/lokalnie-app/privacy-policy.html`. |
 
 ---
 
@@ -19,7 +28,7 @@ Ostatnia aktualizacja zestawienia: 1 grudnia 2026.
 | Nazwa | Lokalnie |
 | Język karty | polski |
 | Kategoria (propozycja) | Styl życia (ew. Dom) |
-| Rozmiar ostatniego AAB | ok. 70.1 MB |
+| Rozmiar ostatniego AAB | 70,1 MB (73 500 741 bajtów, 2 grudnia 2026) |
 
 W Konsoli: **Testowanie i publikowanie → Produkcja** (albo test wewnętrzny) → **Utwórz nową wersję** → wgraj AAB.
 
@@ -67,16 +76,16 @@ Lokalnie PRO
 Konto mieszkańca jest darmowe. Pakiet Lokalnie PRO jest dla fachowców: wizytówka w katalogu, telefon na profilu, alerty o zleceniach i odznaka. Opłatę rozlicza Google Play. Aplikacja nie zbiera danych karty płatniczej.
 
 Prywatność
-Brak reklamowej analityki i śledzenia GPS. Powiadomienia możesz wyłączyć w profilu.
+Brak reklamowej analityki i śledzenia lokalizacji urządzenia. Powiadomienia możesz wyłączyć w profilu.
 
 Polityka prywatności: https://mortal-app.github.io/lokalnie-app/privacy-policy.html
 Kontakt: sfgame1818@gmail.com
 ```
 
-### Co nowego (1.0.2)
+### Co nowego (1.0.3)
 
 ```
-Opcjonalne logowanie przez Google w Profilu. Nadal start bez rejestracji.
+Bez śledzenia lokalizacji urządzenia. Dzielnica to pole tekstowe. Opcjonalne logowanie Google.
 ```
 
 ---

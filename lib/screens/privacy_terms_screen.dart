@@ -34,7 +34,7 @@ class PrivacyTermsScreen extends StatelessWidget {
             'Firestore przechowuje ogłoszenia, zgłoszenia treści, token FCM '
             'oraz opcjonalną miniaturkę zdjęcia (Base64, poniżej 150 KB). '
             'FCM dostarcza powiadomienia push. Aplikacja nie pobiera lokalizacji '
-            'GPS — dzielnica to pole tekstowe wpisane przez użytkownika.',
+            'urządzenia — dzielnica to pole tekstowe wpisane przez użytkownika.',
           ),
           const SizedBox(height: 20),
           Text('Usuwanie danych', style: titleStyle),
