@@ -12,14 +12,14 @@ Ostatnia aktualizacja zestawienia: 1 grudnia 2026.
 |---|---|
 | Plik AAB | `c:\Users\Patryk\lokalnie_widzew\build\app\outputs\bundle\release\app-release.aab` |
 | Ścieżka względna | `build\app\outputs\bundle\release\app-release.aab` |
-| `versionName` | `1.0.2` |
-| `versionCode` | `3` |
-| Wersja pubspec | `1.0.2+3` |
+| `versionName` | `1.0.3` |
+| `versionCode` | `4` |
+| Wersja pubspec | `1.0.3+4` |
 | Application ID | `pl.patryk.lokalnie` |
 | Nazwa | Lokalnie |
 | Język karty | polski |
 | Kategoria (propozycja) | Styl życia (ew. Dom) |
-| Rozmiar ostatniego AAB | ok. 70.0 MB |
+| Rozmiar ostatniego AAB | ok. 70.1 MB |
 
 W Konsoli: **Testowanie i publikowanie → Produkcja** (albo test wewnętrzny) → **Utwórz nową wersję** → wgraj AAB.
 
@@ -203,7 +203,7 @@ Zaznacz w deklaracji uprawnień zgodnie z manifestem:
 
 ## 10. Co i tak trzeba kliknąć ręcznie
 
-1. Wgrać AAB (`1.0.2+3`).
+1. Wgrać AAB (`1.0.3+4`).
 2. Utworzyć subskrypcję `lokalnie_pro_monthly`.
 3. Wkleić krótki i pełny opis, e-mail i URL polityki.
 4. Wypełnić Bezpieczeństwo danych, UGC, klasyfikację wiekową i IAP według sekcji 5–8.

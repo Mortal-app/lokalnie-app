@@ -187,9 +187,9 @@ void main() {
       'https://mortal-app.github.io/lokalnie-app/privacy-policy.html',
     );
     expect(AppInfo.adminEmail, 'sfgame1818@gmail.com');
-    expect(AppInfo.version, '1.0.2');
-    expect(AppInfo.buildNumber, '3');
-    expect(File('pubspec.yaml').readAsStringSync(), contains('version: 1.0.2+3'));
+    expect(AppInfo.version, '1.0.3');
+    expect(AppInfo.buildNumber, '4');
+    expect(File('pubspec.yaml').readAsStringSync(), contains('version: 1.0.3+4'));
     expect(File('pubspec.yaml').readAsStringSync(), isNot(contains('geolocator:')));
     expect(
       File('pubspec.yaml').readAsStringSync(),
