@@ -188,8 +188,8 @@ void main() {
     );
     expect(AppInfo.adminEmail, 'sfgame1818@gmail.com');
     expect(AppInfo.version, '1.0.6');
-    expect(AppInfo.buildNumber, '6');
-    expect(File('pubspec.yaml').readAsStringSync(), contains('version: 1.0.6+6'));
+    expect(AppInfo.buildNumber, '7');
+    expect(File('pubspec.yaml').readAsStringSync(), contains('version: 1.0.6+7'));
     expect(File('pubspec.yaml').readAsStringSync(), isNot(contains('geolocator:')));
     expect(
       File('pubspec.yaml').readAsStringSync(),
