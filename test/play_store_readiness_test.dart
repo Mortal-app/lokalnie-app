@@ -187,9 +187,9 @@ void main() {
       'https://mortal-app.github.io/lokalnie-app/privacy-policy.html',
     );
     expect(AppInfo.adminEmail, 'sfgame1818@gmail.com');
-    expect(AppInfo.version, '1.0.8');
-    expect(AppInfo.buildNumber, '9');
-    expect(File('pubspec.yaml').readAsStringSync(), contains('version: 1.0.8+9'));
+    expect(AppInfo.version, '1.0.9');
+    expect(AppInfo.buildNumber, '10');
+    expect(File('pubspec.yaml').readAsStringSync(), contains('version: 1.0.9+10'));
     expect(File('pubspec.yaml').readAsStringSync(), isNot(contains('geolocator:')));
     expect(
       File('pubspec.yaml').readAsStringSync(),
@@ -204,8 +204,9 @@ void main() {
     expect(manifest, isNot(contains('ACCESS_COARSE_LOCATION')));
     expect(manifest, contains('xmlns:tools='));
     expect(manifest, contains('android.permission.READ_MEDIA_IMAGES'));
+    expect(manifest, contains('android.permission.READ_MEDIA_VISUAL_USER_SELECTED'));
+    expect(manifest, contains('android.permission.READ_EXTERNAL_STORAGE'));
     expect(manifest, contains('tools:node="remove"'));
-    expect(manifest, isNot(contains('READ_EXTERNAL_STORAGE')));
     expect(
       File('lib/services/app_image_picker.dart').readAsStringSync(),
       contains('useAndroidPhotoPicker'),

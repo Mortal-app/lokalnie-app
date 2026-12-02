@@ -183,7 +183,7 @@ void main() {
       expect(manifest, contains('com.android.vending.BILLING'));
       expect(manifest, contains('android.permission.READ_MEDIA_IMAGES'));
       expect(manifest, contains('tools:node="remove"'));
-      expect(manifest, isNot(contains('READ_EXTERNAL_STORAGE')));
+      expect(manifest, contains('android.permission.READ_EXTERNAL_STORAGE'));
       expect(
         manifest,
         contains('firebase_messaging_installation_id_enabled'),
@@ -191,10 +191,10 @@ void main() {
       final gradle = File('android/app/build.gradle.kts').readAsStringSync();
       expect(gradle, contains('applicationId = "pl.patryk.lokalnie"'));
       expect(gradle, contains('namespace = "pl.patryk.lokalnie"'));
-      expect(File('pubspec.yaml').readAsStringSync(), contains('version: 1.0.8+9'));
-      expect(AppInfo.version, '1.0.8');
-      expect(AppInfo.buildNumber, '9');
-      expect(AppInfo.fullVersion, 'v1.0.8+9');
+      expect(File('pubspec.yaml').readAsStringSync(), contains('version: 1.0.9+10'));
+      expect(AppInfo.version, '1.0.9');
+      expect(AppInfo.buildNumber, '10');
+      expect(AppInfo.fullVersion, 'v1.0.9+10');
       final firebase = File('firebase.json').readAsStringSync();
       expect(firebase, isNot(contains('"storage"')));
     });
