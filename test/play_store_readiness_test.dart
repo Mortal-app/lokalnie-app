@@ -187,9 +187,9 @@ void main() {
       'https://mortal-app.github.io/lokalnie-app/privacy-policy.html',
     );
     expect(AppInfo.adminEmail, 'sfgame1818@gmail.com');
-    expect(AppInfo.version, '1.0.4');
-    expect(AppInfo.buildNumber, '5');
-    expect(File('pubspec.yaml').readAsStringSync(), contains('version: 1.0.4+5'));
+    expect(AppInfo.version, '1.0.5');
+    expect(AppInfo.buildNumber, '6');
+    expect(File('pubspec.yaml').readAsStringSync(), contains('version: 1.0.5+6'));
     expect(File('pubspec.yaml').readAsStringSync(), isNot(contains('geolocator:')));
     expect(
       File('pubspec.yaml').readAsStringSync(),
@@ -202,6 +202,12 @@ void main() {
     expect(manifest, contains('com.android.vending.BILLING'));
     expect(manifest, isNot(contains('ACCESS_FINE_LOCATION')));
     expect(manifest, isNot(contains('ACCESS_COARSE_LOCATION')));
+    expect(manifest, isNot(contains('READ_MEDIA_IMAGES')));
+    expect(manifest, isNot(contains('READ_EXTERNAL_STORAGE')));
+    expect(
+      File('lib/services/app_image_picker.dart').readAsStringSync(),
+      contains('useAndroidPhotoPicker'),
+    );
     expect(File('firebase.json').readAsStringSync(), isNot(contains('"storage"')));
     final gitignore = File('.gitignore').readAsStringSync();
     expect(gitignore, contains('key.properties'));

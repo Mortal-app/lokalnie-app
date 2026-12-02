@@ -4,13 +4,14 @@ Zestawienie do ręcznego przeklikania w konsoli. Źródło: aktualny kod w `lib/
 
 Ostatnia aktualizacja zestawienia: 2 grudnia 2026.
 
-### Stan wydania `1.0.4+5`
+### Stan wydania `1.0.5+6`
 
 | Temat | Status |
 |---|---|
-| Wersja | `pubspec.yaml` i `AppInfo`: **1.0.4+5** (`versionName` 1.0.4, `versionCode` 5). Application ID `pl.patryk.lokalnie`. Kod `4` jest już zajęty w Play Console. |
+| Wersja | `pubspec.yaml` i `AppInfo`: **1.0.5+6** (`versionName` 1.0.5, `versionCode` 6). Application ID `pl.patryk.lokalnie`. |
 | Podpis release | `android/app/build.gradle.kts` → `signingConfigs.release` z `android/key.properties` (`keyAlias=upload`, `storeFile=upload-keystore.jks` względem `android/app`). Brak pliku = błąd budowy, nie podpis debug. `key.properties` i `*.jks` są w `.gitignore`. |
 | GPS / lokalizacja urządzenia | **Brak.** Manifest bez `ACCESS_FINE` / `ACCESS_COARSE`. Brak `geolocator`. `WidzewLocation.current()` w produkcji zwraca `unavailable`. Dzielnica i miejsce to pola tekstowe; Nominatim dostaje tylko wpisane `q`. UI nie pokazuje „Szukam GPS” ani opcjonalnego GPS. |
+| Zdjęcia | Galeria przez systemowy Android Photo Picker (`ImagePickerAndroid.useAndroidPhotoPicker`). **Brak** `READ_MEDIA_IMAGES` i `READ_EXTERNAL_STORAGE`. Miniaturka nadal `imageBase64` w Firestore. |
 | GitHub Pages | Polityka z `/docs` na `main`. `docs/.nojekyll` wyłącza Jekyll (uniknięcie padu `jekyll-build-pages`). `docs/index.html` + `docs/privacy-policy.html` jako pliki statyczne: `https://mortal-app.github.io/lokalnie-app/privacy-policy.html`. |
 
 ---
@@ -21,14 +22,14 @@ Ostatnia aktualizacja zestawienia: 2 grudnia 2026.
 |---|---|
 | Plik AAB | `c:\Users\Patryk\lokalnie_widzew\build\app\outputs\bundle\release\app-release.aab` |
 | Ścieżka względna | `build\app\outputs\bundle\release\app-release.aab` |
-| `versionName` | `1.0.4` |
-| `versionCode` | `5` |
-| Wersja pubspec | `1.0.4+5` |
+| `versionName` | `1.0.5` |
+| `versionCode` | `6` |
+| Wersja pubspec | `1.0.5+6` |
 | Application ID | `pl.patryk.lokalnie` |
 | Nazwa | Lokalnie |
 | Język karty | polski |
 | Kategoria (propozycja) | Styl życia (ew. Dom) |
-| Rozmiar ostatniego AAB | 70,1 MB (73 500 994 bajtów, 2 grudnia 2026) |
+| Rozmiar ostatniego AAB | 70,1 MB (73 501 347 bajtów, 2 grudnia 2026) |
 
 W Konsoli: **Testowanie i publikowanie → Produkcja** (albo test wewnętrzny) → **Utwórz nową wersję** → wgraj AAB.
 
@@ -82,10 +83,10 @@ Polityka prywatności: https://mortal-app.github.io/lokalnie-app/privacy-policy.
 Kontakt: sfgame1818@gmail.com
 ```
 
-### Co nowego (1.0.4)
+### Co nowego (1.0.5)
 
 ```
-Bez śledzenia lokalizacji urządzenia. Dzielnica to pole tekstowe. Opcjonalne logowanie Google.
+Zdjęcia z galerii przez systemowy Photo Picker — bez dostępu do całej galerii.
 ```
 
 ---
@@ -201,18 +202,17 @@ Zaznacz w deklaracji uprawnień zgodnie z manifestem:
 
 - `INTERNET`, `ACCESS_NETWORK_STATE`
 - `POST_NOTIFICATIONS`
-- `CAMERA` (opcjonalne zdjęcie ogłoszenia)
-- `READ_MEDIA_IMAGES` / `READ_EXTERNAL_STORAGE` maxSdk 32
+- `CAMERA` (opcjonalne zdjęcie z aparatu)
 - `RECORD_AUDIO` (notatka głosowa w czacie)
 - `com.android.vending.BILLING`
 
-**Nie** ma `ACCESS_FINE_LOCATION` ani `ACCESS_COARSE_LOCATION`.
+**Nie** ma `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `READ_MEDIA_IMAGES` ani `READ_EXTERNAL_STORAGE`. Galeria idzie przez systemowy Android Photo Picker.
 
 ---
 
 ## 10. Co i tak trzeba kliknąć ręcznie
 
-1. Wgrać AAB (`1.0.4+5`).
+1. Wgrać AAB (`1.0.5+6`).
 2. Utworzyć subskrypcję `lokalnie_pro_monthly`.
 3. Wkleić krótki i pełny opis, e-mail i URL polityki.
 4. Wypełnić Bezpieczeństwo danych, UGC, klasyfikację wiekową i IAP według sekcji 5–8.

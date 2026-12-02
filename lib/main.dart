@@ -563,6 +563,7 @@ import 'screens/qr_scan_screen.dart';
 import 'screens/saved_announcements_screen.dart';
 import 'services/announcement_storage.dart';
 import 'services/announcements_firestore.dart';
+import 'services/app_image_picker.dart';
 import 'services/app_store.dart';
 import 'services/cloud_error_messages.dart';
 import 'services/content_reports_firestore.dart';
@@ -598,6 +599,7 @@ import 'widgets/widzew_system_ui.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  AppImagePicker.ensureAndroidPhotoPicker();
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
