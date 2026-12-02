@@ -10,21 +10,24 @@ import '../utils/flutter_runtime.dart';
 class DevelopmentNoticeDialog extends StatelessWidget {
   const DevelopmentNoticeDialog({super.key});
 
-  static const titleText = 'Aplikacja w fazie rozwoju';
+  static const titleText = 'Witaj na tablicy okolicy';
   static const bodyText =
-      'Aplikacja jest w trakcie tworzenia i budowania lokalnej społeczności, dlatego obecnie nie ma jeszcze zbyt wielu ogłoszeń, ale niebawem będzie ich coraz więcej. Jeśli masz własne ogłoszenie, wstaw je i pomóż rozwijać naszą społeczność!';
+      'Przeglądaj ogłoszenia, usługi i sprawy blisko siebie. Jeśli chcesz, dodaj własne ogłoszenie — możesz być wśród pierwszych osób w okolicy.';
+  static const continueText = 'Zacznij przeglądać';
 
   /// Gdy true, zamknięcie okna zapisuje się w SharedPreferences i kolejne
-  /// starty je pomijają. Na czas wdrożenia zostawiamy false — okno przy
-  /// każdym restarcie aplikacji.
+  /// starty je pomijają. Na czas wdrożenia zostawiamy false — okno raz
+  /// na sesję, ponownie po restarcie aplikacji.
   static const persistDismissal = false;
 
   static var _presenting = false;
+  static var _shownThisSession = false;
 
   static Future<void> maybeShow(BuildContext context) async {
-    if (isFlutterWidgetTest || _presenting) return;
+    if (isFlutterWidgetTest || _presenting || _shownThisSession) return;
     if (!context.mounted) return;
     _presenting = true;
+    _shownThisSession = true;
     if (persistDismissal) {
       final seen = await DevelopmentNoticeStore.hasSeen();
       if (seen || !context.mounted) {
@@ -71,47 +74,60 @@ class DevelopmentNoticeDialog extends StatelessWidget {
         key: const ValueKey('development-notice'),
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              CircleAvatar(
-                radius: 28,
-                backgroundColor: WidzewColors.red.withValues(alpha: 0.12),
-                child: const Text('🏠', style: TextStyle(fontSize: 28)),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                context.tr('devNoticeTitle'),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: scheme.onSurface,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 400,
+            maxHeight: MediaQuery.sizeOf(context).height * 0.72,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                CircleAvatar(
+                  radius: 28,
+                  backgroundColor: WidzewColors.red.withValues(alpha: 0.12),
+                  child: const Text('🏠', style: TextStyle(fontSize: 28)),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                context.tr('devNoticeBody'),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  height: 1.45,
-                  color: scheme.onSurface,
+                const SizedBox(height: 16),
+                Text(
+                  context.tr('devNoticeTitle'),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 24),
-              FilledButton(
-                key: const ValueKey('development-notice-continue'),
-                onPressed: () => unawaited(_continue(context)),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                  backgroundColor: WidzewColors.red,
-                  foregroundColor: Colors.white,
+                const SizedBox(height: 12),
+                Text(
+                  context.tr('devNoticeBody'),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    height: 1.4,
+                    color: scheme.onSurface,
+                  ),
                 ),
-                child: Text(context.tr('devNoticeContinue')),
-              ),
-            ],
+                const SizedBox(height: 24),
+                FilledButton(
+                  key: const ValueKey('development-notice-continue'),
+                  onPressed: () => unawaited(_continue(context)),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                    backgroundColor: WidzewColors.red,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: Text(
+                    context.tr('devNoticeContinue'),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
