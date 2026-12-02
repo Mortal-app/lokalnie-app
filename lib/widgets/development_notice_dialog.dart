@@ -12,7 +12,7 @@ class DevelopmentNoticeDialog extends StatelessWidget {
 
   static const titleText = 'Ogłoszenia i usługi blisko Ciebie';
   static const bodyText =
-      'Sprawdzaj, co dzieje się w Twojej okolicy, przeglądaj lokalne ogłoszenia i usługi albo dodaj własny wpis za darmo. Tablica dopiero startuje w Twoim rejonie — dodaj pierwsze ogłoszenie i daj się zauważyć.';
+      'Sprawdzaj, co dzieje się w Twojej okolicy, przeglądaj lokalne ogłoszenia i usługi lub dodaj własny wpis za darmo. Aplikacja dopiero startuje w Twoim regionie — dodaj pierwsze ogłoszenie i daj się zauważyć.';
   static const continueText = 'Przeglądaj okolicę';
 
   /// Zamknięcie okna zapisuje się w SharedPreferences — kolejne starty
