@@ -15,45 +15,47 @@ class DevelopmentNoticeDialog extends StatelessWidget {
       'Sprawdzaj, co dzieje się w Twojej okolicy, przeglądaj lokalne ogłoszenia i usługi albo dodaj własny wpis za darmo. Tablica dopiero startuje w Twoim rejonie — dodaj pierwsze ogłoszenie i daj się zauważyć.';
   static const continueText = 'Przeglądaj okolicę';
 
-  /// Gdy true, zamknięcie okna zapisuje się w SharedPreferences i kolejne
-  /// starty je pomijają. Na czas wdrożenia zostawiamy false — okno raz
-  /// na sesję, ponownie po restarcie aplikacji.
-  static const persistDismissal = false;
+  /// Zamknięcie okna zapisuje się w SharedPreferences — kolejne starty
+  /// aplikacji, także po zabiciu procesu, pomijają modal.
+  static const persistDismissal = true;
 
   static var _presenting = false;
   static var _shownThisSession = false;
+
+  @visibleForTesting
+  static void debugResetSession() {
+    _presenting = false;
+    _shownThisSession = false;
+  }
+
+  @visibleForTesting
+  static Future<bool> shouldPresent() async {
+    if (!persistDismissal) return true;
+    return !await DevelopmentNoticeStore.hasSeen();
+  }
 
   static Future<void> maybeShow(BuildContext context) async {
     if (isFlutterWidgetTest || _presenting || _shownThisSession) return;
     if (!context.mounted) return;
     _presenting = true;
-    _shownThisSession = true;
-    if (persistDismissal) {
-      final seen = await DevelopmentNoticeStore.hasSeen();
-      if (seen || !context.mounted) {
-        _presenting = false;
-        return;
-      }
-    } else {
-      unawaited(DevelopmentNoticeStore.reset());
-    }
-    if (!context.mounted) {
+    if (!await shouldPresent() || !context.mounted) {
       _presenting = false;
+      _shownThisSession = true;
       return;
     }
+    _shownThisSession = true;
     await showDialog<void>(
       context: context,
       barrierDismissible: true,
       useRootNavigator: true,
       builder: (dialogContext) => const DevelopmentNoticeDialog(),
     );
+    await DevelopmentNoticeStore.markSeen();
     _presenting = false;
   }
 
-  Future<void> _continue(BuildContext context) async {
-    if (persistDismissal) {
-      await DevelopmentNoticeStore.markSeen();
-    }
+  Future<void> _dismiss(BuildContext context) async {
+    await DevelopmentNoticeStore.markSeen();
     if (!context.mounted) return;
     Navigator.of(context).pop();
   }
@@ -66,7 +68,7 @@ class DevelopmentNoticeDialog extends StatelessWidget {
     return PopScope(
       canPop: true,
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop && persistDismissal) {
+        if (didPop) {
           unawaited(DevelopmentNoticeStore.markSeen());
         }
       },
@@ -113,7 +115,7 @@ class DevelopmentNoticeDialog extends StatelessWidget {
                 const SizedBox(height: 24),
                 FilledButton(
                   key: const ValueKey('development-notice-continue'),
-                  onPressed: () => unawaited(_continue(context)),
+                  onPressed: () => unawaited(_dismiss(context)),
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(48),
                     backgroundColor: WidzewColors.red,

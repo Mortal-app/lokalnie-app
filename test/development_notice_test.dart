@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalnie_widzew/l10n/app_locale.dart';
 import 'package:lokalnie_widzew/l10n/app_localizations.dart';
 import 'package:lokalnie_widzew/l10n/app_strings.dart';
+import 'package:lokalnie_widzew/services/development_notice_store.dart';
 import 'package:lokalnie_widzew/widgets/development_notice_dialog.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Widget _localized({required Size size, required Widget home}) {
   return AppLocalizations(
@@ -16,8 +18,15 @@ Widget _localized({required Size size, required Widget home}) {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    DevelopmentNoticeDialog.debugResetSession();
+  });
+
   test('welcome copy invites browsing instead of calling the app unfinished', () {
-    expect(DevelopmentNoticeDialog.persistDismissal, isFalse);
+    expect(DevelopmentNoticeDialog.persistDismissal, isTrue);
     expect(DevelopmentNoticeDialog.titleText, 'Ogłoszenia i usługi blisko Ciebie');
     expect(
       DevelopmentNoticeDialog.bodyText,
@@ -44,6 +53,22 @@ void main() {
     }
   });
 
+  test('first launch shows the welcome dialog, later launches skip it', () async {
+    expect(await DevelopmentNoticeStore.hasSeen(), isFalse);
+    expect(await DevelopmentNoticeDialog.shouldPresent(), isTrue);
+
+    await DevelopmentNoticeStore.markSeen();
+    expect(await DevelopmentNoticeStore.hasSeen(), isTrue);
+    expect(await DevelopmentNoticeDialog.shouldPresent(), isFalse);
+
+    DevelopmentNoticeDialog.debugResetSession();
+    SharedPreferences.setMockInitialValues({
+      DevelopmentNoticeStore.seenKey: true,
+    });
+    expect(await DevelopmentNoticeStore.hasSeen(), isTrue);
+    expect(await DevelopmentNoticeDialog.shouldPresent(), isFalse);
+  });
+
   testWidgets('welcome dialog fits a compact phone without overflow', (
     tester,
   ) async {
@@ -65,5 +90,36 @@ void main() {
     expect(find.text('Przeglądaj okolicę'), findsOneWidget);
     expect(find.textContaining('lokalne ogłoszenia i usługi'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tapping Przeglądaj okolicę persists dismissal', (tester) async {
+    await tester.pumpWidget(
+      _localized(
+        size: const Size(400, 800),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () {
+                showDialog<void>(
+                  context: context,
+                  builder: (_) => const DevelopmentNoticeDialog(),
+                );
+              },
+              child: const Text('open-welcome'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open-welcome'));
+    await tester.pumpAndSettle();
+    expect(await DevelopmentNoticeStore.hasSeen(), isFalse);
+
+    await tester.tap(find.byKey(const ValueKey('development-notice-continue')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('development-notice')), findsNothing);
+    expect(await DevelopmentNoticeStore.hasSeen(), isTrue);
+    expect(await DevelopmentNoticeDialog.shouldPresent(), isFalse);
   });
 }
