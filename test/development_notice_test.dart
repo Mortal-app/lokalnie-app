@@ -18,12 +18,12 @@ Widget _localized({required Size size, required Widget home}) {
 void main() {
   test('welcome copy invites browsing instead of calling the app unfinished', () {
     expect(DevelopmentNoticeDialog.persistDismissal, isFalse);
-    expect(DevelopmentNoticeDialog.titleText, 'Witaj na tablicy okolicy');
+    expect(DevelopmentNoticeDialog.titleText, 'Ogłoszenia i usługi blisko Ciebie');
     expect(
       DevelopmentNoticeDialog.bodyText,
-      'Przeglądaj ogłoszenia, usługi i sprawy blisko siebie. Jeśli chcesz, dodaj własne ogłoszenie — możesz być wśród pierwszych osób w okolicy.',
+      'Sprawdzaj, co dzieje się w Twojej okolicy, przeglądaj lokalne ogłoszenia i usługi albo dodaj własny wpis za darmo. Tablica dopiero startuje w Twoim rejonie — dodaj pierwsze ogłoszenie i daj się zauważyć.',
     );
-    expect(DevelopmentNoticeDialog.continueText, 'Zacznij przeglądać');
+    expect(DevelopmentNoticeDialog.continueText, 'Przeglądaj okolicę');
 
     final pl = AppStrings(AppLocale.pl);
     expect(pl.t('devNoticeTitle'), DevelopmentNoticeDialog.titleText);
@@ -61,9 +61,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('development-notice')), findsOneWidget);
-    expect(find.text('Witaj na tablicy okolicy'), findsOneWidget);
-    expect(find.text('Zacznij przeglądać'), findsOneWidget);
-    expect(find.textContaining('ogłoszenia, usługi i sprawy'), findsOneWidget);
+    expect(find.text('Ogłoszenia i usługi blisko Ciebie'), findsOneWidget);
+    expect(find.text('Przeglądaj okolicę'), findsOneWidget);
+    expect(find.textContaining('lokalne ogłoszenia i usługi'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -10,10 +10,10 @@ import '../utils/flutter_runtime.dart';
 class DevelopmentNoticeDialog extends StatelessWidget {
   const DevelopmentNoticeDialog({super.key});
 
-  static const titleText = 'Witaj na tablicy okolicy';
+  static const titleText = 'Ogłoszenia i usługi blisko Ciebie';
   static const bodyText =
-      'Przeglądaj ogłoszenia, usługi i sprawy blisko siebie. Jeśli chcesz, dodaj własne ogłoszenie — możesz być wśród pierwszych osób w okolicy.';
-  static const continueText = 'Zacznij przeglądać';
+      'Sprawdzaj, co dzieje się w Twojej okolicy, przeglądaj lokalne ogłoszenia i usługi albo dodaj własny wpis za darmo. Tablica dopiero startuje w Twoim rejonie — dodaj pierwsze ogłoszenie i daj się zauważyć.';
+  static const continueText = 'Przeglądaj okolicę';
 
   /// Gdy true, zamknięcie okna zapisuje się w SharedPreferences i kolejne
   /// starty je pomijają. Na czas wdrożenia zostawiamy false — okno raz
@@ -94,7 +94,7 @@ class DevelopmentNoticeDialog extends StatelessWidget {
                 Text(
                   context.tr('devNoticeTitle'),
                   textAlign: TextAlign.center,
-                  maxLines: 2,
+                  maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w700,
