@@ -181,7 +181,8 @@ void main() {
       ).readAsStringSync();
       expect(manifest, contains('android:label="Lokalnie"'));
       expect(manifest, contains('com.android.vending.BILLING'));
-      expect(manifest, isNot(contains('READ_MEDIA_IMAGES')));
+      expect(manifest, contains('android.permission.READ_MEDIA_IMAGES'));
+      expect(manifest, contains('tools:node="remove"'));
       expect(manifest, isNot(contains('READ_EXTERNAL_STORAGE')));
       expect(
         manifest,
@@ -190,10 +191,10 @@ void main() {
       final gradle = File('android/app/build.gradle.kts').readAsStringSync();
       expect(gradle, contains('applicationId = "pl.patryk.lokalnie"'));
       expect(gradle, contains('namespace = "pl.patryk.lokalnie"'));
-      expect(File('pubspec.yaml').readAsStringSync(), contains('version: 1.0.5+6'));
-      expect(AppInfo.version, '1.0.5');
+      expect(File('pubspec.yaml').readAsStringSync(), contains('version: 1.0.6+6'));
+      expect(AppInfo.version, '1.0.6');
       expect(AppInfo.buildNumber, '6');
-      expect(AppInfo.fullVersion, 'v1.0.5+6');
+      expect(AppInfo.fullVersion, 'v1.0.6+6');
       final firebase = File('firebase.json').readAsStringSync();
       expect(firebase, isNot(contains('"storage"')));
     });
