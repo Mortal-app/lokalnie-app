@@ -479,7 +479,8 @@ void main() {
       await tester.tap(find.text('Start'));
       await tester.pumpAndSettle();
       expect(find.text('Szybkie zgłoszenie'), findsOneWidget);
-      expect(find.text('GPS niedostępny (opcjonalnie)'), findsOneWidget);
+      expect(find.text('Adres lub okolica (opcjonalnie)'), findsOneWidget);
+      expect(find.textContaining('GPS'), findsNothing);
       expect(find.textContaining('Widzew'), findsNothing);
 
       await tester.tap(find.text('Zgłoś usterkę teraz'));

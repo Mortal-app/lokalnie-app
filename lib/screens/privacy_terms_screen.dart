@@ -33,8 +33,8 @@ class PrivacyTermsScreen extends StatelessWidget {
             'Firebase Auth (logowanie anonimowe) nadaje identyfikator sesji. '
             'Firestore przechowuje ogłoszenia, zgłoszenia treści, token FCM '
             'oraz opcjonalną miniaturkę zdjęcia (Base64, poniżej 150 KB). '
-            'FCM dostarcza powiadomienia push. Lokalizacja GPS jest opcjonalna '
-            'i dopisywana tylko do zgłoszenia, które sam publikujesz.',
+            'FCM dostarcza powiadomienia push. Aplikacja nie pobiera lokalizacji '
+            'GPS — dzielnica to pole tekstowe wpisane przez użytkownika.',
           ),
           const SizedBox(height: 20),
           Text('Usuwanie danych', style: titleStyle),

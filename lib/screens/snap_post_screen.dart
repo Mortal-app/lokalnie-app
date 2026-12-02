@@ -10,7 +10,6 @@ import '../services/app_image_picker.dart';
 import '../services/board_safety.dart';
 import '../services/firestore_write_limits.dart';
 import '../services/form_draft_store.dart';
-import '../services/widzew_location.dart';
 import '../utils/flutter_runtime.dart';
 import '../theme/widzew_ui.dart';
 import '../widgets/announcement_photo.dart';
@@ -36,8 +35,6 @@ class _SnapPostScreenState extends State<SnapPostScreen> {
   final _descriptionController = TextEditingController();
   final _placeController = TextEditingController();
   String? _imagePath;
-  WidzewFix? _fix;
-  var _locating = false;
 
   bool get _showFilePreview {
     final path = _imagePath;
@@ -68,7 +65,6 @@ class _SnapPostScreenState extends State<SnapPostScreen> {
     _descriptionController.addListener(persist);
     _placeController.addListener(persist);
     unawaited(_restoreDraft());
-    _locate();
   }
 
   Future<void> _restoreDraft() async {
@@ -86,16 +82,6 @@ class _SnapPostScreenState extends State<SnapPostScreen> {
     super.dispose();
   }
 
-  Future<void> _locate() async {
-    setState(() => _locating = true);
-    final fix = await WidzewLocation.current();
-    if (!mounted) return;
-    setState(() {
-      _fix = fix;
-      _locating = false;
-    });
-  }
-
   Future<void> _capture() async {
     try {
       final path = await widget.imagePicker.pickFromCamera();
@@ -111,15 +97,7 @@ class _SnapPostScreenState extends State<SnapPostScreen> {
     }
   }
 
-  String get _resolvedPlace {
-    final typed = _placeController.text.trim();
-    if (typed.isNotEmpty) return typed;
-    final gps = _fix;
-    if (gps != null && gps.success && gps.subDistrict.isNotEmpty) {
-      return gps.subDistrict;
-    }
-    return '';
-  }
+  String get _resolvedPlace => _placeController.text.trim();
 
   var _submitting = false;
   final _submitGuard = OnceSubmitGuard();
@@ -164,7 +142,6 @@ class _SnapPostScreenState extends State<SnapPostScreen> {
       }
     }
     final place = _resolvedPlace;
-    final fix = _fix;
     final district = place.isEmpty ? 'Twoja okolica' : place;
     FormDraftStore.clear(FormDraftStore.snapPost);
     if (!mounted) return;
@@ -178,7 +155,6 @@ class _SnapPostScreenState extends State<SnapPostScreen> {
         publishedAt: DateTime.now(),
         description: [
           if (description.isNotEmpty) description,
-          if (fix != null && fix.success) 'GPS: ${fix.addressLabel}',
           if (place.isNotEmpty) 'Miejsce: $place',
           if (description.isEmpty)
             'Szybkie zgłoszenie usterki (ławka, dziura, awaria).',
@@ -187,8 +163,6 @@ class _SnapPostScreenState extends State<SnapPostScreen> {
         authorName: widget.authorName,
         imagePath: _imagePath,
         imageBase64: imageBase64,
-        latitude: fix != null && fix.success ? fix.latitude : null,
-        longitude: fix != null && fix.success ? fix.longitude : null,
       ),
     );
   }
@@ -196,7 +170,6 @@ class _SnapPostScreenState extends State<SnapPostScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final gpsOk = _fix?.success == true;
 
     return RoutePopScope(
       child: Scaffold(
@@ -209,46 +182,10 @@ class _SnapPostScreenState extends State<SnapPostScreen> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
         children: [
           Text(
-            'Szybkie zgłoszenie usterki na tablicę Lokalnie. Zdjęcie i opis są opcjonalne — wystarczy jedno z nich. GPS nie jest wymagany.',
+            'Szybkie zgłoszenie usterki na tablicę Lokalnie. Zdjęcie i opis są opcjonalne — wystarczy jedno z nich. Miejsce wpisujesz ręcznie.',
             style: Theme.of(context).textTheme.bodyLarge,
           ),
           const SizedBox(height: 16),
-          Card(
-            child: ListTile(
-              leading: _locating
-                  ? const SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Icon(
-                      gpsOk ? Icons.my_location : Icons.location_off_outlined,
-                      color: gpsOk
-                          ? scheme.primary
-                          : scheme.onSurfaceVariant,
-                    ),
-              title: Text(
-                _locating
-                    ? 'Szukam GPS…'
-                    : gpsOk
-                    ? 'Lokalizacja GPS'
-                    : 'GPS niedostępny (opcjonalnie)',
-              ),
-              subtitle: Text(
-                _locating
-                    ? 'Pobieram współrzędne…'
-                    : gpsOk
-                    ? (_fix?.addressLabel ?? 'Współrzędne zapisane')
-                    : 'Możesz wpisać adres poniżej albo zostawić „Twoja okolica”.',
-              ),
-              trailing: IconButton(
-                tooltip: 'Odśwież GPS',
-                onPressed: _locating ? null : _locate,
-                icon: const Icon(Icons.refresh),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
           TextField(
             controller: _placeController,
             textCapitalization: TextCapitalization.sentences,
