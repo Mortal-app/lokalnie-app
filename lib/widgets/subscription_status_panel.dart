@@ -44,10 +44,33 @@ class SubscriptionStatusPanel extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            if (account.freeProForEveryone)
-              const Text(
-                AppRemoteSettings.launchBanner,
-                key: ValueKey('free-pro-launch-banner'),
+            if (account.proFreeForAll)
+              Material(
+                key: const ValueKey('free-pro-launch-banner'),
+                color: scheme.primaryContainer,
+                borderRadius: BorderRadius.circular(12),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.celebration_outlined,
+                        color: scheme.onPrimaryContainer,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          AppRemoteSettings.launchBanner,
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: scheme.onPrimaryContainer,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               )
             else ...[
               Text(

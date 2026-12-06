@@ -13,6 +13,7 @@ service cloud.firestore {
     function noRemoteLaunchFlag() {
       return !request.resource.data.keys().hasAny([
         'freeProForEveryone',
+        'proFreeForAll',
         'isAdmin',
         'role'
       ]);
@@ -193,8 +194,18 @@ service cloud.firestore {
       allow delete: if isOwner(userId);
     }
 
-    // Remote launch switch: bool freeProForEveryone (admin-only writes).
+    // Remote launch switch: proFreeForAll / freeProForEveryone (admin-only writes).
     match /config/app_settings {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /config/app {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /app_config/pro {
       allow read: if signedIn();
       allow write: if false;
     }

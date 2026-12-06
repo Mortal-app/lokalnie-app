@@ -1,3 +1,4 @@
+import '../config/pro_access.dart';
 import '../utils/play_demo_data.dart';
 
 class TradespersonTrade {
@@ -214,7 +215,12 @@ class TradespersonAccount {
     return end.isAfter(DateTime.now());
   }
 
-  bool get isProActive => freeProForEveryone || paidProActive;
+  bool get proFreeForAll => freeProForEveryone;
+
+  bool get isProActive => ProAccess.hasProAccess(
+    paidActive: paidProActive,
+    proFreeForAll: freeProForEveryone,
+  );
 
   String get subscriptionStatusLabel {
     if (isProActive) return 'Aktywny';

@@ -48,6 +48,14 @@ void main() {
       isTrue,
     );
     expect(
+      AppRemoteSettings.fromJson({'proFreeForAll': true}).proFreeForAll,
+      isTrue,
+    );
+    expect(
+      AppRemoteSettings.fromJson({'proFreeForAll': false}).proFreeForAll,
+      isFalse,
+    );
+    expect(
       AppRemoteSettings.fromJson({
         'freeProForEveryone': false,
       }).freeProForEveryone,
@@ -223,7 +231,7 @@ void main() {
     );
     expect(find.text('Status: Aktywny'), findsOneWidget);
     expect(
-      find.textContaining('odblokowane bezpłatnie dla wszystkich na start'),
+      find.textContaining('za darmo dla wszystkich'),
       findsOneWidget,
     );
     await tester.tap(find.byKey(const ValueKey('settings-pro-status')));

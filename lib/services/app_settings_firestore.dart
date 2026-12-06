@@ -1,19 +1,27 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
+import '../config/pro_access.dart';
 import '../models/app_remote_settings.dart';
 import '../utils/flutter_runtime.dart';
 import '../utils/privacy_log.dart';
 
-/// Odczyt `config/app_settings`. Brak dokumentu, błąd i tryb offline = PRO za 0 zł.
+/// Odczyt flagi PRO. Brak dokumentu, błąd i tryb offline = [ProAccess.proFreeForAll].
 class AppSettingsFirestore {
   static const collection = AppRemoteSettings.collection;
   static const documentId = AppRemoteSettings.documentId;
 
+  static const _sources = <(String, String)>[
+    (AppRemoteSettings.collection, AppRemoteSettings.documentId),
+    ('config', 'app'),
+    ('app_config', 'pro'),
+  ];
+
   @visibleForTesting
   static bool? debugFreeProForEveryone;
 
-  static bool get currentFreePro => debugFreeProForEveryone ?? true;
+  static bool get currentFreePro =>
+      debugFreeProForEveryone ?? ProAccess.proFreeForAll;
 
   static Future<bool> loadFreeProForEveryone({
     Future<Map<String, dynamic>?> Function()? fetchDoc,
@@ -24,19 +32,24 @@ class AppSettingsFirestore {
     if (fetchDoc == null && isFlutterWidgetTest) return currentFreePro;
     try {
       final data = fetchDoc != null ? await fetchDoc() : await _readDoc();
-      return AppRemoteSettings.fromJson(data).freeProForEveryone;
+      return AppRemoteSettings.fromJson(data).proFreeForAll;
     } catch (error) {
       PrivacyLog.debug('app_settings read FAILED', error);
-      return true;
+      return ProAccess.proFreeForAll;
     }
   }
 
   static Future<Map<String, dynamic>?> _readDoc() async {
-    final snap = await FirebaseFirestore.instance
-        .collection(collection)
-        .doc(documentId)
-        .get();
-    if (!snap.exists) return null;
-    return snap.data();
+    for (final source in _sources) {
+      final snap = await FirebaseFirestore.instance
+          .collection(source.$1)
+          .doc(source.$2)
+          .get();
+      if (!snap.exists) continue;
+      final data = snap.data();
+      if (data == null || data.isEmpty) continue;
+      return data;
+    }
+    return null;
   }
 }

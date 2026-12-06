@@ -123,7 +123,9 @@ class _TradespersonSubscriptionScreenState
                     ),
                   const SizedBox(height: 4),
                   Text(
-                    _offer.fromStore
+                    widget.account.proFreeForAll
+                        ? 'Aktualnie 0 zł — PRO jest darmowe dla wszystkich. Cena sklepu będzie obowiązywać, gdy wróci płatny abonament.'
+                        : _offer.fromStore
                         ? 'Cena z Google Play Billing'
                         : 'Cena orientacyjna — oferta ${ProProduct.id} pojawi się w sklepie po publikacji w Play Console.',
                     style: Theme.of(context).textTheme.bodySmall,
@@ -148,8 +150,10 @@ class _TradespersonSubscriptionScreenState
               title: Text(benefit),
             ),
           const SizedBox(height: 16),
-          const Text(
-            'Tylko fachowcy z aktywnym abonamentem mogą publikować oferty w katalogu usług i udostępniać bezpośredni numer telefonu. Płatność idzie przez oficjalny Google Play Billing — bez prowizji od zleceń.',
+          Text(
+            widget.account.proFreeForAll
+                ? 'Teraz możesz publikować ofertę w katalogu i udostępniać numer telefonu bez opłat. Wystarczy uzupełniona wizytówka. Płatna subskrypcja Google Play zostaje w aplikacji na później — bez prowizji od zleceń.'
+                : 'Tylko fachowcy z aktywnym abonamentem mogą publikować oferty w katalogu usług i udostępniać bezpośredni numer telefonu. Płatność idzie przez oficjalny Google Play Billing — bez prowizji od zleceń.',
           ),
           const SizedBox(height: 16),
           SwitchListTile(
@@ -158,6 +162,8 @@ class _TradespersonSubscriptionScreenState
             subtitle: Text(
               widget.account.canPublishListing
                   ? 'Wizytówka kompletna — oferta widoczna dla klientów'
+                  : widget.account.proFreeForAll
+                  ? 'Uzupełnij wizytówkę, żeby opublikować ofertę (PRO jest teraz darmowe)'
                   : 'Wymagany aktywny PRO i uzupełniona wizytówka',
             ),
             value:

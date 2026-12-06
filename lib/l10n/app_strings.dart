@@ -162,7 +162,7 @@ class AppStrings {
     'settingsProInactiveHint': 'Brak aktywnej subskrypcji Lokalnie PRO',
     'settingsProActiveHint': 'Pakiet ważny do {date}',
     'settingsProFreeLaunchHint':
-        'Funkcje PRO są obecnie odblokowane bezpłatnie dla wszystkich na start',
+        'Teraz abonament PRO jest za darmo dla wszystkich',
     'settingsRestorePurchases': 'Przywróć zakupy',
     'settingsRestorePurchasesHint':
         'Odzyskaj Lokalnie PRO na koncie Google Play',
@@ -457,7 +457,7 @@ class AppStrings {
     'settingsProInactiveHint': 'Немає активної підписки Lokalnie PRO',
     'settingsProActiveHint': 'Пакет дійсний до {date}',
     'settingsProFreeLaunchHint':
-        'Функції PRO зараз безкоштовно розблоковані для всіх на старті',
+        'Зараз абонемент PRO безкоштовний для всіх',
     'settingsRestorePurchases': 'Відновити покупки',
     'settingsRestorePurchasesHint':
         'Поверніть Lokalnie PRO на обліковому записі Google Play',
@@ -752,7 +752,7 @@ class AppStrings {
     'settingsProInactiveHint': 'No active Lokalnie PRO subscription',
     'settingsProActiveHint': 'Plan valid until {date}',
     'settingsProFreeLaunchHint':
-        'PRO features are currently unlocked for free for everyone at launch',
+        'PRO is currently free for everyone',
     'settingsRestorePurchases': 'Restore purchases',
     'settingsRestorePurchasesHint': 'Restore Lokalnie PRO on this Google Play account',
     'settingsData': 'Data on this device',

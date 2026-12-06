@@ -180,6 +180,7 @@ class AnnouncementsFirestore {
     json.remove('myReaction');
     json.remove('imagePath');
     json.remove('freeProForEveryone');
+    json.remove('proFreeForAll');
     json.remove('isAdmin');
     json.remove('role');
     json['title'] = FirestoreWriteLimits.clip(

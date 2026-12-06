@@ -226,7 +226,7 @@ void main() {
     expect(AppRemoteSettings.missingOrOffline.freeProForEveryone, isTrue);
     expect(
       AppRemoteSettings.launchBanner,
-      contains('odblokowane bezpłatnie dla wszystkich na start'),
+      contains('za darmo dla wszystkich'),
     );
   });
 
@@ -251,7 +251,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.textContaining('odblokowane bezpłatnie dla wszystkich na start'),
+      find.textContaining('za darmo dla wszystkich'),
       findsOneWidget,
     );
     expect(

@@ -286,8 +286,8 @@ class _TradespersonCatalogScreenState extends State<TradespersonCatalogScreen>
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 sliver: SliverToBoxAdapter(
                   child: Text(
-                    widget.account.freeProForEveryone
-                        ? 'Fachowcy w Twojej okolicy. Funkcje PRO są obecnie odblokowane bezpłatnie dla wszystkich na start.'
+                    widget.account.proFreeForAll
+                        ? 'Fachowcy w Twojej okolicy. Teraz abonament PRO jest za darmo dla wszystkich.'
                         : 'Fachowcy w Twojej okolicy. W katalogu tylko wykonawcy z aktywnym abonamentem PRO.',
                   ),
                 ),

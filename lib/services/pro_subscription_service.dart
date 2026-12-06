@@ -3,13 +3,17 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 
+import '../config/pro_access.dart';
 import '../models/pro_subscription.dart';
 import '../utils/flutter_runtime.dart';
 import '../utils/privacy_log.dart';
 
 /// Google Play Billing dla `lokalnie_pro_monthly` — bez płatnego backendu.
 class ProSubscriptionService {
-  ProSubscriptionService({this._store, this.freeProForEveryone = true});
+  ProSubscriptionService({
+    this._store,
+    this.freeProForEveryone = ProAccess.proFreeForAll,
+  });
 
   static final instance = ProSubscriptionService();
 
@@ -19,17 +23,22 @@ class ProSubscriptionService {
   ProductDetails? _cachedProduct;
   var _listening = false;
 
-  /// Zdalna flaga `config/app_settings.freeProForEveryone`. Zakup Play zostaje.
+  /// Zdalna flaga `proFreeForAll` / `freeProForEveryone`. Zakup Play zostaje.
   bool freeProForEveryone;
+
+  bool get proFreeForAll => freeProForEveryone;
 
   Stream<ProEntitlement> get entitlements => _entitlements.stream;
 
-  /// Łączy zakup `lokalnie_pro_monthly` z trybem darmowego startu.
+  /// Jedyny gate PRO: darmowa flaga albo opłacona subskrypcja Play.
   static bool hasProAccess({
     required bool freeProForEveryone,
     required bool paidActive,
   }) {
-    return freeProForEveryone || paidActive;
+    return ProAccess.hasProAccess(
+      paidActive: paidActive,
+      proFreeForAll: freeProForEveryone,
+    );
   }
 
   bool isEffectivelyPro({
