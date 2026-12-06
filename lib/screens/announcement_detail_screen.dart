@@ -12,10 +12,12 @@ import '../utils/lending_reservation.dart';
 import '../utils/neighbor_contact.dart';
 import '../utils/neighbor_share.dart';
 import '../utils/relative_time.dart';
+import '../services/admin_access.dart';
 import '../widgets/announcement_contact_links.dart';
 import '../widgets/announcement_photo.dart';
 import '../widgets/announcement_reactions.dart';
 import '../widgets/app_page_route.dart';
+import '../widgets/confirm_delete_post_dialog.dart';
 import '../widgets/route_pop_scope.dart';
 import '../widgets/verified_neighbor_badge.dart';
 import 'photo_gallery_screen.dart';
@@ -155,29 +157,15 @@ class _AnnouncementDetailScreenState extends State<AnnouncementDetailScreen> {
   }
 
   Future<void> _confirmDelete(BuildContext context) async {
-    final shouldDelete = await showDialog<bool>(
-      context: context,
-      barrierDismissible: true,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Usunąć ogłoszenie?'),
-        content: Text(
-          'Ogłoszenie „${widget.announcement.title}” zostanie usunięte z tablicy.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Anuluj'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Usuń'),
-          ),
-        ],
-      ),
-    );
-    if (!context.mounted || shouldDelete != true) return;
+    final shouldDelete = await confirmDeletePost(context);
+    if (!context.mounted || !shouldDelete) return;
     widget.onDelete?.call();
   }
+
+  bool get _canAdminDelete =>
+      widget.onDelete != null &&
+      !widget.announcement.isMine &&
+      AdminAccess.canDeleteAnyAnnouncement;
 
   Future<void> _reportContent() async {
     final reason = await showAnnouncementReportDialog(context);
@@ -208,19 +196,24 @@ class _AnnouncementDetailScreenState extends State<AnnouncementDetailScreen> {
               onPressed: widget.onEdit,
               icon: const Icon(Icons.edit_outlined),
             ),
-          if (widget.onDelete != null)
+          if (widget.onDelete != null && widget.announcement.isMine)
             IconButton(
               key: const ValueKey('delete-own-announcement'),
               tooltip: 'Usuń ogłoszenie',
               onPressed: () => _confirmDelete(context),
               icon: const Icon(Icons.delete_outline),
             ),
-          if ((widget.onReport != null || widget.onBlockAuthor != null) &&
-              !widget.announcement.isMine)
+          if (((widget.onReport != null || widget.onBlockAuthor != null) &&
+                  !widget.announcement.isMine) ||
+              _canAdminDelete)
             PopupMenuButton<String>(
               key: const ValueKey('announcement-detail-safety'),
               tooltip: 'Więcej opcji',
               onSelected: (value) async {
+                if (value == 'admin-delete') {
+                  await _confirmDelete(context);
+                  return;
+                }
                 if (value == 'block') {
                   widget.onBlockAuthor?.call();
                   if (context.mounted) Navigator.of(context).pop();
@@ -242,6 +235,11 @@ class _AnnouncementDetailScreenState extends State<AnnouncementDetailScreen> {
                   const PopupMenuItem(
                     value: 'block',
                     child: Text('Zablokuj użytkownika'),
+                  ),
+                if (_canAdminDelete)
+                  const PopupMenuItem(
+                    value: 'admin-delete',
+                    child: Text('Usuń post (Admin)'),
                   ),
               ],
             ),

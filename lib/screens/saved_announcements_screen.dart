@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/announcement.dart';
+import '../services/admin_access.dart';
 import '../theme/widzew_ui.dart';
 import '../widgets/announcement_card.dart';
 import '../widgets/app_pull_refresh.dart';
@@ -18,6 +19,7 @@ class SavedAnnouncementsScreen extends StatelessWidget {
   final ValueChanged<Announcement>? onBlockAuthor;
   final void Function(Announcement announcement, String emoji)? onReact;
   final ValueChanged<Announcement>? onWriteToAuthor;
+  final ValueChanged<Announcement>? onDeleteAnnouncement;
   final Future<void> Function()? onRefresh;
   final VoidCallback? onBrowseBoard;
   final List<Widget>? appBarActions;
@@ -32,6 +34,7 @@ class SavedAnnouncementsScreen extends StatelessWidget {
     this.onBlockAuthor,
     this.onReact,
     this.onWriteToAuthor,
+    this.onDeleteAnnouncement,
     this.onRefresh,
     this.onBrowseBoard,
     this.appBarActions,
@@ -102,6 +105,12 @@ class SavedAnnouncementsScreen extends StatelessWidget {
                         onWriteToAuthor == null || announcement.isMine
                         ? null
                         : () => onWriteToAuthor!(announcement),
+                    onAdminDelete:
+                        onDeleteAnnouncement == null ||
+                            announcement.isMine ||
+                            !AdminAccess.canDeleteAnyAnnouncement
+                        ? null
+                        : () => onDeleteAnnouncement!(announcement),
                   );
                 },
               ),

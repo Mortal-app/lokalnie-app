@@ -9,6 +9,12 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == uid;
     }
 
+    function isAppAdmin() {
+      return signedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email == 'sfgame1818@gmail.com';
+    }
+
     // Flaga startu PRO i pola admina — tylko konsola, nigdy klient.
     function noRemoteLaunchFlag() {
       return !request.resource.data.keys().hasAny([
@@ -105,19 +111,13 @@ service cloud.firestore {
       allow update: if isOwner(resource.data.authorUid)
         && validAnnouncement()
         && resource.data.authorUid == request.resource.data.authorUid;
-      allow delete: if isOwner(resource.data.authorUid);
+      allow delete: if isOwner(resource.data.authorUid) || isAppAdmin();
     }
 
     match /content_reports/{reportId} {
       allow read: if isOwner(resource.data.reporterUid);
       allow create: if signedIn() && validContentReport();
       allow update, delete: if false;
-    }
-
-    function isAppAdmin() {
-      return signedIn()
-        && request.auth.token.email is string
-        && request.auth.token.email == 'sfgame1818@gmail.com';
     }
 
     function validFeedback() {

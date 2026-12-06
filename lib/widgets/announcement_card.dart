@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../models/announcement.dart';
 import '../models/borrow_terms.dart';
+import '../services/admin_access.dart';
 import '../theme/widzew_colors.dart';
 import '../theme/widzew_ui.dart';
 import '../screens/photo_gallery_screen.dart';
 import '../screens/report_announcement.dart';
 import '../utils/relative_time.dart';
+import 'confirm_delete_post_dialog.dart';
 import 'app_page_route.dart';
 import 'announcement_photo.dart';
 import 'announcement_reactions.dart';
@@ -21,6 +23,7 @@ class AnnouncementCard extends StatelessWidget {
   final VoidCallback? onBlockAuthor;
   final ValueChanged<String>? onReact;
   final VoidCallback? onWriteToAuthor;
+  final VoidCallback? onAdminDelete;
   final bool useHero;
   final bool compact;
 
@@ -34,9 +37,21 @@ class AnnouncementCard extends StatelessWidget {
     this.onBlockAuthor,
     this.onReact,
     this.onWriteToAuthor,
+    this.onAdminDelete,
     this.useHero = true,
     this.compact = false,
   });
+
+  bool get _canAdminDelete =>
+      onAdminDelete != null &&
+      !announcement.isMine &&
+      AdminAccess.canDeleteAnyAnnouncement;
+
+  bool get _showOverflowMenu {
+    if (_canAdminDelete) return true;
+    if (announcement.isMine) return false;
+    return onReport != null || onBlockAuthor != null;
+  }
 
   bool get _isAlert {
     final category = announcement.category.toLowerCase();
@@ -207,23 +222,27 @@ class AnnouncementCard extends StatelessWidget {
                         onPressed: () => _handleMenu(context, 'block'),
                         icon: const Icon(Icons.block, size: 20),
                       ),
-                    if ((onReport != null || onBlockAuthor != null) &&
-                        !announcement.isMine)
+                    if (_showOverflowMenu)
                       PopupMenuButton<String>(
                         key: ValueKey('announcement-safety-${announcement.heroTag}'),
                         tooltip: 'Więcej opcji',
                         padding: EdgeInsets.zero,
                         onSelected: (value) => _handleMenu(context, value),
                         itemBuilder: (context) => [
-                          if (onReport != null)
+                          if (onReport != null && !announcement.isMine)
                             const PopupMenuItem(
                               value: 'report',
                               child: Text('Zgłoś nadużycie'),
                             ),
-                          if (onBlockAuthor != null)
+                          if (onBlockAuthor != null && !announcement.isMine)
                             const PopupMenuItem(
                               value: 'block',
                               child: Text('Zablokuj użytkownika'),
+                            ),
+                          if (_canAdminDelete)
+                            const PopupMenuItem(
+                              value: 'admin-delete',
+                              child: Text('Usuń post (Admin)'),
                             ),
                         ],
                         icon: const Icon(Icons.more_vert, size: 20),
@@ -433,6 +452,13 @@ class AnnouncementCard extends StatelessWidget {
   }
 
   Future<void> _handleMenu(BuildContext context, String value) async {
+    if (value == 'admin-delete') {
+      if (!_canAdminDelete) return;
+      final confirmed = await confirmDeletePost(context);
+      if (!confirmed || !context.mounted) return;
+      onAdminDelete?.call();
+      return;
+    }
     if (value == 'block') {
       onBlockAuthor?.call();
       return;

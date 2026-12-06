@@ -26,6 +26,7 @@ import '../models/neighbor_hub.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/widzew_colors.dart';
 import '../theme/widzew_ui.dart';
+import '../services/admin_access.dart';
 import '../services/announcements_firestore.dart';
 import '../services/firebase_session.dart';
 import '../services/form_draft_store.dart';
@@ -107,6 +108,7 @@ class HomeScreen extends StatefulWidget {
   onReactAnnouncement;
   final VoidCallback? onOpenTradespersonCatalog;
   final ValueChanged<Announcement>? onWriteToAuthor;
+  final ValueChanged<Announcement>? onDeleteAnnouncement;
   final List<Widget>? appBarActions;
   final VoidCallback? onOpenSettings;
   final bool handleSystemBack;
@@ -171,6 +173,7 @@ class HomeScreen extends StatefulWidget {
     this.onReactAnnouncement,
     this.onOpenTradespersonCatalog,
     this.onWriteToAuthor,
+    this.onDeleteAnnouncement,
     this.appBarActions,
     this.onOpenSettings,
     this.handleSystemBack = true,
@@ -1348,6 +1351,12 @@ class _HomeScreenState extends State<HomeScreen> {
       onWriteToAuthor: widget.onWriteToAuthor == null || announcement.isMine
           ? null
           : () => widget.onWriteToAuthor!(announcement),
+      onAdminDelete:
+          widget.onDeleteAnnouncement == null ||
+              announcement.isMine ||
+              !AdminAccess.canDeleteAnyAnnouncement
+          ? null
+          : () => widget.onDeleteAnnouncement!(announcement),
     );
   }
 

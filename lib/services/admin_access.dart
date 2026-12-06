@@ -6,9 +6,12 @@ import 'firebase_session.dart';
 /// Ukryte narzędzia tylko dla konta deweloperskiego.
 class AdminAccess {
   static bool get isCurrentUser {
-    final email = _email()?.trim().toLowerCase() ?? '';
-    return email == AppInfo.adminEmail.toLowerCase();
+    final email = (_email() ?? '').trim().toLowerCase();
+    if (email.isEmpty) return false;
+    return email == AppInfo.adminEmail.trim().toLowerCase();
   }
+
+  static bool get canDeleteAnyAnnouncement => isCurrentUser;
 
   static String? _email() {
     try {

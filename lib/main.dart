@@ -562,6 +562,7 @@ import 'screens/neighborhood_services_screen.dart';
 import 'screens/qr_scan_screen.dart';
 import 'screens/saved_announcements_screen.dart';
 import 'services/announcement_storage.dart';
+import 'services/admin_access.dart';
 import 'services/announcements_firestore.dart';
 import 'services/app_image_picker.dart';
 import 'services/app_store.dart';
@@ -2035,6 +2036,7 @@ class _MainTabScreenState extends State<MainTabScreen>
           _openAddAnnouncement(category: Announcement.helpCategory),
       onRefresh: _reloadLists,
       onWriteToAuthor: _startChatWithAuthor,
+      onDeleteAnnouncement: _deleteAnnouncement,
       notificationRadius: _notificationRadius,
       notificationCategories: _notificationCategories,
       initialCategory: null,
@@ -2097,6 +2099,7 @@ class _MainTabScreenState extends State<MainTabScreen>
       onBlockAuthor: _blockAuthor,
       onReact: _reactAnnouncement,
       onWriteToAuthor: _startChatWithAuthor,
+      onDeleteAnnouncement: _deleteAnnouncement,
       onRefresh: _reloadLists,
       onBrowseBoard: _openHomeTab,
       appBarActions: chromeActions,
@@ -2518,10 +2521,10 @@ class _MainTabScreenState extends State<MainTabScreen>
                   unawaited(_editAnnouncement(opened));
                 }
               : null,
-          onDelete: opened.isMine
+          onDelete: opened.isMine || AdminAccess.canDeleteAnyAnnouncement
               ? () {
                   Navigator.of(context).pop();
-                  _deleteAnnouncement(opened);
+                  unawaited(_deleteAnnouncement(opened));
                 }
               : null,
         ),
@@ -8613,14 +8616,13 @@ class _MainTabScreenState extends State<MainTabScreen>
     return updated;
   }
 
-  void _deleteAnnouncement(Announcement announcement) {
+  Future<void> _deleteAnnouncement(Announcement announcement) async {
     setState(() {
       _announcements.removeWhere((item) => item.sameAs(announcement));
     });
     _persist();
-    if (!_inWidgetTest) {
-      unawaited(_deleteAnnouncementFromCloud(announcement));
-    }
+    if (_inWidgetTest) return;
+    await _deleteAnnouncementFromCloud(announcement);
   }
 
   void _votePoll(String pollId, int optionIndex) {
@@ -8740,13 +8742,19 @@ class _MainTabScreenState extends State<MainTabScreen>
   Future<void> _deleteAnnouncementFromCloud(Announcement announcement) async {
     try {
       await AnnouncementsFirestore.delete(announcement);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Ogłoszenie zostało usunięte')),
+        );
     } catch (error) {
       PrivacyLog.debug('Firestore announcement delete FAILED', error);
       if (!mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(content: Text(CloudErrorMessages.deleteFailed)),
+          SnackBar(content: Text(CloudErrorMessages.from(error))),
         );
     }
   }

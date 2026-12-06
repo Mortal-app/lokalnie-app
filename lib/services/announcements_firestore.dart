@@ -5,6 +5,7 @@ import '../models/announcement.dart';
 import '../utils/base64_image_cache.dart';
 import '../utils/flutter_runtime.dart';
 import '../utils/privacy_log.dart';
+import 'admin_access.dart';
 import 'firebase_session.dart';
 import 'firestore_write_limits.dart';
 
@@ -94,9 +95,15 @@ class AnnouncementsFirestore {
     return withUid.copyWith(id: ref.id, pendingSync: false);
   }
 
+  static bool canDeleteByCurrentUser(Announcement announcement) {
+    if (AdminAccess.canDeleteAnyAnnouncement) return true;
+    return isWritableByCurrentUser(announcement);
+  }
+
   static Future<void> delete(Announcement announcement) async {
     if (announcement.id.isEmpty) return;
-    if (announcement.authorUid.isNotEmpty && !isWritableByCurrentUser(announcement)) {
+    if (announcement.authorUid.isNotEmpty &&
+        !canDeleteByCurrentUser(announcement)) {
       PrivacyLog.debug('Firestore delete skipped: not owner');
       return;
     }
