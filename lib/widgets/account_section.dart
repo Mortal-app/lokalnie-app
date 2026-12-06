@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/email_auth_service.dart';
@@ -82,7 +83,10 @@ class _AccountSectionState extends State<AccountSection> {
     );
   }
 
-  Future<void> _run(Future<AuthActionResult> Function() action) async {
+  Future<void> _run(
+    Future<AuthActionResult> Function() action, {
+    bool saveAutofill = false,
+  }) async {
     if (_busy) return;
     setState(() {
       _busy = true;
@@ -96,6 +100,9 @@ class _AccountSectionState extends State<AccountSection> {
     });
     if (!result.ok) return;
     _persistRemembered();
+    if (saveAutofill) {
+      TextInput.finishAutofillContext(shouldSave: true);
+    }
     if (result.displayName.isNotEmpty) {
       widget.onDisplayName?.call(result.displayName);
     }
@@ -115,6 +122,7 @@ class _AccountSectionState extends State<AccountSection> {
             ? widget.currentDisplayName
             : _name.text,
       ),
+      saveAutofill: true,
     );
   }
 
@@ -124,6 +132,7 @@ class _AccountSectionState extends State<AccountSection> {
         email: _email.text,
         password: _password.text,
       ),
+      saveAutofill: true,
     );
   }
 
@@ -222,80 +231,89 @@ class _AccountSectionState extends State<AccountSection> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                TextField(
-                  key: const ValueKey('account-email-field'),
-                  controller: _email,
-                  keyboardType: TextInputType.emailAddress,
-                  autofillHints: const [AutofillHints.email],
-                  textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(
-                    labelText: context.tr('accountEmail'),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  key: const ValueKey('account-password-field'),
-                  controller: _password,
-                  obscureText: _obscure,
-                  autofillHints: const [AutofillHints.password],
-                  textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(
-                    labelText: context.tr('accountPassword'),
-                    suffixIcon: IconButton(
-                      tooltip: _obscure
-                          ? context.tr('accountShowPassword')
-                          : context.tr('accountHidePassword'),
-                      onPressed: () => setState(() => _obscure = !_obscure),
-                      icon: Icon(
-                        _obscure
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
+                AutofillGroup(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextField(
+                        key: const ValueKey('account-email-field'),
+                        controller: _email,
+                        keyboardType: TextInputType.emailAddress,
+                        autofillHints: const [AutofillHints.email],
+                        textInputAction: TextInputAction.next,
+                        decoration: InputDecoration(
+                          labelText: context.tr('accountEmail'),
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        key: const ValueKey('account-password-field'),
+                        controller: _password,
+                        obscureText: _obscure,
+                        autofillHints: const [AutofillHints.password],
+                        textInputAction: TextInputAction.next,
+                        decoration: InputDecoration(
+                          labelText: context.tr('accountPassword'),
+                          suffixIcon: IconButton(
+                            tooltip: _obscure
+                                ? context.tr('accountShowPassword')
+                                : context.tr('accountHidePassword'),
+                            onPressed: () =>
+                                setState(() => _obscure = !_obscure),
+                            icon: Icon(
+                              _obscure
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        key: const ValueKey('account-name-field'),
+                        controller: _name,
+                        textCapitalization: TextCapitalization.words,
+                        textInputAction: TextInputAction.done,
+                        decoration: InputDecoration(
+                          labelText: context.tr('accountDisplayName'),
+                        ),
+                      ),
+                      CheckboxListTile(
+                        key: const ValueKey('account-remember-login'),
+                        value: _remember,
+                        onChanged: _busy ? null : _onRememberChanged,
+                        dense: true,
+                        visualDensity: VisualDensity.compact,
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        title: Text(
+                          context.tr('accountRememberLogin'),
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ),
+                      if (_error != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          _error!,
+                          key: const ValueKey('account-error'),
+                          style: TextStyle(color: theme.colorScheme.error),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      FilledButton(
+                        key: const ValueKey('account-register-button'),
+                        onPressed:
+                            _busy ? null : () => unawaited(_register()),
+                        child: Text(context.tr('accountRegister')),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton(
+                        key: const ValueKey('account-login-button'),
+                        onPressed: _busy ? null : () => unawaited(_signIn()),
+                        child: Text(context.tr('accountLogin')),
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  key: const ValueKey('account-name-field'),
-                  controller: _name,
-                  textCapitalization: TextCapitalization.words,
-                  textInputAction: TextInputAction.done,
-                  decoration: InputDecoration(
-                    labelText: context.tr('accountDisplayName'),
-                  ),
-                ),
-                CheckboxListTile(
-                  key: const ValueKey('account-remember-login'),
-                  value: _remember,
-                  onChanged: _busy ? null : _onRememberChanged,
-                  dense: true,
-                  visualDensity: VisualDensity.compact,
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  title: Text(
-                    context.tr('accountRememberLogin'),
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    _error!,
-                    key: const ValueKey('account-error'),
-                    style: TextStyle(color: theme.colorScheme.error),
-                  ),
-                ],
-                const SizedBox(height: 12),
-                FilledButton(
-                  key: const ValueKey('account-register-button'),
-                  onPressed: _busy ? null : () => unawaited(_register()),
-                  child: Text(context.tr('accountRegister')),
-                ),
-                const SizedBox(height: 8),
-                OutlinedButton(
-                  key: const ValueKey('account-login-button'),
-                  onPressed: _busy ? null : () => unawaited(_signIn()),
-                  child: Text(context.tr('accountLogin')),
                 ),
               ] else ...[
                 if (_error != null) ...[
