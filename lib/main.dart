@@ -7724,7 +7724,6 @@ class _MainTabScreenState extends State<MainTabScreen>
           initial: _marketplace.account.card,
           onSave: (card) {
             if (!mounted) return;
-            final nipDigits = card.nip.replaceAll(RegExp(r'\D'), '');
             setState(() {
               _marketplace = _marketplace.copyWith(
                 account: _marketplace.account.copyWith(
@@ -7732,7 +7731,6 @@ class _MainTabScreenState extends State<MainTabScreen>
                       ? true
                       : _marketplace.account.isTradesperson,
                   card: card,
-                  companyVerified: nipDigits.length >= 10,
                 ),
               );
             });

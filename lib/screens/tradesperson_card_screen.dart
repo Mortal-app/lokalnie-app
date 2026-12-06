@@ -25,7 +25,6 @@ class _TradespersonCardScreenState extends State<TradespersonCardScreen>
   late final TextEditingController _description;
   late final TextEditingController _rate;
   late final TextEditingController _phone;
-  late final TextEditingController _nip;
   late String _trade;
 
   @override
@@ -35,7 +34,6 @@ class _TradespersonCardScreenState extends State<TradespersonCardScreen>
     _description = TextEditingController(text: widget.initial.description);
     _rate = TextEditingController(text: widget.initial.rateLabel);
     _phone = TextEditingController(text: widget.initial.phone);
-    _nip = TextEditingController(text: widget.initial.nip);
     _trade = TradespersonTrade.values.contains(widget.initial.trade)
         ? widget.initial.trade
         : '';
@@ -47,7 +45,6 @@ class _TradespersonCardScreenState extends State<TradespersonCardScreen>
     _description.dispose();
     _rate.dispose();
     _phone.dispose();
-    _nip.dispose();
     super.dispose();
   }
 
@@ -69,7 +66,7 @@ class _TradespersonCardScreenState extends State<TradespersonCardScreen>
             ? MoneyInput.asRateLabel(rateText)
             : rateText,
         phone: _phone.text.trim(),
-        nip: _nip.text.trim(),
+        nip: widget.initial.nip,
       );
       if (!card.isComplete) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -139,14 +136,6 @@ class _TradespersonCardScreenState extends State<TradespersonCardScreen>
             keyboardType: TextInputType.phone,
             decoration: const InputDecoration(
               labelText: 'Telefon (widoczny na wizytówce PRO)',
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _nip,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'NIP firmy (weryfikacja NIP / dowód)',
             ),
           ),
           const SizedBox(height: 24),
