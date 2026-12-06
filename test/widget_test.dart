@@ -1201,11 +1201,11 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
-      find.text('Duża czcionka / Tryb dla seniora'),
+      find.text('Duża czcionka'),
       250,
       scrollable: _scrollableIn('profile-list'),
     );
-    expect(find.text('Duża czcionka / Tryb dla seniora'), findsOneWidget);
+    expect(find.text('Duża czcionka'), findsOneWidget);
     expect(find.text('Tryb Kierowcy / Szybki Widok'), findsNothing);
     expect(find.textContaining('Wielkie przyciski'), findsNothing);
     expect(find.textContaining('alert drogowy'), findsNothing);
