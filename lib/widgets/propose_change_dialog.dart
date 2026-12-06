@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-import '../app_info.dart';
 import '../l10n/app_localizations.dart';
 import '../services/change_proposal_store.dart';
+import '../services/cloud_error_messages.dart';
+import '../services/feedback_firestore.dart';
 import 'dialog_text_owner.dart';
 
 class ProposeChangeDialog {
@@ -13,67 +13,113 @@ class ProposeChangeDialog {
     BuildContext context, {
     required String userName,
   }) async {
-    final sent = await showDialog<String>(
+    final messenger = ScaffoldMessenger.of(context);
+    final sent = await showDialog<bool>(
       context: context,
       barrierDismissible: true,
       builder: (dialogContext) => DialogTextOwner(
         builder: (dialogContext, controllers, focusNodes) {
-          final controller = controllers.first;
-          return AlertDialog(
-            title: Text(dialogContext.tr('proposeChangeTitle')),
-            content: TextField(
-              controller: controller,
-              focusNode: focusNodes.first,
-              maxLines: 5,
-              minLines: 3,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                hintText: dialogContext.tr('proposeChangeField'),
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => popDialogSafely(dialogContext),
-                child: Text(dialogContext.tr('cancel')),
-              ),
-              FilledButton(
-                onPressed: () {
-                  final text = controller.text.trim();
-                  if (text.isEmpty) return;
-                  popDialogSafely(dialogContext, text);
-                },
-                child: Text(dialogContext.tr('send')),
-              ),
-            ],
+          return _ProposeChangeAlert(
+            controller: controllers.first,
+            focusNode: focusNodes.first,
+            userName: userName,
+            messenger: messenger,
           );
         },
       ),
     );
     if (!context.mounted) return;
-    if (sent == null) return;
-    final text = sent.trim();
+    if (sent != true) return;
+    messenger.showSnackBar(
+      SnackBar(content: Text(context.tr('proposalSent'))),
+    );
+  }
+}
+
+class _ProposeChangeAlert extends StatefulWidget {
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final String userName;
+  final ScaffoldMessengerState messenger;
+
+  const _ProposeChangeAlert({
+    required this.controller,
+    required this.focusNode,
+    required this.userName,
+    required this.messenger,
+  });
+
+  @override
+  State<_ProposeChangeAlert> createState() => _ProposeChangeAlertState();
+}
+
+class _ProposeChangeAlertState extends State<_ProposeChangeAlert> {
+  var _sending = false;
+
+  Future<void> _send() async {
+    if (_sending) return;
+    final text = widget.controller.text.trim();
     if (text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      widget.messenger.showSnackBar(
         SnackBar(content: Text(context.tr('proposalEmpty'))),
       );
       return;
     }
-    await ChangeProposalStore.add(text, userName: userName);
-    final uri = Uri(
-      scheme: 'mailto',
-      path: AppInfo.adminEmail,
-      queryParameters: {
-        'subject': 'Propozycja zmiany — Lokalnie',
-        'body': '$userName:\n$text',
-      },
-    );
+    setState(() => _sending = true);
     try {
-      await launchUrl(uri);
-    } catch (_) {}
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(context.tr('proposalSent'))),
+      final saved = await FeedbackFirestore.submit(text);
+      if (!saved) {
+        if (!mounted) return;
+        setState(() => _sending = false);
+        widget.messenger.showSnackBar(
+          SnackBar(content: Text(context.tr('proposalEmpty'))),
+        );
+        return;
+      }
+      await ChangeProposalStore.add(text, userName: widget.userName);
+      if (!mounted) return;
+      popDialogSafely(context, true);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _sending = false);
+      widget.messenger.showSnackBar(
+        SnackBar(content: Text(CloudErrorMessages.from(error))),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(context.tr('proposeChangeTitle')),
+      content: TextField(
+        controller: widget.controller,
+        focusNode: widget.focusNode,
+        enabled: !_sending,
+        maxLines: 5,
+        minLines: 3,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: InputDecoration(
+          hintText: context.tr('proposeChangeField'),
+          border: const OutlineInputBorder(),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _sending ? null : () => popDialogSafely(context),
+          child: Text(context.tr('cancel')),
+        ),
+        FilledButton(
+          onPressed: _sending ? null : _send,
+          child: _sending
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(context.tr('send')),
+        ),
+      ],
     );
   }
 }

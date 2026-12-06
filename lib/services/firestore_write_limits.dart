@@ -16,6 +16,7 @@ class FirestoreWriteLimits {
   static const displayName = 80;
   static const authProvider = 40;
   static const chatMessage = 2000;
+  static const feedbackMessage = 2000;
   static const comments = 40;
   static const proProductId = 'lokalnie_pro_monthly';
 

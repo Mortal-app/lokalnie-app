@@ -113,6 +113,29 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    function validFeedback() {
+      let data = request.resource.data;
+      return noRemoteLaunchFlag()
+        && data.keys().hasOnly(['message', 'createdAt', 'userId', 'platform'])
+        && data.message is string
+        && data.message.size() > 0
+        && data.message.size() <= 2000
+        && data.platform == 'android'
+        && data.createdAt == request.time
+        && (data.userId == null
+          || (data.userId is string
+            && data.userId.size() > 0
+            && data.userId.size() <= 128
+            && signedIn()
+            && data.userId == request.auth.uid));
+    }
+
+    match /feedback/{feedbackId} {
+      allow read: if false;
+      allow create: if validFeedback();
+      allow update, delete: if false;
+    }
+
     function optionalProFields() {
       let data = request.resource.data;
       return (!('isPro' in data) || data.isPro is bool)
