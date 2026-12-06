@@ -107,7 +107,9 @@ service cloud.firestore {
 
     match /announcements/{announcementId} {
       allow read: if signedIn();
-      allow create: if signedIn() && validAnnouncement();
+      allow create: if signedIn()
+        && request.auth.token.email_verified == true
+        && validAnnouncement();
       allow update: if isOwner(resource.data.authorUid)
         && validAnnouncement()
         && resource.data.authorUid == request.resource.data.authorUid;

@@ -569,6 +569,7 @@ import 'services/app_store.dart';
 import 'services/cloud_error_messages.dart';
 import 'services/content_reports_firestore.dart';
 import 'services/email_auth_service.dart';
+import 'services/email_verification.dart';
 import 'services/google_auth_service.dart';
 import 'services/firebase_session.dart';
 import 'services/app_settings_firestore.dart';
@@ -591,6 +592,7 @@ import 'models/tradesperson_marketplace.dart';
 import 'services/network_gate.dart';
 import 'utils/neighbor_share.dart';
 import 'widgets/app_page_route.dart';
+import 'widgets/email_verification_panel.dart';
 import 'widgets/app_pull_refresh.dart';
 import 'widgets/main_chrome_actions.dart';
 import 'widgets/main_tab_switcher.dart';
@@ -8734,7 +8736,13 @@ class _MainTabScreenState extends State<MainTabScreen>
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(content: Text(CloudErrorMessages.from(error))),
+          SnackBar(
+            content: Text(
+              !EmailVerification.isEmailVerified
+                  ? CloudErrorMessages.emailUnverified
+                  : CloudErrorMessages.from(error),
+            ),
+          ),
         );
     }
   }
@@ -8781,6 +8789,15 @@ class _MainTabScreenState extends State<MainTabScreen>
   }
 
   void _commitLocalAnnouncement(Announcement announcement) {
+    if (!EmailVerification.canPublishAnnouncement) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(EmailVerification.blockedMessage)),
+        );
+      return;
+    }
     final body = '${announcement.title}\n${announcement.description}';
     if (!_allowBoardPublish(body)) return;
     final filter = ContentFilter.inspect(body);
@@ -9039,6 +9056,20 @@ class _MainTabScreenState extends State<MainTabScreen>
   }
 
   Future<void> _openAddAnnouncement({String? category}) async {
+    if (!EmailVerification.canPublishAnnouncement) {
+      if (!mounted) return;
+      if (EmailVerification.hasEmailToVerify) {
+        final verified = await showEmailVerificationDialog(context);
+        if (!verified || !mounted) return;
+      } else {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(content: Text(EmailVerification.guestMessage)),
+          );
+        return;
+      }
+    }
     final gate = BoardSafety.publishGate(
       BoardSafetyStore.publishTimes,
       bypass: _inWidgetTest,

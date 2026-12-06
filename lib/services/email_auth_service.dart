@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import '../utils/flutter_runtime.dart';
 import '../utils/privacy_log.dart';
+import 'email_verification.dart';
 import 'firebase_session.dart';
 import 'user_session_firestore.dart';
 
@@ -88,8 +89,11 @@ class EmailAuthService {
         email: trimmedEmail,
         displayName: name,
       );
+      final verify = await EmailVerification.sendIfNeeded();
       return AuthActionResult.success(
-        'Konto zostało utworzone. Możesz logować się na innych urządzeniach.',
+        verify.ok
+            ? 'Konto zostało utworzone. ${EmailVerification.sentMessage}'
+            : 'Konto zostało utworzone. ${verify.message}',
         displayName: name,
       );
     } on FirebaseAuthException catch (error) {
@@ -206,7 +210,7 @@ class EmailAuthService {
         : FirebaseSession.uid;
     FirebaseSession.applyLocalSession(uid: uid, email: email, anonymous: false);
     return AuthActionResult.success(
-      'Konto zostało utworzone. Możesz logować się na innych urządzeniach.',
+      'Konto zostało utworzone. ${EmailVerification.sentMessage}',
       displayName: displayName,
     );
   }

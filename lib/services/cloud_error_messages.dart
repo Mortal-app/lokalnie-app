@@ -6,6 +6,8 @@ class CloudErrorMessages {
       'Nie udało się wysłać danych. Spróbuj ponownie za chwilę.';
   static const permissionDenied =
       'Brak uprawnień do zapisu. Sprawdź logowanie i spróbuj ponownie.';
+  static const emailUnverified =
+      'Potwierdź adres e-mail, żeby dodać ogłoszenie. Kliknij link w wiadomości, potem Odśwież.';
   static const offline =
       'Brak połączenia z serwerem. Dane zostają zapisane na urządzeniu.';
   static const reportFailed =

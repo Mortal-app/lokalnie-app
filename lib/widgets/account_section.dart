@@ -5,9 +5,11 @@ import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/email_auth_service.dart';
+import '../services/email_verification.dart';
 import '../services/google_auth_service.dart';
 import '../services/login_remember_store.dart';
 import '../theme/widzew_ui.dart';
+import 'email_verification_panel.dart';
 
 class AccountSection extends StatefulWidget {
   final bool isAnonymous;
@@ -111,6 +113,9 @@ class _AccountSectionState extends State<AccountSection> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(result.message)));
+    if (EmailVerification.hasEmailToVerify) {
+      await showEmailVerificationDialog(context);
+    }
   }
 
   Future<void> _register() {
@@ -330,6 +335,15 @@ class _AccountSectionState extends State<AccountSection> {
                   onPressed: _busy ? null : () => unawaited(_signOut()),
                   child: Text(context.tr('accountLogout')),
                 ),
+                if (EmailVerification.hasEmailToVerify) ...[
+                  const SizedBox(height: 16),
+                  EmailVerificationPanel(
+                    onVerified: () {
+                      setState(() {});
+                      widget.onSessionChanged?.call();
+                    },
+                  ),
+                ],
               ],
             ],
           ),

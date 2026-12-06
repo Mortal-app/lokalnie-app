@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../models/announcement.dart';
 import '../services/announcement_storage.dart';
 import '../services/cloud_error_messages.dart';
+import '../services/email_verification.dart';
 import '../services/app_image_picker.dart';
 import '../services/board_safety.dart';
 import '../services/firestore_write_limits.dart';
@@ -18,6 +19,7 @@ import '../services/local_image_compressor.dart';
 import '../services/nominatim_places.dart';
 import '../theme/widzew_ui.dart';
 import '../widgets/announcement_photo.dart';
+import '../widgets/email_verification_panel.dart';
 import '../widgets/fade_slide_in.dart';
 import '../widgets/route_pop_scope.dart';
 
@@ -204,9 +206,21 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
     return Icons.campaign;
   }
 
-  bool get _publishLocked => _uploading || _publishGuard.isBusy;
+  bool get _needsEmailVerification =>
+      !_isEditing && !EmailVerification.canPublishAnnouncement;
+
+  bool get _publishLocked =>
+      _uploading || _publishGuard.isBusy || _needsEmailVerification;
 
   Future<void> _submit() async {
+    if (_needsEmailVerification) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(EmailVerification.blockedMessage)),
+        );
+      return;
+    }
     if (!_publishGuard.tryStart()) return;
     if (!_formKey.currentState!.validate()) {
       _publishGuard.finish();
@@ -419,6 +433,12 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
               bottom: WidzewUi.scrollBottom,
             ),
             children: [
+              if (_needsEmailVerification) ...[
+                EmailVerificationPanel(
+                  onVerified: () => setState(() {}),
+                ),
+                const SizedBox(height: 16),
+              ],
               TextFormField(
                 controller: _titleController,
                 maxLength: FirestoreWriteLimits.title,
