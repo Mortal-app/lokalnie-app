@@ -123,7 +123,7 @@ class _TradespersonSubscriptionScreenState
                   const SizedBox(height: 4),
                   Text(
                     widget.account.proFreeForAll
-                        ? 'Na start bez opłat. Docelowa cena sklepu: ${ProProduct.fallbackPriceLabel}.'
+                        ? 'Na start bez opłat. Docelowa oferta ${ProProduct.id}: ${ProProduct.fallbackPriceLabel}.'
                         : _offer.fromStore
                         ? 'Cena z Google Play Billing'
                         : 'Cena orientacyjna — oferta ${ProProduct.id} pojawi się w sklepie po publikacji w Play Console.',
