@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_info.dart';
+import '../services/admin_access.dart';
+import 'admin_feedback_screen.dart';
 import '../l10n/app_localizations.dart';
 import '../models/widzew_skin.dart';
 import '../services/app_system_settings.dart';
@@ -327,6 +329,21 @@ class SettingsScreen extends StatelessWidget {
             onTap: () => unawaited(_confirmDeleteAccount(context)),
           ),
           _SettingsHeader(context.tr('settingsSupport')),
+          if (AdminAccess.isCurrentUser)
+            ListTile(
+              key: const ValueKey('admin-feedback-settings-tile'),
+              leading: const Icon(Icons.lightbulb_outline),
+              title: const Text('Zgłoszenia / Pomysły (Admin)'),
+              subtitle: const Text('Ukryty podgląd zgłoszeń z żarówki'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.of(context).push(
+                  AppPageRoute<void>(
+                    builder: (_) => const AdminFeedbackScreen(),
+                  ),
+                );
+              },
+            ),
           ListTile(
             leading: const Icon(Icons.verified_outlined),
             title: Text(context.tr('appVersion')),

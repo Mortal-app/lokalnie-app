@@ -258,7 +258,7 @@ class AppStrings {
     'proposeChangeHint': 'Masz pomysł na ulepszenie?',
     'proposeChangeTitle': 'Masz pomysł na ulepszenie?',
     'proposeChangeField': 'Napisz krótko, co chciałbyś zmienić w aplikacji',
-    'proposalSent': 'Dziękujemy za sugestię!',
+    'proposalSent': 'Dziękujemy za pomysł!',
     'proposalEmpty': 'Wpisz krótką wiadomość, zanim wyślesz propozycję.',
     'changeAvatar': 'Zmień avatar',
     'avatarSheetTitle': 'Wybierz avatar',

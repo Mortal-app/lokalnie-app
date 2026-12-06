@@ -113,10 +113,22 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    function isAppAdmin() {
+      return signedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email == 'sfgame1818@gmail.com';
+    }
+
     function validFeedback() {
       let data = request.resource.data;
       return noRemoteLaunchFlag()
-        && data.keys().hasOnly(['message', 'createdAt', 'userId', 'platform'])
+        && data.keys().hasOnly([
+          'message',
+          'createdAt',
+          'userId',
+          'userEmail',
+          'platform'
+        ])
         && data.message is string
         && data.message.size() > 0
         && data.message.size() <= 2000
@@ -127,13 +139,21 @@ service cloud.firestore {
             && data.userId.size() > 0
             && data.userId.size() <= 128
             && signedIn()
-            && data.userId == request.auth.uid));
+            && data.userId == request.auth.uid))
+        && (data.userEmail == null
+          || (data.userEmail is string
+            && data.userEmail.size() > 0
+            && data.userEmail.size() <= 120
+            && signedIn()
+            && request.auth.token.email is string
+            && data.userEmail == request.auth.token.email));
     }
 
     match /feedback/{feedbackId} {
-      allow read: if false;
+      allow read: if isAppAdmin();
       allow create: if validFeedback();
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if isAppAdmin();
     }
 
     function optionalProFields() {

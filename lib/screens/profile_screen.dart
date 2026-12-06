@@ -26,6 +26,8 @@ import '../theme/widzew_ui.dart';
 import '../widgets/app_page_route.dart';
 import '../widgets/main_chrome_actions.dart';
 import '../utils/flutter_runtime.dart';
+import '../services/admin_access.dart';
+import 'admin_feedback_screen.dart';
 import 'my_announcements_screen.dart';
 import 'my_reports_screen.dart';
 import 'settings_screen.dart';
@@ -1485,6 +1487,26 @@ class ProfileScreen extends StatelessWidget {
                       subtitle: Text(context.tr('contentReviewHint')),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: onOpenContentReview,
+                    ),
+                  ),
+                if (AdminAccess.isCurrentUser)
+                  Card(
+                    margin: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+                    child: ListTile(
+                      key: const ValueKey('admin-feedback-tile'),
+                      leading: const Icon(Icons.lightbulb_outline),
+                      title: const Text('Zgłoszenia / Pomysły (Admin)'),
+                      subtitle: const Text(
+                        'Podgląd sugestii z żarówki — tylko dla Ciebie',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          AppPageRoute<void>(
+                            builder: (_) => const AdminFeedbackScreen(),
+                          ),
+                        );
+                      },
                     ),
                   ),
                 const SizedBox(height: 80),
