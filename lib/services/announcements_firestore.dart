@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/announcement.dart';
+import '../utils/base64_image_cache.dart';
 import '../utils/flutter_runtime.dart';
 import '../utils/privacy_log.dart';
 import 'firebase_session.dart';
@@ -10,7 +11,7 @@ import 'firestore_write_limits.dart';
 /// Kolekcja `announcements` — źródło tablicy w czasie rzeczywistym.
 class AnnouncementsFirestore {
   static const collection = 'announcements';
-  static const pageSize = 80;
+  static const pageSize = 30;
 
   static CollectionReference<Map<String, dynamic>> get _col =>
       FirebaseFirestore.instance.collection(collection);
@@ -44,7 +45,17 @@ class AnnouncementsFirestore {
           final items = <Announcement>[];
           for (final doc in snapshot.docs) {
             try {
-              items.add(fromDoc(doc));
+              final item = fromDoc(doc);
+              items.add(item);
+              final embedded = item.imageBase64;
+              if (embedded != null && embedded.isNotEmpty) {
+                Base64ImageCache.decodeFor(id: item.id, raw: embedded);
+              } else {
+                final url = item.imageUrl;
+                if (url != null && url.startsWith('data:image')) {
+                  Base64ImageCache.decodeFor(id: item.id, raw: url);
+                }
+              }
             } catch (error) {
               PrivacyLog.debug('Firestore skip ${doc.id}: $error');
             }

@@ -50,11 +50,11 @@ void main() {
     final watch = File(
       'lib/services/announcements_firestore.dart',
     ).readAsStringSync();
-    expect(watch, contains('static const pageSize = 80'));
+    expect(watch, contains('static const pageSize = 30'));
     expect(watch, contains('.limit(pageSize)'));
     expect(watch, contains("orderBy('publishedAt', descending: true)"));
     expect(watch, contains('asBroadcastStream()'));
-    expect(AnnouncementsFirestore.pageSize, 80);
+    expect(AnnouncementsFirestore.pageSize, 30);
     final cache = File(
       'lib/services/firestore_local_cache.dart',
     ).readAsStringSync();

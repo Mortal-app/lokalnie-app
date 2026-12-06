@@ -16,7 +16,7 @@ class _CachedThumb {
 /// Ten sam [Uint8List] i [MemoryImage] wracają przy kolejnym `decode`,
 /// więc lista nie dekoduje Base64 ani nie haszuje bajtów przy przewijaniu.
 class Base64ImageCache {
-  static const maxEntries = 32;
+  static const maxEntries = 40;
   static const maxBytes = 6 * 1024 * 1024;
 
   static final LinkedHashMap<String, _CachedThumb> _entries = LinkedHashMap();
@@ -36,13 +36,31 @@ class Base64ImageCache {
 
   static String keyFor(String raw) => '${raw.length}:${raw.hashCode}';
 
+  static String keyForAnnouncement({
+    required String id,
+    required String raw,
+  }) {
+    if (id.isNotEmpty) return 'id:$id:${raw.length}';
+    return keyFor(raw);
+  }
+
   static Uint8List? decode(String raw) => _entry(raw)?.bytes;
+
+  static Uint8List? decodeFor({required String id, required String raw}) =>
+      _entryWithKey(keyForAnnouncement(id: id, raw: raw), raw)?.bytes;
 
   static MemoryImage? imageOf(String raw) => _entry(raw)?.image;
 
+  static MemoryImage? imageFor({required String id, required String raw}) =>
+      _entryWithKey(keyForAnnouncement(id: id, raw: raw), raw)?.image;
+
   static _CachedThumb? _entry(String raw) {
     if (raw.isEmpty) return null;
-    final key = keyFor(raw);
+    return _entryWithKey(keyFor(raw), raw);
+  }
+
+  static _CachedThumb? _entryWithKey(String key, String raw) {
+    if (raw.isEmpty) return null;
     final cached = _entries.remove(key);
     if (cached != null) {
       _entries[key] = cached;

@@ -76,13 +76,13 @@ class AnnouncementPhoto extends StatelessWidget {
   static Uint8List? decodeBytes(Announcement announcement) {
     final raw = _raw(announcement);
     if (raw == null) return null;
-    return Base64ImageCache.decode(raw);
+    return Base64ImageCache.decodeFor(id: announcement.id, raw: raw);
   }
 
   static MemoryImage? providerOf(Announcement announcement) {
     final raw = _raw(announcement);
     if (raw == null) return null;
-    return Base64ImageCache.imageOf(raw);
+    return Base64ImageCache.imageFor(id: announcement.id, raw: raw);
   }
 
   static String? _raw(Announcement announcement) {

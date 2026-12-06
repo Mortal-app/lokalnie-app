@@ -203,10 +203,6 @@ class _HomeScreenState extends State<HomeScreen> {
   var _categorySwitchGen = 0;
   List<Announcement> _heldFeed = const [];
   Stream<List<Announcement>>? _liveBoard;
-  StreamSubscription<List<Announcement>>? _boardSub;
-  List<Announcement> _liveItems = const [];
-  var _boardLoading = false;
-  var _boardLoadError = false;
   var _visibleStamp = 0;
   List<Announcement> _visibleAnnouncements = const [];
 
@@ -222,8 +218,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     _scrollController.addListener(_onHomeScroll);
     if (!_isWidgetTest) {
-      _boardLoading = true;
-      unawaited(_listenLiveBoard());
+      unawaited(_prepareLiveBoard());
       _applyFilterDraft(FormDraftStore.peek(FormDraftStore.homeFilters));
       unawaited(_restoreHomeFilters());
       if (!_welcomeScheduled) {
@@ -354,35 +349,16 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _searchDebounce?.cancel();
-    unawaited(_boardSub?.cancel());
     _showScrollTop.dispose();
     _scrollController.dispose();
     _searchController.dispose();
     super.dispose();
   }
 
-  Future<void> _listenLiveBoard() async {
+  Future<void> _prepareLiveBoard() async {
     await FirebaseSession.ensureSignedIn();
     if (!mounted) return;
-    _liveBoard = AnnouncementsFirestore.watch();
-    _boardSub = _liveBoard!.listen(
-      (items) {
-        if (!mounted) return;
-        setState(() {
-          _liveItems = items;
-          _boardLoading = false;
-          _boardLoadError = false;
-          _visibleStamp = 0;
-        });
-      },
-      onError: (_) {
-        if (!mounted) return;
-        setState(() {
-          _boardLoading = false;
-          _boardLoadError = true;
-        });
-      },
-    );
+    setState(() => _liveBoard = AnnouncementsFirestore.watch());
   }
 
   Future<void> _refreshFeed() async {
@@ -837,19 +813,133 @@ class _HomeScreenState extends State<HomeScreen> {
     Object.hashAll(widget.favoriteStreets),
   );
 
-  List<Announcement> _mergedBoard() {
-    if (_liveItems.isEmpty) return widget.announcements;
-    return _mergeIncomingBoard(_liveItems);
+  List<Announcement> _mergedBoard([List<Announcement>? live]) {
+    if (live == null || live.isEmpty) return widget.announcements;
+    return _mergeIncomingBoard(live);
   }
 
-  List<Announcement> _ensureVisibleFeed() {
-    final merged = _mergedBoard();
+  List<Announcement> _ensureVisibleFeed([List<Announcement>? live]) {
+    final merged = _mergedBoard(live);
     final stamp = Object.hash(_boardStamp(merged), _filterStamp);
     if (stamp != _visibleStamp) {
       _visibleStamp = stamp;
       _visibleAnnouncements = _filterAndSortAnnouncements(merged);
     }
     return _paintFeed(_visibleAnnouncements);
+  }
+
+  Widget _boardFeedSliver(BuildContext context) {
+    if (_isWidgetTest) {
+      final visible = _ensureVisibleFeed();
+      if (visible.isEmpty) {
+        return SliverFillRemaining(
+          hasScrollBody: false,
+          child: EmptyAnnouncements(
+            message: _emptyMessage(context),
+            hint: _emptyHint(context),
+            fill: true,
+            onResetFilters: _hasActiveFilters ? _resetFilters : null,
+            onAddAnnouncement: _searchQuery.trim().isEmpty
+                ? widget.onAddAnnouncement
+                : null,
+          ),
+        );
+      }
+      return _feedBodySliver(visible);
+    }
+    return StreamBuilder<List<Announcement>>(
+      stream: _liveBoard,
+      initialData: widget.announcements,
+      builder: (context, snapshot) {
+        final visible = _ensureVisibleFeed(snapshot.data);
+        final loading = !_isWidgetTest &&
+            _liveBoard == null &&
+            visible.isEmpty;
+        return SliverMainAxisGroup(
+          slivers: [
+            if (snapshot.hasError && widget.isOnline)
+              SliverToBoxAdapter(
+                child: StatusBanner(
+                  icon: Icons.cloud_off_outlined,
+                  message: context.tr('boardLoadError'),
+                  color: const Color(0xFF6D4C41),
+                ),
+              ),
+            if (loading)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: SectionLoadingView(),
+              )
+            else if (visible.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: EmptyAnnouncements(
+                  message: _emptyMessage(context),
+                  hint: _emptyHint(context),
+                  fill: true,
+                  onResetFilters: _hasActiveFilters ? _resetFilters : null,
+                  onAddAnnouncement: _searchQuery.trim().isEmpty
+                      ? widget.onAddAnnouncement
+                      : null,
+                ),
+              )
+            else
+              _feedBodySliver(visible),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _feedBodySliver(List<Announcement> visible) {
+    if (_feedLayout == HomeFeedLayout.grid) {
+      return SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        sliver: SliverList(
+          delegate: SliverChildBuilderDelegate(
+            (context, rowIndex) {
+              final leftIndex = rowIndex * 2;
+              final rightIndex = leftIndex + 1;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: _homeAnnouncementCard(
+                        visible[leftIndex],
+                        compact: true,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: rightIndex < visible.length
+                          ? _homeAnnouncementCard(
+                              visible[rightIndex],
+                              compact: true,
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ),
+              );
+            },
+            childCount: (visible.length + 1) ~/ 2,
+            addAutomaticKeepAlives: false,
+            addRepaintBoundaries: true,
+          ),
+        ),
+      );
+    }
+    return SliverList(
+      delegate: SliverChildBuilderDelegate(
+        (context, index) => _homeAnnouncementCard(visible[index]),
+        childCount: visible.length,
+        addAutomaticKeepAlives: false,
+        addRepaintBoundaries: true,
+        findChildIndexCallback: (key) => _feedChildIndex(key, visible),
+      ),
+    );
   }
 
   int? _feedChildIndex(Key key, List<Announcement> items) {
@@ -1254,11 +1344,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final visibleAnnouncements = _ensureVisibleFeed();
-    final showBoardLoading =
-        !_isWidgetTest && _boardLoading && visibleAnnouncements.isEmpty;
-    final showBoardError =
-        !_isWidgetTest && _boardLoadError && widget.isOnline;
     return PopScope(
       canPop: !widget.handleSystemBack,
       onPopInvokedWithResult: (didPop, result) {
@@ -1332,12 +1417,6 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
             if (!widget.isOnline && widget.showOfflineBanner)
               const OfflineBanner(),
-            if (showBoardError)
-              StatusBanner(
-                icon: Icons.cloud_off_outlined,
-                message: context.tr('boardLoadError'),
-                color: const Color(0xFF6D4C41),
-              ),
             Expanded(
               child: ColoredBox(
                 key: const ValueKey('home-feed-host'),
@@ -1396,7 +1475,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             },
                           ),
                         ),
-                        _buildCategoryGrid(),
+                        RepaintBoundary(child: _buildCategoryGrid()),
                         const SizedBox(height: 8),
                         if (_isWidgetTest)
                           Builder(
@@ -1836,80 +1915,7 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 10),
                       ]),
                     ),
-                    if (showBoardLoading)
-                      const SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: SectionLoadingView(),
-                      )
-                    else if (visibleAnnouncements.isEmpty)
-                      SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: EmptyAnnouncements(
-                          message: _emptyMessage(context),
-                          hint: _emptyHint(context),
-                          fill: true,
-                          onResetFilters: _hasActiveFilters
-                              ? _resetFilters
-                              : null,
-                          onAddAnnouncement: _searchQuery.trim().isEmpty
-                              ? widget.onAddAnnouncement
-                              : null,
-                        ),
-                      )
-                    else if (_feedLayout == HomeFeedLayout.grid)
-                      SliverPadding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        sliver: SliverList(
-                          delegate: SliverChildBuilderDelegate(
-                            (context, rowIndex) {
-                              final leftIndex = rowIndex * 2;
-                              final rightIndex = leftIndex + 1;
-                              return Padding(
-                                padding: const EdgeInsets.only(bottom: 8),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Expanded(
-                                      child: _homeAnnouncementCard(
-                                        visibleAnnouncements[leftIndex],
-                                        compact: true,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child:
-                                          rightIndex <
-                                              visibleAnnouncements.length
-                                          ? _homeAnnouncementCard(
-                                              visibleAnnouncements[rightIndex],
-                                              compact: true,
-                                            )
-                                          : const SizedBox.shrink(),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
-                            childCount:
-                                (visibleAnnouncements.length + 1) ~/ 2,
-                            addAutomaticKeepAlives: false,
-                            addRepaintBoundaries: true,
-                          ),
-                        ),
-                      )
-                    else
-                      SliverList(
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) => _homeAnnouncementCard(
-                            visibleAnnouncements[index],
-                          ),
-                          childCount: visibleAnnouncements.length,
-                          addAutomaticKeepAlives: false,
-                          addRepaintBoundaries: true,
-                          findChildIndexCallback: (key) =>
-                              _feedChildIndex(key, visibleAnnouncements),
-                        ),
-                      ),
+                    _boardFeedSliver(context),
                     if (_isWidgetTest)
                       SliverToBoxAdapter(
                         child: Column(
