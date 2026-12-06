@@ -708,7 +708,7 @@ void main() {
       );
       await _tapVisible(tester, find.text('Chcę pakiet PRO'));
       expect(find.text('Abonament Fachowca'), findsOneWidget);
-      expect(find.text(ProProduct.fallbackPriceLabel), findsOneWidget);
+      expect(find.text(ProProduct.freePriceLabel), findsOneWidget);
       expect(find.textContaining(ProProduct.id), findsOneWidget);
     });
 

@@ -178,7 +178,7 @@ void main() {
     expect(find.text('Status: aktywne'), findsOneWidget);
     expect(find.byKey(const ValueKey('free-pro-launch-banner')), findsOneWidget);
     expect(find.text(AppRemoteSettings.launchBanner), findsOneWidget);
-    expect(find.text(ProProduct.fallbackPriceLabel), findsOneWidget);
+    expect(find.text(ProProduct.freePriceLabel), findsOneWidget);
     expect(find.textContaining(ProProduct.id), findsOneWidget);
     expect(find.text('Przywróć zakupy'), findsOneWidget);
     expect(find.text('Aktywuj abonament PRO'), findsNothing);

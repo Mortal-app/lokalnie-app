@@ -117,14 +117,16 @@ class _TradespersonSubscriptionScreenState
                     )
                   else
                     Text(
-                      _offer.priceLabel,
+                      widget.account.proFreeForAll
+                          ? ProProduct.displayedPriceLabel(proFreeForAll: true)
+                          : _offer.priceLabel,
                       key: const ValueKey('pro-price-label'),
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
                   const SizedBox(height: 4),
                   Text(
                     widget.account.proFreeForAll
-                        ? 'Aktualnie 0 zł — PRO jest darmowe dla wszystkich. Cena sklepu będzie obowiązywać, gdy wróci płatny abonament.'
+                        ? 'Na start bez opłat. Docelowa cena sklepu: ${ProProduct.fallbackPriceLabel}.'
                         : _offer.fromStore
                         ? 'Cena z Google Play Billing'
                         : 'Cena orientacyjna — oferta ${ProProduct.id} pojawi się w sklepie po publikacji w Play Console.',

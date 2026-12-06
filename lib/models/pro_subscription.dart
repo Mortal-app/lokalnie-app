@@ -2,6 +2,11 @@
 class ProProduct {
   static const id = 'lokalnie_pro_monthly';
   static const fallbackPriceLabel = '19,99 zł / miesiąc';
+  static const freePriceLabel = '0 zł / miesiąc';
+
+  static String displayedPriceLabel({required bool proFreeForAll}) {
+    return proFreeForAll ? freePriceLabel : fallbackPriceLabel;
+  }
   static const fallbackTitle = 'Lokalnie PRO — fachowiec';
   static const fallbackDescription =
       'Miesięczny abonament katalogu fachowców: wizytówka, numer telefonu, giełda zleceń i odznaka zaufania.';
