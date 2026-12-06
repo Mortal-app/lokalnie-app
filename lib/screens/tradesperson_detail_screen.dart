@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../models/tradesperson_marketplace.dart';
 import '../theme/widzew_ui.dart';
@@ -77,6 +78,16 @@ class _TradespersonDetailScreenState extends State<TradespersonDetailScreen> {
     final rating = sum / _reviews.length;
     final positive = _reviews.where((item) => item.isPositive).length;
     return rating > 4.8 && positive >= 5;
+  }
+
+  Future<void> _openLink(String raw) async {
+    final href = TradespersonCard.normalizeLink(raw);
+    if (href.isEmpty) return;
+    final uri = Uri.tryParse(href);
+    if (uri == null) return;
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {}
   }
 
   Future<void> _addReview() async {
@@ -293,6 +304,22 @@ class _TradespersonDetailScreenState extends State<TradespersonDetailScreen> {
                   ],
                 ),
               ),
+            ),
+          if (listing.website.trim().isNotEmpty)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.language_outlined),
+              title: const Text('Strona WWW'),
+              subtitle: Text(listing.website),
+              onTap: () => _openLink(listing.website),
+            ),
+          if (listing.socialUrl.trim().isNotEmpty)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.share_outlined),
+              title: const Text('Social media'),
+              subtitle: Text(listing.socialUrl),
+              onTap: () => _openLink(listing.socialUrl),
             ),
           if (!listing.isMine) ...[
             const SizedBox(height: 16),

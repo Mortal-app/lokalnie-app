@@ -102,7 +102,8 @@ class TradespersonCard {
   final String description;
   final String rateLabel;
   final String phone;
-  final String nip;
+  final String website;
+  final String socialUrl;
 
   const TradespersonCard({
     this.displayName = '',
@@ -110,8 +111,22 @@ class TradespersonCard {
     this.description = '',
     this.rateLabel = '',
     this.phone = '',
-    this.nip = '',
+    this.website = '',
+    this.socialUrl = '',
   });
+
+  static String normalizeLink(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return '';
+    final lower = trimmed.toLowerCase();
+    if (lower.startsWith('http://') || lower.startsWith('https://')) {
+      return trimmed;
+    }
+    if (trimmed.contains('.') && !trimmed.contains(' ')) {
+      return 'https://$trimmed';
+    }
+    return trimmed;
+  }
 
   bool get hasTrade => trade.trim().isNotEmpty;
 
@@ -126,7 +141,8 @@ class TradespersonCard {
     String? description,
     String? rateLabel,
     String? phone,
-    String? nip,
+    String? website,
+    String? socialUrl,
   }) {
     return TradespersonCard(
       displayName: displayName ?? this.displayName,
@@ -134,7 +150,8 @@ class TradespersonCard {
       description: description ?? this.description,
       rateLabel: rateLabel ?? this.rateLabel,
       phone: phone ?? this.phone,
-      nip: nip ?? this.nip,
+      website: website ?? this.website,
+      socialUrl: socialUrl ?? this.socialUrl,
     );
   }
 
@@ -144,7 +161,8 @@ class TradespersonCard {
     'description': description,
     'rateLabel': rateLabel,
     'phone': phone,
-    'nip': nip,
+    'website': website,
+    'socialUrl': socialUrl,
   };
 
   factory TradespersonCard.fromJson(Map<String, dynamic>? json) {
@@ -155,7 +173,8 @@ class TradespersonCard {
       description: json['description'] as String? ?? '',
       rateLabel: json['rateLabel'] as String? ?? '',
       phone: json['phone'] as String? ?? '',
-      nip: json['nip'] as String? ?? '',
+      website: json['website'] as String? ?? '',
+      socialUrl: json['socialUrl'] as String? ?? '',
     );
   }
 }
@@ -324,6 +343,8 @@ class TradespersonListing {
   final String description;
   final String rateLabel;
   final String phone;
+  final String website;
+  final String socialUrl;
   final String subDistrict;
   final bool verified;
   final bool isPro;
@@ -341,6 +362,8 @@ class TradespersonListing {
     required this.description,
     required this.rateLabel,
     required this.phone,
+    this.website = '',
+    this.socialUrl = '',
     required this.subDistrict,
     this.verified = true,
     bool isPro = true,
@@ -865,6 +888,8 @@ class TradespersonCatalog {
             ? 'stawka do uzupełnienia'
             : account.card.rateLabel,
         phone: account.card.phone,
+        website: account.card.website,
+        socialUrl: account.card.socialUrl,
         subDistrict: 'Twoja okolica',
         verified: account.isProActive,
         isPro: account.isProActive,
