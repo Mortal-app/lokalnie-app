@@ -795,6 +795,7 @@ class _MainTabScreenState extends State<MainTabScreen>
   late List<NeighborMessage> _messages;
   String? _activeConversationId;
   final Set<String> _chromeReadKeys = {};
+  final Set<String> _chromeDismissedKeys = {};
   late NotificationRadius _notificationRadius;
   late List<String> _notificationCategories;
   late bool _seniorMode;
@@ -1877,6 +1878,7 @@ class _MainTabScreenState extends State<MainTabScreen>
       favoriteStreets: _favoriteStreets,
       mediaOutages: _mediaOutages,
       readKeys: _chromeReadKeys,
+      dismissedKeys: _chromeDismissedKeys,
     );
   }
 
@@ -1898,20 +1900,59 @@ class _MainTabScreenState extends State<MainTabScreen>
       AppPageRoute<void>(
         builder: (_) => NotificationCenterScreen(
           notifications: _chromeNotifications,
-          onOpenNotification: (notification) {
-            setState(() => _chromeReadKeys.add(notification.readKey));
-            notification.openChromeTarget(
-              onOpenAnnouncement: _openAnnouncementDetails,
-              onOpenMessages: _openMessagesTab,
-              onOpenMediaOutages: _openMediaOutages,
-              onOpenInfrastructure: _openInfrastructure,
-              onOpenCrossingReports: _openCrossingReports,
-              onOpenNeighborHub: _openNeighborHub,
+          onOpenNotification: _openChromeNotification,
+          onDismiss: (notification) {
+            setState(
+              () => _chromeDismissedKeys.add(notification.readKey),
             );
+          },
+          onClearAll: () {
+            setState(() {
+              for (final item in _chromeNotifications) {
+                _chromeDismissedKeys.add(item.readKey);
+              }
+            });
           },
         ),
       ),
     );
+  }
+
+  Future<bool> _openChromeNotification(
+    NeighborhoodNotification notification,
+  ) async {
+    setState(() => _chromeReadKeys.add(notification.readKey));
+    final linked = notification.announcement;
+    if (linked != null) {
+      final live = await _resolveChromeAnnouncement(linked);
+      if (!mounted) return false;
+      if (live == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('To ogłoszenie nie jest już dostępne'),
+          ),
+        );
+        setState(() => _chromeDismissedKeys.add(notification.readKey));
+        return false;
+      }
+      _openAnnouncementDetails(live);
+      return true;
+    }
+    notification.openChromeTarget(
+      onOpenAnnouncement: _openAnnouncementDetails,
+      onOpenMessages: _openMessagesTab,
+      onOpenMediaOutages: _openMediaOutages,
+      onOpenInfrastructure: _openInfrastructure,
+      onOpenCrossingReports: _openCrossingReports,
+      onOpenNeighborHub: _openNeighborHub,
+    );
+    return true;
+  }
+
+  Future<Announcement?> _resolveChromeAnnouncement(Announcement item) async {
+    final onBoard = notificationAnnouncementIsLive(item, _feedAnnouncements);
+    if (item.id.isEmpty) return onBoard ? item : null;
+    return AnnouncementsFirestore.fetchIfAlive(item);
   }
 
   void _openChromeSettings() {

@@ -220,9 +220,9 @@ void main() {
       find.text('Nowe ogłoszenie w Twojej okolicy'),
       findsOneWidget,
     );
-    expect(find.text('Prace serwisowe na osiedlu'), findsOneWidget);
-    expect(find.text('Uwaga: utrudnienia na ul. Parkowa'), findsOneWidget);
-    expect(find.text('Nowa wiadomość od sąsiada'), findsOneWidget);
+    expect(find.text('Prace serwisowe na osiedlu'), findsNothing);
+    expect(find.text('Uwaga: utrudnienia na ul. Parkowa'), findsNothing);
+    expect(find.text('Nowa wiadomość od sąsiada'), findsNothing);
   }, skip: true);
 
   testWidgets('home view toggles sort direction', (WidgetTester tester) async {

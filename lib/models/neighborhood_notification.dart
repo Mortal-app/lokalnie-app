@@ -98,6 +98,20 @@ class NeighborhoodNotification {
   }
 }
 
+bool notificationAnnouncementIsLive(
+  Announcement item,
+  List<Announcement> board,
+) {
+  if (item.title.trim().isEmpty) return false;
+  return board.any(
+    (candidate) =>
+        (item.id.isNotEmpty && candidate.id == item.id) ||
+        candidate.sameAs(item) ||
+        (candidate.title == item.title &&
+            candidate.publishedAt == item.publishedAt),
+  );
+}
+
 List<NeighborhoodNotification> buildChromeNotifications({
   required List<Announcement> announcements,
   required String userSubDistrict,
@@ -108,6 +122,7 @@ List<NeighborhoodNotification> buildChromeNotifications({
   List<String> favoriteStreets = const [],
   List<MediaOutage> mediaOutages = const [],
   Set<String> readKeys = const {},
+  Set<String> dismissedKeys = const {},
 }) {
   final items = LocalNotificationMock.build(
     announcements: announcements,
@@ -130,13 +145,16 @@ List<NeighborhoodNotification> buildChromeNotifications({
     );
   }
   items.sort((first, second) => second.createdAt.compareTo(first.createdAt));
-  return items
-      .map(
-        (item) => item.copyWith(
-          isRead: item.isRead || readKeys.contains(item.readKey),
-        ),
-      )
-      .toList();
+  return [
+    for (final item in items)
+      if (!dismissedKeys.contains(item.readKey) &&
+          (item.announcement == null ||
+              notificationAnnouncementIsLive(
+                item.announcement!,
+                announcements,
+              )))
+        item.copyWith(isRead: item.isRead || readKeys.contains(item.readKey)),
+  ];
 }
 
 class LocalNotificationMock {
@@ -232,34 +250,6 @@ class LocalNotificationMock {
             createdAt: newest.publishedAt,
             icon: Icons.campaign_outlined,
             announcement: newest,
-          ),
-        );
-      }
-
-      if (categoryFilters.isEmpty) {
-        items.add(
-          NeighborhoodNotification(
-            title: 'Prace serwisowe na osiedlu',
-            body: 'Zaplanowane prace na $userSubDistrict. Sprawdź ogłoszenia.',
-            createdAt: DateTime(2026, 10, 13, 8),
-            icon: Icons.handyman_outlined,
-          ),
-        );
-        items.add(
-          NeighborhoodNotification(
-            title: 'Uwaga: utrudnienia na ul. Parkowa',
-            body:
-                'Objazdy i utrudnienia w rejonie $userSubDistrict. Zachowaj ostrożność.',
-            createdAt: DateTime(2026, 10, 13, 7, 45),
-            icon: Icons.warning_amber_rounded,
-          ),
-        );
-        items.add(
-          NeighborhoodNotification(
-            title: 'Nowa wiadomość od sąsiada',
-            body: 'Sąsiad czeka na Twoją odpowiedź w wątku ogłoszenia.',
-            createdAt: DateTime(2026, 10, 13, 12, 10),
-            icon: Icons.chat_bubble_outline,
           ),
         );
       }

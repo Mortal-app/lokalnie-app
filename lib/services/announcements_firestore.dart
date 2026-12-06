@@ -119,11 +119,42 @@ class AnnouncementsFirestore {
     }
   }
 
+  static Future<Announcement?> fetchIfAlive(Announcement item) async {
+    if (item.title.trim().isEmpty) return null;
+    if (isFlutterWidgetTest) return item;
+    final id = item.id.trim();
+    if (id.isEmpty) return item;
+    try {
+      final snap = await _col.doc(id).get();
+      return fromDocument(snap);
+    } catch (error) {
+      PrivacyLog.debug('Firestore fetchIfAlive FAILED', error);
+      return item;
+    }
+  }
+
+  static Announcement? fromDocument(
+    DocumentSnapshot<Map<String, dynamic>> doc,
+  ) {
+    if (!doc.exists) return null;
+    final raw = doc.data();
+    if (raw == null) return null;
+    final item = _fromData(doc.id, raw);
+    if (item.title.trim().isEmpty && item.description.trim().isEmpty) {
+      return null;
+    }
+    return item;
+  }
+
   static Announcement fromDoc(
     QueryDocumentSnapshot<Map<String, dynamic>> doc,
   ) {
-    final data = Map<String, dynamic>.from(doc.data());
-    data['id'] = doc.id;
+    return _fromData(doc.id, doc.data());
+  }
+
+  static Announcement _fromData(String id, Map<String, dynamic> source) {
+    final data = Map<String, dynamic>.from(source);
+    data['id'] = id;
     final published = data['publishedAt'];
     if (published is Timestamp) {
       data['publishedAt'] = published.toDate().toIso8601String();
@@ -135,7 +166,7 @@ class AnnouncementsFirestore {
     final item = Announcement.fromJson(data);
     final uid = FirebaseSession.uid;
     return item.copyWith(
-      id: doc.id,
+      id: id,
       isMine: item.authorUid.isNotEmpty && item.authorUid == uid,
     );
   }

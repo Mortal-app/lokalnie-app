@@ -194,6 +194,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Timer? _searchDebounce;
   HomeFeedLayout _feedLayout = HomeFeedLayout.list;
   final Set<String> _readNotificationKeys = {};
+  final Set<String> _dismissedNotificationKeys = {};
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _feedSectionKey = GlobalKey();
@@ -402,6 +403,42 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Future<bool> _openNotificationFromInbox(
+    NeighborhoodNotification notification,
+  ) async {
+    setState(() => _readNotificationKeys.add(notification.readKey));
+    final linked = notification.announcement;
+    if (linked != null) {
+      final live = await _resolveNotificationAnnouncement(linked);
+      if (!mounted) return false;
+      if (live == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('To ogłoszenie nie jest już dostępne'),
+          ),
+        );
+        setState(() => _dismissedNotificationKeys.add(notification.readKey));
+        return false;
+      }
+      widget.onOpenAnnouncement(live);
+      return true;
+    }
+    _openNotificationTarget(notification);
+    return true;
+  }
+
+  Future<Announcement?> _resolveNotificationAnnouncement(
+    Announcement item,
+  ) async {
+    final onBoard = notificationAnnouncementIsLive(
+      item,
+      widget.announcements,
+    );
+    if (item.id.isEmpty) return onBoard ? item : null;
+    final cloud = await AnnouncementsFirestore.fetchIfAlive(item);
+    return cloud;
+  }
+
   void _openNotificationTarget(NeighborhoodNotification notification) {
     notification.openChromeTarget(
       onOpenAnnouncement: widget.onOpenAnnouncement,
@@ -418,9 +455,18 @@ class _HomeScreenState extends State<HomeScreen> {
       AppPageRoute<void>(
         builder: (_) => NotificationCenterScreen(
           notifications: _notifications,
-          onOpenNotification: (notification) {
-            setState(() => _readNotificationKeys.add(notification.readKey));
-            _openNotificationTarget(notification);
+          onOpenNotification: _openNotificationFromInbox,
+          onDismiss: (notification) {
+            setState(
+              () => _dismissedNotificationKeys.add(notification.readKey),
+            );
+          },
+          onClearAll: () {
+            setState(() {
+              for (final item in _notifications) {
+                _dismissedNotificationKeys.add(item.readKey);
+              }
+            });
           },
         ),
       ),
@@ -978,6 +1024,7 @@ class _HomeScreenState extends State<HomeScreen> {
       favoriteStreets: widget.favoriteStreets,
       mediaOutages: widget.mediaOutages,
       readKeys: _readNotificationKeys,
+      dismissedKeys: _dismissedNotificationKeys,
     );
   }
 

@@ -87,7 +87,7 @@ void main() {
     await tester.tap(find.byKey(MainChromeActions.notificationsKey));
     await tester.pumpAndSettle();
     expect(find.text('Powiadomienia'), findsOneWidget);
-    expect(find.text('Prace serwisowe na osiedlu'), findsOneWidget);
+    expect(find.text('Prace serwisowe na osiedlu'), findsNothing);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 

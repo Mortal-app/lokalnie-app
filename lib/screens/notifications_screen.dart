@@ -8,12 +8,16 @@ import '../widgets/route_pop_scope.dart';
 
 class NotificationCenterScreen extends StatefulWidget {
   final List<NeighborhoodNotification> notifications;
-  final ValueChanged<NeighborhoodNotification> onOpenNotification;
+  final Future<bool> Function(NeighborhoodNotification) onOpenNotification;
+  final ValueChanged<NeighborhoodNotification>? onDismiss;
+  final VoidCallback? onClearAll;
 
   const NotificationCenterScreen({
     super.key,
     required this.notifications,
     required this.onOpenNotification,
+    this.onDismiss,
+    this.onClearAll,
   });
 
   @override
@@ -30,8 +34,27 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
     _notifications = List.of(widget.notifications);
   }
 
-  void _open(NeighborhoodNotification notification) {
+  @override
+  void didUpdateWidget(covariant NotificationCenterScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.notifications, widget.notifications)) {
+      _notifications = List.of(widget.notifications);
+    }
+  }
+
+  Future<void> _open(NeighborhoodNotification notification) async {
+    final opened = await widget.onOpenNotification(
+      notification.copyWith(isRead: true),
+    );
+    if (!mounted) return;
     setState(() {
+      if (!opened) {
+        _notifications = [
+          for (final item in _notifications)
+            if (item.readKey != notification.readKey) item,
+        ];
+        return;
+      }
       _notifications = [
         for (final item in _notifications)
           if (item.readKey == notification.readKey)
@@ -40,7 +63,21 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
             item,
       ];
     });
-    widget.onOpenNotification(notification.copyWith(isRead: true));
+  }
+
+  void _dismiss(NeighborhoodNotification notification) {
+    setState(() {
+      _notifications = [
+        for (final item in _notifications)
+          if (item.readKey != notification.readKey) item,
+      ];
+    });
+    widget.onDismiss?.call(notification);
+  }
+
+  void _clearAll() {
+    setState(() => _notifications = []);
+    widget.onClearAll?.call();
   }
 
   @override
@@ -49,6 +86,13 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
       appBar: AppBar(
         leading: const AppBarBackButton(),
         title: const Text('Powiadomienia'),
+        actions: [
+          if (_notifications.isNotEmpty)
+            TextButton(
+              onPressed: _clearAll,
+              child: const Text('Wyczyść'),
+            ),
+        ],
       ),
       body: _notifications.isEmpty
           ? const EmptyAnnouncements(
@@ -67,38 +111,54 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
               itemBuilder: (context, index) {
                 final notification = _notifications[index];
                 final isRead = notification.isRead;
-                return Card(
-                  elevation: 0,
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 5,
+                return Dismissible(
+                  key: ValueKey('notice-${notification.readKey}'),
+                  direction: DismissDirection.endToStart,
+                  onDismissed: (_) => _dismiss(notification),
+                  background: const ColoredBox(
+                    color: Color(0xFFD32F2F),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Padding(
+                        padding: EdgeInsets.only(right: 20),
+                        child: Icon(Icons.delete_outline, color: Colors.white),
+                      ),
+                    ),
                   ),
-                  color: isRead
-                      ? Colors.grey.shade100
-                      : const Color(0xFFFFF3E0),
-                  child: ListTile(
-                    leading: Icon(
-                      notification.icon,
-                      color: isRead ? Colors.grey : const Color(0xFFE65100),
+                  child: Card(
+                    elevation: 0,
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 5,
                     ),
-                    title: Text(
-                      notification.title,
-                      style: TextStyle(
-                        color: isRead
-                            ? WidzewColors.inkMuted
-                            : WidzewColors.ink,
-                        fontWeight: isRead ? FontWeight.w400 : FontWeight.w600,
+                    color: isRead
+                        ? Colors.grey.shade100
+                        : const Color(0xFFFFF3E0),
+                    child: ListTile(
+                      leading: Icon(
+                        notification.icon,
+                        color: isRead ? Colors.grey : const Color(0xFFE65100),
                       ),
-                    ),
-                    subtitle: Text(
-                      notification.body,
-                      style: TextStyle(
-                        color: isRead
-                            ? WidzewColors.inkMuted
-                            : WidzewColors.ink,
+                      title: Text(
+                        notification.title,
+                        style: TextStyle(
+                          color: isRead
+                              ? WidzewColors.inkMuted
+                              : WidzewColors.ink,
+                          fontWeight:
+                              isRead ? FontWeight.w400 : FontWeight.w600,
+                        ),
                       ),
+                      subtitle: Text(
+                        notification.body,
+                        style: TextStyle(
+                          color: isRead
+                              ? WidzewColors.inkMuted
+                              : WidzewColors.ink,
+                        ),
+                      ),
+                      onTap: () => _open(notification),
                     ),
-                    onTap: () => _open(notification),
                   ),
                 );
               },
