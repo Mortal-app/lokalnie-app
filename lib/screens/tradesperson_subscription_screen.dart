@@ -12,14 +12,12 @@ class TradespersonSubscriptionScreen extends StatefulWidget {
   final TradespersonAccount account;
   final VoidCallback onRenew;
   final VoidCallback? onRestore;
-  final ValueChanged<bool> onListingPublishedChanged;
   final ProOffer? offer;
 
   const TradespersonSubscriptionScreen({
     super.key,
     required this.account,
     required this.onRenew,
-    required this.onListingPublishedChanged,
     this.onRestore,
     this.offer,
   });
@@ -156,24 +154,6 @@ class _TradespersonSubscriptionScreenState
             widget.account.proFreeForAll
                 ? 'Teraz możesz publikować ofertę w katalogu i udostępniać numer telefonu bez opłat. Wystarczy uzupełniona wizytówka. Płatna subskrypcja Google Play zostaje w aplikacji na później — bez prowizji od zleceń.'
                 : 'Tylko fachowcy z aktywnym abonamentem mogą publikować oferty w katalogu usług i udostępniać bezpośredni numer telefonu. Płatność idzie przez oficjalny Google Play Billing — bez prowizji od zleceń.',
-          ),
-          const SizedBox(height: 16),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Publikuj ofertę w katalogu'),
-            subtitle: Text(
-              widget.account.canPublishListing
-                  ? 'Wizytówka kompletna — oferta widoczna dla klientów'
-                  : widget.account.proFreeForAll
-                  ? 'Uzupełnij wizytówkę, żeby opublikować ofertę (PRO jest teraz darmowe)'
-                  : 'Wymagany aktywny PRO i uzupełniona wizytówka',
-            ),
-            value:
-                widget.account.listingPublished &&
-                widget.account.canPublishListing,
-            onChanged: widget.account.canPublishListing
-                ? widget.onListingPublishedChanged
-                : null,
           ),
         ],
       ),

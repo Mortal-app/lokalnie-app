@@ -7802,20 +7802,6 @@ class _MainTabScreenState extends State<MainTabScreen>
                 await _restoreProPurchases();
                 setRouteState(() {});
               },
-              onListingPublishedChanged: (published) {
-                if (published && !_liveAccount.canPublishListing) {
-                  return;
-                }
-                setState(() {
-                  _marketplace = _marketplace.copyWith(
-                    account: _marketplace.account.copyWith(
-                      listingPublished: published,
-                    ),
-                  );
-                });
-                _persistMarketplace();
-                setRouteState(() {});
-              },
             );
           },
         ),

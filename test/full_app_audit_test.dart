@@ -652,7 +652,6 @@ void main() {
             account: account,
             onRenew: () => buying = true,
             onRestore: () {},
-            onListingPublishedChanged: (_) {},
           ),
         ),
       );
@@ -682,7 +681,6 @@ void main() {
           home: TradespersonSubscriptionScreen(
             account: account,
             onRenew: () {},
-            onListingPublishedChanged: (_) {},
             offer: ProOffer.fallback,
           ),
         ),

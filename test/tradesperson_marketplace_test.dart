@@ -363,7 +363,6 @@ void main() {
         home: TradespersonSubscriptionScreen(
           account: account,
           onRenew: () {},
-          onListingPublishedChanged: (_) {},
           offer: ProOffer.fallback,
         ),
       ),
@@ -628,7 +627,6 @@ void main() {
         home: TradespersonSubscriptionScreen(
           account: const TradespersonAccount(isTradesperson: true),
           onRenew: () {},
-          onListingPublishedChanged: (_) {},
           offer: ProOffer.fallback,
         ),
       ),

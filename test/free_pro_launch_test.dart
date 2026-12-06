@@ -168,7 +168,6 @@ void main() {
             card: _completeCard,
           ),
           onRenew: _noop,
-          onListingPublishedChanged: _ignoreBool,
           offer: ProOffer.fallback,
         ),
       ),
@@ -193,7 +192,6 @@ void main() {
         home: TradespersonSubscriptionScreen(
           account: TradespersonAccount(isTradesperson: true, card: _completeCard),
           onRenew: _noop,
-          onListingPublishedChanged: _ignoreBool,
           offer: ProOffer.fallback,
         ),
       ),
@@ -273,5 +271,3 @@ void main() {
 }
 
 void _noop() {}
-
-void _ignoreBool(bool value) {}
