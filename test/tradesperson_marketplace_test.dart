@@ -362,7 +362,6 @@ void main() {
       MaterialApp(
         home: TradespersonSubscriptionScreen(
           account: account,
-          jobRequests: const [],
           onRenew: () {},
           onListingPublishedChanged: (_) {},
           offer: ProOffer.fallback,
@@ -628,7 +627,6 @@ void main() {
       MaterialApp(
         home: TradespersonSubscriptionScreen(
           account: const TradespersonAccount(isTradesperson: true),
-          jobRequests: const [],
           onRenew: () {},
           onListingPublishedChanged: (_) {},
           offer: ProOffer.fallback,

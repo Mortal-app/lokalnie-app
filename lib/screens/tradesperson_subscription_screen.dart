@@ -10,7 +10,6 @@ import '../widgets/subscription_status_panel.dart';
 
 class TradespersonSubscriptionScreen extends StatefulWidget {
   final TradespersonAccount account;
-  final List<TradespersonJobRequest> jobRequests;
   final VoidCallback onRenew;
   final VoidCallback? onRestore;
   final ValueChanged<bool> onListingPublishedChanged;
@@ -19,7 +18,6 @@ class TradespersonSubscriptionScreen extends StatefulWidget {
   const TradespersonSubscriptionScreen({
     super.key,
     required this.account,
-    required this.jobRequests,
     required this.onRenew,
     required this.onListingPublishedChanged,
     this.onRestore,
@@ -169,31 +167,6 @@ class _TradespersonSubscriptionScreenState
                 ? widget.onListingPublishedChanged
                 : null,
           ),
-          const SizedBox(height: 16),
-          Text(
-            'Zlecenia od klientów',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          if (widget.jobRequests.isEmpty)
-            const Text('Brak zleceń. Klienci piszą przez formularz w katalogu.')
-          else
-            for (final request in widget.jobRequests)
-              Card(
-                child: ListTile(
-                  title: Text(request.title),
-                  subtitle: Text(
-                    [
-                      if (request.isQuote) 'Zapytanie o wycenę',
-                      if (request.preferredDay.isNotEmpty)
-                        'Termin: ${request.preferredDay}',
-                      '${request.clientName} · ${request.clientPhone}',
-                      request.description,
-                    ].join('\n'),
-                  ),
-                  isThreeLine: true,
-                ),
-              ),
         ],
       ),
     );

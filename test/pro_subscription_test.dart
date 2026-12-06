@@ -82,7 +82,6 @@ void main() {
       MaterialApp(
         home: TradespersonSubscriptionScreen(
           account: const TradespersonAccount(isTradesperson: true),
-          jobRequests: const [],
           onRenew: () => buying = true,
           onRestore: () => restored = true,
           onListingPublishedChanged: (_) {},
@@ -125,7 +124,6 @@ void main() {
             isPro: true,
             subscriptionExpiryDate: DateTime.now().add(const Duration(days: 12)),
           ),
-          jobRequests: const [],
           onRenew: () {},
           onListingPublishedChanged: (_) {},
           offer: ProOffer.fallback,

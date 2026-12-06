@@ -159,7 +159,6 @@ void main() {
             freeProForEveryone: true,
             card: _completeCard,
           ),
-          jobRequests: [],
           onRenew: _noop,
           onListingPublishedChanged: _ignoreBool,
           offer: ProOffer.fallback,
@@ -185,7 +184,6 @@ void main() {
       const MaterialApp(
         home: TradespersonSubscriptionScreen(
           account: TradespersonAccount(isTradesperson: true, card: _completeCard),
-          jobRequests: [],
           onRenew: _noop,
           onListingPublishedChanged: _ignoreBool,
           offer: ProOffer.fallback,

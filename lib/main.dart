@@ -7789,7 +7789,6 @@ class _MainTabScreenState extends State<MainTabScreen>
           builder: (context, setRouteState) {
             return TradespersonSubscriptionScreen(
               account: _liveAccount,
-              jobRequests: _marketplace.jobRequests,
               onRenew: () async {
                 await _renewTradespersonSubscription();
                 setRouteState(() {});
