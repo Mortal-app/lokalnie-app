@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../services/email_auth_service.dart';
 import '../services/google_auth_service.dart';
+import '../services/login_remember_store.dart';
 import '../theme/widzew_ui.dart';
 
 class AccountSection extends StatefulWidget {
@@ -33,7 +34,15 @@ class _AccountSectionState extends State<AccountSection> {
   final _name = TextEditingController();
   var _busy = false;
   var _obscure = true;
+  var _remember = LoginRememberStore.defaultRemember;
+  var _rememberReady = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_restoreRemembered());
+  }
 
   @override
   void dispose() {
@@ -41,6 +50,36 @@ class _AccountSectionState extends State<AccountSection> {
     _password.dispose();
     _name.dispose();
     super.dispose();
+  }
+
+  Future<void> _restoreRemembered() async {
+    final stored = await LoginRememberStore.load();
+    if (!mounted) return;
+    setState(() {
+      _remember = stored.remember;
+      _rememberReady = true;
+      if (stored.remember) {
+        if (stored.email.isNotEmpty) _email.text = stored.email;
+        if (stored.name.isNotEmpty) _name.text = stored.name;
+      }
+    });
+  }
+
+  Future<void> _onRememberChanged(bool? value) async {
+    final remember = value ?? false;
+    setState(() => _remember = remember);
+    if (remember) {
+      await LoginRememberStore.save(email: _email.text, name: _name.text);
+    } else {
+      await LoginRememberStore.clear();
+    }
+  }
+
+  void _persistRemembered() {
+    if (!_remember || !_rememberReady) return;
+    unawaited(
+      LoginRememberStore.save(email: _email.text, name: _name.text),
+    );
   }
 
   Future<void> _run(Future<AuthActionResult> Function() action) async {
@@ -56,6 +95,7 @@ class _AccountSectionState extends State<AccountSection> {
       _error = result.ok ? null : result.message;
     });
     if (!result.ok) return;
+    _persistRemembered();
     if (result.displayName.isNotEmpty) {
       widget.onDisplayName?.call(result.displayName);
     }
@@ -222,6 +262,19 @@ class _AccountSectionState extends State<AccountSection> {
                   textInputAction: TextInputAction.done,
                   decoration: InputDecoration(
                     labelText: context.tr('accountDisplayName'),
+                  ),
+                ),
+                CheckboxListTile(
+                  key: const ValueKey('account-remember-login'),
+                  value: _remember,
+                  onChanged: _busy ? null : _onRememberChanged,
+                  dense: true,
+                  visualDensity: VisualDensity.compact,
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Text(
+                    context.tr('accountRememberLogin'),
+                    style: theme.textTheme.bodyMedium,
                   ),
                 ),
                 if (_error != null) ...[
