@@ -1052,16 +1052,16 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 12),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Column(
             children: [
-              for (var i = 0; i < tiles.length; i += 4)
+              for (var i = 0; i < tiles.length; i += 4) ...[
                       Row(
                         children: [
                     for (var slot = 0; slot < 4; slot++)
                           Expanded(
                         child: SizedBox(
-                          height: 120,
+                          height: 128,
                           child: i + slot < tiles.length
                               ? tiles[i + slot]
                               : null,
@@ -1069,6 +1069,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ],
                       ),
+                if (i + 4 < tiles.length) const SizedBox(height: 4),
+              ],
                     ],
                   ),
                 ),

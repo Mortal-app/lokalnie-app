@@ -30,16 +30,16 @@ class CategoryItem extends StatelessWidget {
         borderRadius: WidzewUi.borderRadius,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               CircleAvatar(
-                radius: 18,
+                radius: 22,
                 backgroundColor: color.withValues(alpha: 0.15),
-                child: Icon(icon, color: color, size: 20),
+                child: Icon(icon, color: color, size: 24),
               ),
-              const SizedBox(height: 5),
+              const SizedBox(height: 6),
               SizedBox(
                 width: double.infinity,
                 height: 32,
