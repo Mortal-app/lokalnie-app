@@ -1859,24 +1859,41 @@ class _HomeScreenState extends State<HomeScreen> {
                     else if (_feedLayout == HomeFeedLayout.grid)
                       SliverPadding(
                         padding: const EdgeInsets.symmetric(horizontal: 8),
-                        sliver: SliverGrid(
-                          gridDelegate:
-                              const SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: 2,
-                                mainAxisSpacing: 8,
-                                crossAxisSpacing: 8,
-                                childAspectRatio: 0.68,
-                              ),
+                        sliver: SliverList(
                           delegate: SliverChildBuilderDelegate(
-                            (context, index) => _homeAnnouncementCard(
-                              visibleAnnouncements[index],
-                              compact: true,
-                            ),
-                            childCount: visibleAnnouncements.length,
+                            (context, rowIndex) {
+                              final leftIndex = rowIndex * 2;
+                              final rightIndex = leftIndex + 1;
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: _homeAnnouncementCard(
+                                        visibleAnnouncements[leftIndex],
+                                        compact: true,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child:
+                                          rightIndex <
+                                              visibleAnnouncements.length
+                                          ? _homeAnnouncementCard(
+                                              visibleAnnouncements[rightIndex],
+                                              compact: true,
+                                            )
+                                          : const SizedBox.shrink(),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                            childCount:
+                                (visibleAnnouncements.length + 1) ~/ 2,
                             addAutomaticKeepAlives: false,
                             addRepaintBoundaries: true,
-                            findChildIndexCallback: (key) =>
-                                _feedChildIndex(key, visibleAnnouncements),
                           ),
                         ),
                       )

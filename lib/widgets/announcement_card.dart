@@ -75,8 +75,8 @@ class AnnouncementCard extends StatelessWidget {
     return RepaintBoundary(
       child: Card(
         margin: EdgeInsets.symmetric(
-          horizontal: compact ? 8 : WidzewUi.padWide,
-          vertical: compact ? 6 : 10,
+          horizontal: compact ? 0 : WidzewUi.padWide,
+          vertical: compact ? 0 : 10,
         ),
         elevation: 0,
         color: cardColor,
@@ -91,6 +91,7 @@ class AnnouncementCard extends StatelessWidget {
           splashColor: theme.colorScheme.primary.withValues(alpha: 0.12),
           highlightColor: theme.colorScheme.primary.withValues(alpha: 0.06),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (announcement.hasImage)
@@ -112,192 +113,34 @@ class AnnouncementCard extends StatelessWidget {
                   ),
                 ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 8, 4),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _maybeHero(
-                      tag: announcement.heroTag,
-                      child: CircleAvatar(
-                        backgroundColor: theme.colorScheme.primary.withValues(
-                          alpha: 0.12,
-                        ),
-                        child: Icon(
-                          announcement.icon,
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
+                padding: EdgeInsets.fromLTRB(
+                  compact ? 8 : 12,
+                  compact ? 8 : 12,
+                  8,
+                  4,
+                ),
+                child: compact
+                    ? _headerMeta(theme, isDark, accent)
+                    : Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _maybeHero(
-                            tag: '${announcement.heroTag}-title',
-                            child: Material(
-                              type: MaterialType.transparency,
-                              child: Text(
-                                announcement.title,
-                                softWrap: true,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 15,
-                                  height: 1.25,
-                                ),
+                            tag: announcement.heroTag,
+                            child: CircleAvatar(
+                              backgroundColor: theme.colorScheme.primary
+                                  .withValues(alpha: 0.12),
+                              child: Icon(
+                                announcement.icon,
+                                color: theme.colorScheme.primary,
                               ),
                             ),
                           ),
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 4,
-                            children: [
-                              if (announcement.pendingSync)
-                                Chip(
-                                  visualDensity: VisualDensity.compact,
-                                  backgroundColor: isDark
-                                      ? const Color(0xFF4E342E)
-                                      : const Color(0xFFFFE0B2),
-                                  label: Text(
-                                    'Czeka na sieć',
-                                    softWrap: true,
-                                    style: TextStyle(
-                                      color: isDark
-                                          ? WidzewColors.inkOnDark
-                                          : const Color(0xFF5D4037),
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                ),
-                              if (announcement.contentFlagged)
-                                Chip(
-                                  visualDensity: VisualDensity.compact,
-                                  backgroundColor: isDark
-                                      ? const Color(0xFF4E342E)
-                                      : const Color(0xFFFFE0B2),
-                                  label: Text(
-                                    'Do sprawdzenia',
-                                    softWrap: true,
-                                    style: TextStyle(
-                                      color: isDark
-                                          ? const Color(0xFFFFE0B2)
-                                          : const Color(0xFFE65100),
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                ),
-                              if (announcement.isFree)
-                                Chip(
-                                  visualDensity: VisualDensity.compact,
-                                  backgroundColor: isDark
-                                      ? const Color(0xFF1B5E20)
-                                      : const Color(0xFFC8E6C9),
-                                  label: Text(
-                                    'ZA DARMO',
-                                    softWrap: true,
-                                    style: TextStyle(
-                                      color: isDark
-                                          ? const Color(0xFFC8E6C9)
-                                          : const Color(0xFF2E7D32),
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                ),
-                              if (announcement.isLending &&
-                                  announcement.borrowTerms != null)
-                                Chip(
-                                  visualDensity: VisualDensity.compact,
-                                  label: Text(
-                                    announcement.borrowTerms!.label,
-                                    softWrap: true,
-                                    style: const TextStyle(fontSize: 11),
-                                  ),
-                                ),
-                              if (accent != null)
-                                Chip(
-                                  visualDensity: VisualDensity.compact,
-                                  backgroundColor: isDark
-                                      ? announcement.accentColor.withValues(
-                                          alpha: 0.28,
-                                        )
-                                      : announcement.accentFill,
-                                  side: BorderSide(
-                                    color: announcement.accentColor,
-                                  ),
-                                  label: Text(
-                                    accent,
-                                    style: TextStyle(
-                                      color: isDark
-                                          ? theme.colorScheme.onSurface
-                                          : announcement.accentColor,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                ),
-                              Chip(
-                                visualDensity: VisualDensity.compact,
-                                label: Text(
-                                  announcement.status.label,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 11,
-                                  ),
-                                ),
-                              ),
-                              Chip(
-                                visualDensity: VisualDensity.compact,
-                                label: Text(
-                                  announcement.category,
-                                  softWrap: true,
-                                  style: const TextStyle(fontSize: 11),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          VerifiedNeighborBadge(
-                            authorName: announcement.authorName,
-                            likesCount: announcement.likesCount,
-                            compact: true,
-                            nameStyle: theme.textTheme.bodySmall,
-                          ),
-                          const SizedBox(height: 4),
-                          Wrap(
-                            spacing: 10,
-                            runSpacing: 2,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.location_on_outlined,
-                                    size: 14,
-                                  ),
-                                  const SizedBox(width: 2),
-                                  Text(
-                                    announcement.subDistrict,
-                                    softWrap: true,
-                                    style: const TextStyle(fontSize: 11),
-                                  ),
-                                ],
-                              ),
-                              Text(
-                                RelativeTime.format(announcement.publishedAt),
-                                style: theme.textTheme.bodySmall,
-                              ),
-                            ],
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _headerMeta(theme, isDark, accent),
                           ),
                         ],
                       ),
-                    ),
-                  ],
-                ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 0, 4, 2),
@@ -334,6 +177,12 @@ class AnnouncementCard extends StatelessWidget {
                           ? 'Usuń z ulubionych'
                           : 'Dodaj do ulubionych',
                       onPressed: onFavoriteToggle,
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 36,
+                        height: 32,
+                      ),
                       icon: Icon(
                         announcement.isFavorite
                             ? Icons.bookmark
@@ -341,15 +190,18 @@ class AnnouncementCard extends StatelessWidget {
                         color: announcement.isFavorite
                             ? theme.colorScheme.primary
                             : null,
+                        size: 20,
                       ),
                     ),
-                    if (onReport != null && !announcement.isMine)
+                    if (!compact && onReport != null && !announcement.isMine)
                       IconButton(
                         tooltip: 'Zgłoś nadużycie',
                         onPressed: () => _handleMenu(context, 'report'),
                         icon: const Icon(Icons.flag_outlined, size: 20),
                       ),
-                    if (onBlockAuthor != null && !announcement.isMine)
+                    if (!compact &&
+                        onBlockAuthor != null &&
+                        !announcement.isMine)
                       IconButton(
                         tooltip: 'Zablokuj użytkownika',
                         onPressed: () => _handleMenu(context, 'block'),
@@ -360,6 +212,7 @@ class AnnouncementCard extends StatelessWidget {
                       PopupMenuButton<String>(
                         key: ValueKey('announcement-safety-${announcement.heroTag}'),
                         tooltip: 'Więcej opcji',
+                        padding: EdgeInsets.zero,
                         onSelected: (value) => _handleMenu(context, value),
                         itemBuilder: (context) => [
                           if (onReport != null)
@@ -388,6 +241,11 @@ class AnnouncementCard extends StatelessWidget {
                         'card-write-to-author-${announcement.heroTag}',
                       ),
                       onPressed: onWriteToAuthor,
+                      style: FilledButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                      ),
                       icon: const Icon(Icons.chat_bubble_outline, size: 18),
                       label: const Text('Napisz'),
                     ),
@@ -403,6 +261,167 @@ class AnnouncementCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _headerMeta(ThemeData theme, bool isDark, String? accent) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _maybeHero(
+          tag: '${announcement.heroTag}-title',
+          child: Material(
+            type: MaterialType.transparency,
+            child: Text(
+              announcement.title,
+              maxLines: compact ? 2 : 3,
+              overflow: TextOverflow.ellipsis,
+              softWrap: true,
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: compact ? 13 : 15,
+                height: 1.25,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            Widget boxed(Widget child) {
+              return ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: constraints.maxWidth),
+                child: child,
+              );
+            }
+
+            return Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                if (announcement.pendingSync)
+                  boxed(
+                    _tagChip(
+                      'Czeka na sieć',
+                      backgroundColor: isDark
+                          ? const Color(0xFF4E342E)
+                          : const Color(0xFFFFE0B2),
+                      foregroundColor: isDark
+                          ? WidzewColors.inkOnDark
+                          : const Color(0xFF5D4037),
+                      bold: true,
+                    ),
+                  ),
+                if (announcement.contentFlagged)
+                  boxed(
+                    _tagChip(
+                      'Do sprawdzenia',
+                      backgroundColor: isDark
+                          ? const Color(0xFF4E342E)
+                          : const Color(0xFFFFE0B2),
+                      foregroundColor: isDark
+                          ? const Color(0xFFFFE0B2)
+                          : const Color(0xFFE65100),
+                      bold: true,
+                    ),
+                  ),
+                if (announcement.isFree)
+                  boxed(
+                    _tagChip(
+                      'ZA DARMO',
+                      backgroundColor: isDark
+                          ? const Color(0xFF1B5E20)
+                          : const Color(0xFFC8E6C9),
+                      foregroundColor: isDark
+                          ? const Color(0xFFC8E6C9)
+                          : const Color(0xFF2E7D32),
+                      bold: true,
+                    ),
+                  ),
+                if (announcement.isLending && announcement.borrowTerms != null)
+                  boxed(_tagChip(announcement.borrowTerms!.label)),
+                if (accent != null)
+                  boxed(
+                    _tagChip(
+                      accent,
+                      backgroundColor: isDark
+                          ? announcement.accentColor.withValues(alpha: 0.28)
+                          : announcement.accentFill,
+                      foregroundColor: isDark
+                          ? theme.colorScheme.onSurface
+                          : announcement.accentColor,
+                      side: BorderSide(color: announcement.accentColor),
+                      bold: true,
+                    ),
+                  ),
+                boxed(_tagChip(announcement.status.label, bold: true)),
+                boxed(_tagChip(announcement.category)),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 6),
+        VerifiedNeighborBadge(
+          authorName: announcement.authorName,
+          likesCount: announcement.likesCount,
+          compact: true,
+          nameStyle: theme.textTheme.bodySmall,
+        ),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            const Icon(Icons.location_on_outlined, size: 14),
+            const SizedBox(width: 2),
+            Expanded(
+              child: Text(
+                announcement.subDistrict,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                RelativeTime.format(announcement.publishedAt),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _tagChip(
+    String text, {
+    Color? backgroundColor,
+    Color? foregroundColor,
+    BorderSide? side,
+    bool bold = false,
+  }) {
+    return Chip(
+      visualDensity: VisualDensity.compact,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      padding: compact ? EdgeInsets.zero : const EdgeInsets.symmetric(horizontal: 4),
+      labelPadding: EdgeInsets.symmetric(horizontal: compact ? 6 : 8),
+      backgroundColor: backgroundColor,
+      side: side,
+      label: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        softWrap: false,
+        style: TextStyle(
+          color: foregroundColor,
+          fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+          fontSize: compact ? 10 : 11,
         ),
       ),
     );
