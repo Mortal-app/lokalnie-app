@@ -25,8 +25,7 @@ class _TradespersonCardScreenState extends State<TradespersonCardScreen>
   late final TextEditingController _description;
   late final TextEditingController _rate;
   late final TextEditingController _phone;
-  late final TextEditingController _website;
-  late final TextEditingController _social;
+  late final TextEditingController _links;
   late String _trade;
 
   @override
@@ -36,8 +35,7 @@ class _TradespersonCardScreenState extends State<TradespersonCardScreen>
     _description = TextEditingController(text: widget.initial.description);
     _rate = TextEditingController(text: widget.initial.rateLabel);
     _phone = TextEditingController(text: widget.initial.phone);
-    _website = TextEditingController(text: widget.initial.website);
-    _social = TextEditingController(text: widget.initial.socialUrl);
+    _links = TextEditingController(text: _joinedLinks(widget.initial));
     _trade = TradespersonTrade.values.contains(widget.initial.trade)
         ? widget.initial.trade
         : '';
@@ -49,9 +47,28 @@ class _TradespersonCardScreenState extends State<TradespersonCardScreen>
     _description.dispose();
     _rate.dispose();
     _phone.dispose();
-    _website.dispose();
-    _social.dispose();
+    _links.dispose();
     super.dispose();
+  }
+
+  static String _joinedLinks(TradespersonCard card) {
+    return [
+      card.website.trim(),
+      card.socialUrl.trim(),
+    ].where((item) => item.isNotEmpty).join('\n');
+  }
+
+  ({String website, String socialUrl}) _parsedLinks() {
+    final parts = _links.text
+        .split(RegExp(r'[\s,;]+'))
+        .map((item) => TradespersonCard.normalizeLink(item))
+        .where((item) => item.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return (website: '', socialUrl: '');
+    return (
+      website: parts.first,
+      socialUrl: parts.length > 1 ? parts.sublist(1).join(' ') : '',
+    );
   }
 
   Future<void> _submit() async {
@@ -64,6 +81,7 @@ class _TradespersonCardScreenState extends State<TradespersonCardScreen>
         );
         return;
       }
+      final links = _parsedLinks();
       final card = TradespersonCard(
         displayName: _name.text.trim(),
         trade: _trade,
@@ -72,8 +90,8 @@ class _TradespersonCardScreenState extends State<TradespersonCardScreen>
             ? MoneyInput.asRateLabel(rateText)
             : rateText,
         phone: _phone.text.trim(),
-        website: TradespersonCard.normalizeLink(_website.text),
-        socialUrl: TradespersonCard.normalizeLink(_social.text),
+        website: links.website,
+        socialUrl: links.socialUrl,
       );
       if (!card.isComplete) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -147,23 +165,15 @@ class _TradespersonCardScreenState extends State<TradespersonCardScreen>
           ),
           const SizedBox(height: 12),
           TextField(
-            controller: _website,
+            controller: _links,
             keyboardType: TextInputType.url,
             autocorrect: false,
+            minLines: 1,
+            maxLines: 3,
             decoration: const InputDecoration(
-              labelText: 'Strona WWW (opcjonalnie)',
-              hintText: 'np. mojafirma.pl',
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _social,
-            keyboardType: TextInputType.url,
-            autocorrect: false,
-            decoration: const InputDecoration(
-              labelText:
-                  'Social media — np. Facebook, Instagram, TikTok (opcjonalnie)',
-              hintText: 'np. facebook.com/mojafirma',
+              labelText: 'Strona WWW lub linki do social mediów (opcjonalnie)',
+              hintText: 'np. mojafirma.pl lub facebook.com/mojafirma',
+              helperText: 'Nieobowiązkowe — puste pole nie blokuje zapisu.',
             ),
           ),
           const SizedBox(height: 24),
