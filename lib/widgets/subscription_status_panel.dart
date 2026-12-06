@@ -20,7 +20,8 @@ class SubscriptionStatusPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final active = account.isProActive;
+    final paid = account.paidProActive;
+    final freeLaunch = account.proFreeForAll && !paid;
     final scheme = Theme.of(context).colorScheme;
     return Card(
       child: Padding(
@@ -36,8 +37,12 @@ class SubscriptionStatusPanel extends StatelessWidget {
             Row(
               children: [
                 Icon(
-                  active ? Icons.verified_outlined : Icons.timer_off_outlined,
-                  color: active ? scheme.primary : scheme.error,
+                  paid
+                      ? Icons.verified_outlined
+                      : freeLaunch
+                      ? Icons.card_giftcard_outlined
+                      : Icons.timer_off_outlined,
+                  color: paid || freeLaunch ? scheme.primary : scheme.error,
                 ),
                 const SizedBox(width: 8),
                 Chip(label: Text(account.subscriptionStatusLabel)),
@@ -74,14 +79,14 @@ class SubscriptionStatusPanel extends StatelessWidget {
               )
             else ...[
               Text(
-                active
+                paid
                     ? 'Pakiet ważny do ${account.expiryDateLabel}'
                     : account.subscriptionExpiryDate == null
                     ? 'Abonament PRO nieaktywny — wykup dostęp, żeby publikować oferty i numer.'
                     : 'Pakiet wygasł — odnów, żeby publikować oferty i numer.',
               ),
               Text(
-                active
+                paid
                     ? 'Pozostało ${account.remainingDays} dni'
                     : 'Pozostało 0 dni',
                 style: Theme.of(context).textTheme.titleSmall,
@@ -93,7 +98,7 @@ class SubscriptionStatusPanel extends StatelessWidget {
               onPressed: onRenew,
               icon: const Icon(Icons.payments_outlined),
               label: Text(
-                active ? 'Przedłuż subskrypcję' : 'Aktywuj abonament PRO',
+                paid ? 'Przedłuż subskrypcję' : 'Aktywuj abonament PRO',
               ),
             ),
             if (onRestore != null) ...[

@@ -110,7 +110,7 @@ void main() {
     expect(open.isProActive, isTrue);
     expect(open.paidProActive, isFalse);
     expect(open.canPublishListing, isTrue);
-    expect(open.subscriptionStatusLabel, 'Aktywny');
+    expect(open.subscriptionStatusLabel, 'Darmowy dostęp PRO');
     expect(open.expiryDateLabel, 'bezpłatnie na start');
   });
 
@@ -174,14 +174,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Status: aktywne'), findsOneWidget);
+    expect(find.text('Status: darmowy dostęp'), findsOneWidget);
     expect(find.byKey(const ValueKey('free-pro-launch-banner')), findsOneWidget);
     expect(find.text(AppRemoteSettings.launchBanner), findsOneWidget);
     expect(find.text(ProProduct.freePriceLabel), findsOneWidget);
     expect(find.textContaining(ProProduct.id), findsOneWidget);
     expect(find.text('Przywróć zakupy'), findsOneWidget);
-    expect(find.text('Aktywuj abonament PRO'), findsNothing);
-    expect(find.text('Przedłuż subskrypcję'), findsOneWidget);
+    expect(find.text('Aktywuj abonament PRO'), findsOneWidget);
+    expect(find.text('Przedłuż subskrypcję'), findsNothing);
   });
 
   testWidgets('PRO screen keeps paid locks when the launch flag is off', (
@@ -227,7 +227,7 @@ void main() {
         matching: find.byType(Scrollable),
       ),
     );
-    expect(find.text('Status: Aktywny'), findsOneWidget);
+    expect(find.text('Status: Darmowy dostęp PRO'), findsOneWidget);
     expect(
       find.textContaining('za darmo dla wszystkich'),
       findsOneWidget,

@@ -223,9 +223,16 @@ class TradespersonAccount {
   );
 
   String get subscriptionStatusLabel {
-    if (isProActive) return 'Aktywny';
+    if (paidProActive) return 'Aktywny';
+    if (freeProForEveryone) return 'Darmowy dostęp PRO';
     if (subscriptionExpiryDate != null) return 'Wygasł';
     return 'Nieaktywny';
+  }
+
+  String get accountProStatusLine {
+    if (paidProActive) return 'Status: aktywne';
+    if (freeProForEveryone) return 'Status: darmowy dostęp';
+    return 'Status: nieaktywne';
   }
 
   bool get canPublishListing => isProActive && card.isComplete;

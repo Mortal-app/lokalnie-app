@@ -78,7 +78,6 @@ class _TradespersonSubscriptionScreenState
 
   @override
   Widget build(BuildContext context) {
-    final active = widget.account.isProActive;
     return Scaffold(
       appBar: AppBar(title: const Text('Abonament Fachowca')),
       body: ListView(
@@ -103,7 +102,7 @@ class _TradespersonSubscriptionScreenState
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    active ? 'Status: aktywne' : 'Status: nieaktywne',
+                    widget.account.accountProStatusLine,
                     key: const ValueKey('pro-account-status'),
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
