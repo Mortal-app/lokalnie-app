@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Cross-fade + short slide between the four main shell tabs.
+/// Cross-fade + short slide between the five main shell tabs.
 ///
 /// Every child stays mounted under a stable wrapper so switching back keeps
 /// scroll position and form state. During a switch the previous tab stays

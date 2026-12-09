@@ -561,6 +561,7 @@ import 'screens/neighborhood_groups_screen.dart';
 import 'screens/neighborhood_services_screen.dart';
 import 'screens/qr_scan_screen.dart';
 import 'screens/saved_announcements_screen.dart';
+import 'screens/announcements_map_screen.dart';
 import 'services/announcement_storage.dart';
 import 'services/admin_access.dart';
 import 'services/announcements_firestore.dart';
@@ -2207,6 +2208,12 @@ class _MainTabScreenState extends State<MainTabScreen>
       onBrowseBoard: _openHomeTab,
       appBarActions: chromeActions,
     ),
+    AnnouncementsMapScreen(
+      key: const ValueKey('tab-map'),
+      announcements: _feedAnnouncements,
+      onOpenAnnouncement: _openAnnouncementDetails,
+      appBarActions: chromeActions,
+    ),
     MessagesHub(
       key: const ValueKey('tab-messages'),
       conversations: NeighborConversation.group(_visibleMessages),
@@ -2580,7 +2587,7 @@ class _MainTabScreenState extends State<MainTabScreen>
     if (!mounted) return;
     setState(() {
       _groupsLanding = false;
-      _currentIndex = 2;
+      _currentIndex = 3;
       _activeConversationId = null;
     });
   }
@@ -7814,7 +7821,7 @@ class _MainTabScreenState extends State<MainTabScreen>
       ids: newly,
       onSeeProfile: () => setState(() {
         _groupsLanding = false;
-        _currentIndex = 3;
+        _currentIndex = 4;
       }),
     );
     return newly;
@@ -8350,7 +8357,7 @@ class _MainTabScreenState extends State<MainTabScreen>
     _helpChatAnnouncement = announcement;
     setState(() {
       _groupsLanding = false;
-      _currentIndex = 2;
+      _currentIndex = 3;
       _activeConversationId = conversationId;
     });
     _sendNeighborMessage(
@@ -9186,7 +9193,7 @@ class _MainTabScreenState extends State<MainTabScreen>
     }
   }
 
-  int get _safeTabIndex => _currentIndex.clamp(0, 3);
+  int get _safeTabIndex => _currentIndex.clamp(0, 4);
 
   List<Widget> _cachedTabChildren() {
     final screens = _screens;
@@ -9205,7 +9212,7 @@ class _MainTabScreenState extends State<MainTabScreen>
   }
 
   bool _handleShellBack() {
-    if (_activeConversationId != null && _currentIndex == 2) {
+    if (_activeConversationId != null && _currentIndex == 3) {
       _closeConversation();
       return true;
     }
@@ -9247,10 +9254,12 @@ class _MainTabScreenState extends State<MainTabScreen>
         ),
       bottomNavigationBar: NavigationBar(
           selectedIndex: _safeTabIndex,
+          height: 68,
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         onDestinationSelected: (index) {
           setState(() {
               _groupsLanding = false;
-              _currentIndex = index.clamp(0, 3);
+              _currentIndex = index.clamp(0, 4);
           });
         },
           destinations: [
@@ -9263,6 +9272,11 @@ class _MainTabScreenState extends State<MainTabScreen>
               icon: const Icon(Icons.bookmark_border),
               selectedIcon: Icon(Icons.bookmark, color: _widzewSkin.seed),
               label: context.tr('navSaved'),
+          ),
+          NavigationDestination(
+              icon: const Icon(Icons.map_outlined),
+              selectedIcon: Icon(Icons.map, color: _widzewSkin.seed),
+              label: context.tr('navMap'),
           ),
           NavigationDestination(
               icon: const Icon(Icons.chat_bubble_outline),

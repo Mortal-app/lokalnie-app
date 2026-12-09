@@ -39,7 +39,7 @@ class PushNavigation {
     return null;
   }
 
-  /// 0 Tablica, 1 Zapisane, 2 Wiadomości, 3 Profil.
+  /// 0 Tablica, 1 Zapisane, 2 Mapa, 3 Wiadomości, 4 Profil.
   static int? tabIndex(Map<String, String> data) {
     final route = (data[routeKey] ?? '').trim().toLowerCase();
     switch (route) {
@@ -49,13 +49,16 @@ class PushNavigation {
       case 'saved':
       case 'zapisane':
         return 1;
+      case 'map':
+      case 'mapa':
+        return 2;
       case 'messages':
       case 'wiadomosci':
       case 'wiadomości':
-        return 2;
+        return 3;
       case 'profile':
       case 'profil':
-        return 3;
+        return 4;
       default:
         return null;
     }

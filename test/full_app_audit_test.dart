@@ -173,6 +173,8 @@ void main() {
       expect(rules, contains('allow write: if false'));
       expect(rules, contains('isOwner(resource.data.authorUid)'));
       expect(rules, contains('data.price is string && data.price.size() <= 80'));
+      expect(rules, contains("!('lat' in data)"));
+      expect(rules, contains("!('lng' in data)"));
       expect(rules, isNot(contains('match /b/storage')));
     });
 
@@ -193,6 +195,16 @@ void main() {
       expect(gradle, contains('applicationId = "pl.patryk.lokalnie"'));
       expect(gradle, contains('namespace = "pl.patryk.lokalnie"'));
       expect(File('pubspec.yaml').readAsStringSync(), contains('version: 1.0.9+10'));
+      expect(File('pubspec.yaml').readAsStringSync(), contains('flutter_map:'));
+      expect(File('pubspec.yaml').readAsStringSync(), contains('latlong2:'));
+      expect(
+        File('lib/widgets/osm_map_tiles.dart').readAsStringSync(),
+        contains("userAgentPackageName = 'pl.patryk.lokalnie'"),
+      );
+      expect(
+        File('lib/widgets/osm_map_tiles.dart').readAsStringSync(),
+        contains('tile.openstreetmap.org'),
+      );
       expect(AppInfo.version, '1.0.9');
       expect(AppInfo.buildNumber, '10');
       expect(AppInfo.fullVersion, 'v1.0.9+10');

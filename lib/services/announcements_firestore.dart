@@ -13,6 +13,7 @@ import 'firestore_write_limits.dart';
 class AnnouncementsFirestore {
   static const collection = 'announcements';
   static const pageSize = 30;
+  static const mapPageSize = 100;
 
   static CollectionReference<Map<String, dynamic>> get _col =>
       FirebaseFirestore.instance.collection(collection);
@@ -31,6 +32,28 @@ class AnnouncementsFirestore {
       return _queryStream(categoryEquals: category);
     }
     return _sharedWatch ??= _queryStream().asBroadcastStream();
+  }
+
+  static Stream<List<Announcement>> watchForMap() {
+    if (isFlutterWidgetTest) return const Stream.empty();
+    return _col
+        .orderBy('publishedAt', descending: true)
+        .limit(mapPageSize)
+        .snapshots()
+        .map((snapshot) {
+          final items = <Announcement>[];
+          for (final doc in snapshot.docs) {
+            try {
+              items.add(fromDoc(doc));
+            } catch (error) {
+              PrivacyLog.debug('Firestore map skip ${doc.id}: $error');
+            }
+          }
+          return items;
+        })
+        .handleError((error, stackTrace) {
+          PrivacyLog.debug('Firestore map watch: $error');
+        });
   }
 
   static Stream<List<Announcement>> _queryStream({String categoryEquals = ''}) {

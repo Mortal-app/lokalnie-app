@@ -19,9 +19,11 @@ import '../services/local_image_compressor.dart';
 import '../services/nominatim_places.dart';
 import '../theme/widzew_ui.dart';
 import '../widgets/announcement_photo.dart';
+import '../widgets/app_page_route.dart';
 import '../widgets/email_verification_panel.dart';
 import '../widgets/fade_slide_in.dart';
 import '../widgets/route_pop_scope.dart';
+import 'pick_map_location_screen.dart';
 
 class AddAnnouncementScreen extends StatefulWidget {
   final String initialSubDistrict;
@@ -62,6 +64,8 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
   Timer? _placeDebounce;
   var _placeLookupGen = 0;
   List<String> _placeSuggestions = const [];
+  double? _mapLat;
+  double? _mapLng;
 
   static const _categories = Announcement.formCategories;
 
@@ -82,6 +86,8 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
       _imageUrl = existing.imageUrl;
       _imageBase64 = existing.imageBase64;
       _photoMarkedForReview = existing.contentFlagged;
+      _mapLat = existing.latitude;
+      _mapLng = existing.longitude;
     } else {
       _subDistrict = widget.initialSubDistrict;
       _placeController.text = widget.initialSubDistrict;
@@ -163,6 +169,22 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
     final suggestions = await NominatimPlaces.lookup(value);
     if (!mounted || gen != _placeLookupGen) return;
     setState(() => _placeSuggestions = suggestions);
+  }
+
+  Future<void> _pickMapLocation() async {
+    final picked = await Navigator.of(context).push<MapLocationPick>(
+      AppPageRoute(
+        builder: (_) => PickMapLocationScreen(
+          initialLat: _mapLat,
+          initialLng: _mapLng,
+        ),
+      ),
+    );
+    if (!mounted || picked == null) return;
+    setState(() {
+      _mapLat = picked.lat;
+      _mapLng = picked.lng;
+    });
   }
 
   void _applyPlaceSuggestion(String suggestion) {
@@ -303,6 +325,9 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
           price: price,
           borrowTerms: existing.borrowTerms,
           contentFlagged: flagged,
+          latitude: _mapLat,
+          longitude: _mapLng,
+          clearMapLocation: _mapLat == null || _mapLng == null,
         ),
       );
       return;
@@ -329,6 +354,8 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
         imageBase64: imageBase64,
         price: price.isEmpty ? null : price,
         contentFlagged: flagged,
+        latitude: _mapLat,
+        longitude: _mapLng,
       ),
     );
   }
@@ -568,6 +595,17 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
                   }
                   return null;
                 },
+              ),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                key: const ValueKey('pick-map-location'),
+                onPressed: _pickMapLocation,
+                icon: const Icon(Icons.map_outlined),
+                label: Text(
+                  _mapLat != null && _mapLng != null
+                      ? 'Lokalizacja wskazana na mapie'
+                      : 'Wskaż lokalizację na mapie (opcjonalnie)',
+                ),
               ),
               const SizedBox(height: 16),
               Text(

@@ -13,8 +13,9 @@ void main() {
       'post-9',
     );
     expect(PushNavigation.tabIndex({'route': 'saved'}), 1);
-    expect(PushNavigation.tabIndex({'route': 'wiadomości'}), 2);
-    expect(PushNavigation.tabIndex({'route': 'profil'}), 3);
+    expect(PushNavigation.tabIndex({'route': 'mapa'}), 2);
+    expect(PushNavigation.tabIndex({'route': 'wiadomości'}), 3);
+    expect(PushNavigation.tabIndex({'route': 'profil'}), 4);
     expect(PushNavigation.tabIndex({'route': 'home'}), 0);
   });
 

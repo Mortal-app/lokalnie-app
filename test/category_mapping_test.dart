@@ -119,5 +119,33 @@ void main() {
     expect(values, Announcement.formCategories.toSet());
     expect(values, isNot(contains(Announcement.lendingCategory)));
     expect(find.text('Inne'), findsWidgets);
+    expect(
+      find.text('Wskaż lokalizację na mapie (opcjonalnie)'),
+      findsOneWidget,
+    );
+  });
+
+  test('announcement json stores optional lat/lng without dropping seconds', () {
+    final item = _item(title: 'Pinezka', category: 'Sąsiedzi').copyWith(
+      latitude: 51.7592,
+      longitude: 19.4560,
+    );
+    expect(item.hasMapPoint, isTrue);
+    final json = item.toJson();
+    expect(json['lat'], 51.7592);
+    expect(json['lng'], 19.4560);
+    final restored = Announcement.fromJson({
+      ...json,
+      'lat': 51.76,
+      'lng': 19.46,
+      'latitude': 1,
+      'longitude': 2,
+    });
+    expect(restored.latitude, 51.76);
+    expect(restored.longitude, 19.46);
+    expect(
+      item.copyWith(clearMapLocation: true).hasMapPoint,
+      isFalse,
+    );
   });
 }

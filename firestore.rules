@@ -86,7 +86,19 @@ service cloud.firestore {
         && data.authorUid == request.auth.uid
         && optionalImageBase64()
         && optionalImageUrl()
-        && optionalStatus();
+        && optionalStatus()
+        && (!('lat' in data)
+          || data.lat == null
+          || data.lat is number)
+        && (!('lng' in data)
+          || data.lng == null
+          || data.lng is number)
+        && (!('latitude' in data)
+          || data.latitude == null
+          || data.latitude is number)
+        && (!('longitude' in data)
+          || data.longitude == null
+          || data.longitude is number);
     }
 
     function validContentReport() {

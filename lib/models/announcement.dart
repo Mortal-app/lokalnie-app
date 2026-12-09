@@ -150,6 +150,8 @@ class Announcement {
 
   bool get isLending => isLegacyLendingCategory(category);
 
+  bool get hasMapPoint => latitude != null && longitude != null;
+
   bool get isFree {
     if (borrowTerms == BorrowTerms.free) return true;
     final normalizedPrice = (price ?? '').trim().toLowerCase();
@@ -265,6 +267,7 @@ class Announcement {
     bool? pendingSync,
     double? latitude,
     double? longitude,
+    bool clearMapLocation = false,
     Map<String, int>? reactions,
     String? myReaction,
     DateTime? resolvedAt,
@@ -299,8 +302,8 @@ class Announcement {
       supportCount: supportCount ?? this.supportCount,
       isSupported: isSupported ?? this.isSupported,
       pendingSync: pendingSync ?? this.pendingSync,
-      latitude: latitude ?? this.latitude,
-      longitude: longitude ?? this.longitude,
+      latitude: clearMapLocation ? null : (latitude ?? this.latitude),
+      longitude: clearMapLocation ? null : (longitude ?? this.longitude),
       reactions: reactions ?? this.reactions,
       myReaction: myReaction ?? this.myReaction,
       resolvedAt: clearResolvedAt ? null : (resolvedAt ?? this.resolvedAt),
@@ -362,6 +365,8 @@ class Announcement {
     'pendingSync': pendingSync,
     'latitude': latitude,
     'longitude': longitude,
+    'lat': latitude,
+    'lng': longitude,
     'reactions': reactions,
     'myReaction': myReaction,
     'resolvedAt': resolvedAt?.toIso8601String(),
@@ -410,8 +415,8 @@ class Announcement {
       supportCount: json['supportCount'] as int? ?? 0,
       isSupported: json['isSupported'] as bool? ?? false,
       pendingSync: json['pendingSync'] as bool? ?? false,
-      latitude: (json['latitude'] as num?)?.toDouble(),
-      longitude: (json['longitude'] as num?)?.toDouble(),
+      latitude: _readCoord(json, 'lat', 'latitude'),
+      longitude: _readCoord(json, 'lng', 'longitude'),
       reactions: {
         for (final entry
             in (json['reactions'] is Map
@@ -435,6 +440,18 @@ class Announcement {
     if (icon.codePoint == Icons.card_giftcard.codePoint) return 'gift';
     if (icon.codePoint == Icons.handyman_outlined.codePoint) return 'handyman';
     return 'campaign';
+  }
+
+  static double? _readCoord(
+    Map<String, dynamic> json,
+    String primary,
+    String fallback,
+  ) {
+    final first = json[primary];
+    if (first is num) return first.toDouble();
+    final second = json[fallback];
+    if (second is num) return second.toDouble();
+    return null;
   }
 
   static String? _httpImageUrl(String? value) {

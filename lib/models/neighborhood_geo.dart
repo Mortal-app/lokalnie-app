@@ -6,7 +6,8 @@ import 'announcement.dart';
 
 /// Fallback współrzędnych mapy, gdy ogłoszenie nie ma przypiętego punktu.
 class NeighborhoodGeo {
-  static const areaCenter = LatLng(51.7478, 19.5405);
+  static const lodzCenter = LatLng(51.7592, 19.4560);
+  static const areaCenter = lodzCenter;
   static const widzewCenter = areaCenter;
 
   static LatLng forSubDistrict(String subDistrict) => switch (subDistrict) {

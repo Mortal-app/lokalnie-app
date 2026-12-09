@@ -233,7 +233,12 @@ class WidzewTheme {
         backgroundColor: isDark ? mixDark(0.10) : scheme.surface,
         indicatorColor: isDark ? accent.withValues(alpha: 0.28) : skin.soft,
         labelTextStyle: WidgetStatePropertyAll(
-          TextStyle(color: ink, fontSize: 12, fontWeight: FontWeight.w600),
+          TextStyle(
+            color: ink,
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            height: 1.1,
+          ),
         ),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {

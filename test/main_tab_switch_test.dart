@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalnie_widzew/l10n/app_locale.dart';
 import 'package:lokalnie_widzew/l10n/app_localizations.dart';
 import 'package:lokalnie_widzew/main.dart';
+import 'package:lokalnie_widzew/screens/announcements_map_screen.dart';
 import 'package:lokalnie_widzew/screens/home_screen.dart';
 import 'package:lokalnie_widzew/screens/profile_screen.dart';
 import 'package:lokalnie_widzew/screens/saved_announcements_screen.dart';
@@ -136,7 +137,7 @@ void main() {
     expect(find.text('zostaje'), findsOneWidget);
   });
 
-  testWidgets('bottom bar switches Home, Saved, Messages and Profile', (
+  testWidgets('bottom bar switches Home, Saved, Map, Messages and Profile', (
     tester,
   ) async {
     await _pumpApp(tester);
@@ -153,6 +154,12 @@ void main() {
     expect(find.byType(SavedAnnouncementsScreen), findsOneWidget);
     expect(find.text('Zapisane ogłoszenia'), findsOneWidget);
     expect(find.byType(HomeScreen, skipOffstage: false), findsOneWidget);
+    _expectVisibleChrome();
+
+    await _openTab(tester, 'Mapa');
+    expect(find.byType(AnnouncementsMapScreen), findsOneWidget);
+    expect(find.text('Mapa'), findsWidgets);
+    expect(find.text('Wszystkie'), findsOneWidget);
     _expectVisibleChrome();
 
     await _openTab(tester, 'Wiadomości');
@@ -173,6 +180,7 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(tester.state(find.byType(HomeScreen)), same(homeState));
     expect(find.byType(SavedAnnouncementsScreen, skipOffstage: false), findsOneWidget);
+    expect(find.byType(AnnouncementsMapScreen, skipOffstage: false), findsOneWidget);
     expect(find.byType(MessagesHub, skipOffstage: false), findsOneWidget);
     expect(find.byType(ProfileScreen, skipOffstage: false), findsOneWidget);
     _expectVisibleChrome();
@@ -189,7 +197,7 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
 
-    for (final label in ['Zapisane', 'Wiadomości', 'Profil', 'Główna']) {
+    for (final label in ['Zapisane', 'Mapa', 'Wiadomości', 'Profil', 'Główna']) {
       await tester.tap(find.text(label).last);
       await tester.pump();
       expect(find.byType(NavigationBar), findsOneWidget);

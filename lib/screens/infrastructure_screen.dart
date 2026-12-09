@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -7,9 +5,9 @@ import 'package:latlong2/latlong.dart';
 import '../models/announcement.dart';
 import '../models/infrastructure_report.dart';
 import '../models/neighborhood_geo.dart';
-import '../app_info.dart';
 import '../utils/flutter_runtime.dart';
 import '../theme/widzew_ui.dart';
+import '../widgets/osm_map_tiles.dart';
 
 class InfrastructureScreen extends StatefulWidget {
   final List<InfrastructureReport> reports;
@@ -101,15 +99,7 @@ class _InfrastructureScreenState extends State<InfrastructureScreen> {
                   ),
                 ),
                 children: [
-                  TileLayer(
-                    urlTemplate:
-                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: AppInfo.applicationId,
-                    tileProvider: _isWidgetTest
-                        ? _SilentTileProvider()
-                        : NetworkTileProvider(),
-                    tileDisplay: const TileDisplay.instantaneous(),
-                  ),
+                  OsmMapTiles.layer(),
                   MarkerLayer(
                     markers: [
                       for (final report in _reports)
@@ -284,15 +274,7 @@ class _InfraDialogState extends State<_InfraDialog> {
                   ),
                 ),
                 children: [
-                  TileLayer(
-                    urlTemplate:
-                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: AppInfo.applicationId,
-                    tileProvider: _isWidgetTest
-                        ? _SilentTileProvider()
-                        : NetworkTileProvider(),
-                    tileDisplay: const TileDisplay.instantaneous(),
-                  ),
+                  OsmMapTiles.layer(),
                   MarkerLayer(
                     markers: [
                       Marker(
@@ -349,83 +331,3 @@ class _InfraDialogState extends State<_InfraDialog> {
     );
   }
 }
-
-class _SilentTileProvider extends TileProvider {
-  @override
-  ImageProvider<Object> getImage(
-    TileCoordinates coordinates,
-    TileLayer options,
-  ) {
-    return MemoryImage(_transparentPng);
-  }
-}
-
-final Uint8List _transparentPng = Uint8List.fromList(const [
-  0x89,
-  0x50,
-  0x4E,
-  0x47,
-  0x0D,
-  0x0A,
-  0x1A,
-  0x0A,
-  0x00,
-  0x00,
-  0x00,
-  0x0D,
-  0x49,
-  0x48,
-  0x44,
-  0x52,
-  0x00,
-  0x00,
-  0x00,
-  0x01,
-  0x00,
-  0x00,
-  0x00,
-  0x01,
-  0x08,
-  0x06,
-  0x00,
-  0x00,
-  0x00,
-  0x1F,
-  0x15,
-  0xC4,
-  0x89,
-  0x00,
-  0x00,
-  0x00,
-  0x0A,
-  0x49,
-  0x44,
-  0x41,
-  0x54,
-  0x78,
-  0x9C,
-  0x63,
-  0x00,
-  0x01,
-  0x00,
-  0x00,
-  0x05,
-  0x00,
-  0x01,
-  0x0D,
-  0x0A,
-  0x2D,
-  0xB4,
-  0x00,
-  0x00,
-  0x00,
-  0x00,
-  0x49,
-  0x45,
-  0x4E,
-  0x44,
-  0xAE,
-  0x42,
-  0x60,
-  0x82,
-]);

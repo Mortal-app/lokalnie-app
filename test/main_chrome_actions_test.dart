@@ -61,6 +61,10 @@ void main() {
     expect(find.text('Zapisane'), findsWidgets);
     _expectChromeIcons();
 
+    await _openTab(tester, 'Mapa');
+    expect(find.text('Mapa'), findsWidgets);
+    _expectChromeIcons();
+
     await _openTab(tester, 'Wiadomości');
     _expectMessagesTitleFits(tester);
     _expectChromeIcons();
