@@ -44,6 +44,7 @@ class ProfileScreen extends StatelessWidget {
   final bool neighborhoodNotificationsEnabled;
   final ValueChanged<bool> onNeighborhoodNotificationsChanged;
   final VoidCallback? onOpenContentReview;
+  final bool hasContentForReview;
   final Future<Announcement?> Function(Announcement announcement)
   onEditAnnouncement;
   final ValueChanged<Announcement> onCompleteAnnouncement;
@@ -354,6 +355,7 @@ class ProfileScreen extends StatelessWidget {
     required this.neighborhoodNotificationsEnabled,
     required this.onNeighborhoodNotificationsChanged,
     this.onOpenContentReview,
+    this.hasContentForReview = false,
     required this.onEditAnnouncement,
     required this.onCompleteAnnouncement,
     required this.onReopenAnnouncement,
@@ -521,7 +523,7 @@ class ProfileScreen extends StatelessWidget {
     required this.onOpenPetPros,
     required this.onOpenStreetArchive,
     required this.onOpenWidzewSkins,
-    this.widzewSkin = WidzewSkin.classic,
+    this.widzewSkin = WidzewSkinX.defaultSkin,
     required this.onWidzewSkinChanged,
     required this.onOpenSmogFilters,
     required this.onOpenWaterPressure,
@@ -1490,7 +1492,7 @@ class ProfileScreen extends StatelessWidget {
                     onTap: () => _openMyReports(context),
                   ),
                 ),
-                if (onOpenContentReview != null)
+                if (onOpenContentReview != null && hasContentForReview)
                   Card(
                     margin: const EdgeInsets.fromLTRB(12, 6, 12, 6),
                     child: ListTile(

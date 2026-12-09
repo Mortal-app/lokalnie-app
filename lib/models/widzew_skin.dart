@@ -12,6 +12,8 @@ enum WidzewSkin {
 }
 
 extension WidzewSkinX on WidzewSkin {
+  static const defaultSkin = WidzewSkin.cityNavy;
+
   static const palette = [
     WidzewSkin.classic,
     WidzewSkin.redBrick,
@@ -21,7 +23,7 @@ extension WidzewSkinX on WidzewSkin {
   ];
 
   String get label => switch (this) {
-    WidzewSkin.classic => 'Domyślna paleta',
+    WidzewSkin.classic => 'Czerwień tablicy',
     WidzewSkin.redBrick => 'Czerwona Cegła',
     WidzewSkin.parkGreen => 'Zieleń Parkowa',
     WidzewSkin.cityNavy => 'Granat Miejski',
@@ -48,9 +50,10 @@ extension WidzewSkinX on WidzewSkin {
   };
 
   static WidzewSkin fromStorage(String? value) {
+    if (value == null || value.trim().isEmpty) return defaultSkin;
     return WidzewSkin.values.firstWhere(
       (item) => item.name == value,
-      orElse: () => WidzewSkin.classic,
+      orElse: () => defaultSkin,
     );
   }
 }

@@ -1130,12 +1130,8 @@ void main() {
       scrollable: _scrollableIn('profile-list'),
     );
     expect(find.text('Moje zgłoszenia i alerty'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('content-review-tile')),
-      200,
-      scrollable: _scrollableIn('profile-list'),
-    );
-    expect(find.text('Treści do weryfikacji'), findsOneWidget);
+    expect(find.byKey(const ValueKey('content-review-tile')), findsNothing);
+    expect(find.text('Treści do weryfikacji'), findsNothing);
     expect(find.text('Zapisane ogłoszenia'), findsNothing);
     expect(find.text('Nie masz jeszcze zapisanych ogłoszeń.'), findsNothing);
 

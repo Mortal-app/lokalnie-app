@@ -2545,6 +2545,7 @@ class _MainTabScreenState extends State<MainTabScreen>
       infrastructureReports: List.unmodifiable(_infrastructureReports),
       unlockedBadgeIds: BadgeService.unlockedIds,
       onOpenContentReview: _openContentReview,
+      hasContentForReview: _hasContentForReview,
       onEditAnnouncement: _editAnnouncement,
       onCompleteAnnouncement: (announcement) =>
           _setStatus(announcement, AnnouncementStatus.resolved),
@@ -2898,6 +2899,14 @@ class _MainTabScreenState extends State<MainTabScreen>
     if (trimmed.isEmpty) return;
     setState(() => _userName = trimmed);
     _persist();
+  }
+
+  bool get _hasContentForReview {
+    final keys = BoardSafetyStore.reviewKeys;
+    if (keys.isEmpty) return false;
+    return _announcements.any(
+      (item) => keys.contains(_announcementKey(item)),
+    );
   }
 
   void _openContentReview() {

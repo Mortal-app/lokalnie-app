@@ -48,7 +48,7 @@ class WidzewTheme {
 
   static ThemeData light({
     bool seniorMode = false,
-    WidzewSkin skin = WidzewSkin.classic,
+    WidzewSkin skin = WidzewSkinX.defaultSkin,
     bool highContrast = false,
     bool readability = false,
   }) => _build(
@@ -61,7 +61,7 @@ class WidzewTheme {
 
   static ThemeData dark({
     bool seniorMode = false,
-    WidzewSkin skin = WidzewSkin.classic,
+    WidzewSkin skin = WidzewSkinX.defaultSkin,
     bool highContrast = false,
     bool readability = false,
   }) => _build(
@@ -75,7 +75,7 @@ class WidzewTheme {
   static ThemeData _build(
     Brightness brightness, {
     bool seniorMode = false,
-    WidzewSkin skin = WidzewSkin.classic,
+    WidzewSkin skin = WidzewSkinX.defaultSkin,
     bool highContrast = false,
     bool readability = false,
   }) {
