@@ -107,12 +107,12 @@ class _TradespersonCardScreenState extends State<TradespersonCardScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Wizytówka fachowca')),
+      appBar: AppBar(title: const Text('Wizytówka PRO')),
       body: ListView(
         padding: WidzewUi.insetsWide.copyWith(bottom: 100),
         children: [
           const Text(
-            'Konto Fachowca — te dane trafią do katalogu po opłaceniu abonamentu PRO.',
+            'Konto PRO — te dane trafią do katalogu okolicy. Przy aktywnym PRO widać ofertę i numer telefonu (opieka, drobne usługi, lokalna sprzedaż i inne kategorie).',
           ),
           const SizedBox(height: 16),
           TextField(

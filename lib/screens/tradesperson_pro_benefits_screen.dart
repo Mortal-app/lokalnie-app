@@ -10,13 +10,13 @@ class TradespersonProBenefitsScreen extends StatelessWidget {
   static const _benefits = [
     (
       Icons.campaign_outlined,
-      'Oferta w katalogu usług',
-      'Tylko fachowcy PRO publikują wizytówkę widoczną dla mieszkańców okolicy.',
+      'Oferta w katalogu okolicy',
+      'Tylko Konto PRO publikuje wizytówkę widoczną dla mieszkańców — usługi, opieka, drobne ogłoszenia i lokalna oferta.',
     ),
     (
       Icons.phone_in_talk_outlined,
       'Bezpośredni kontakt na profilu',
-      'Numer telefonu widać wyłącznie przy opłaconym pakiecie — chronisz bazę, a klienci i tak Cię znajdą.',
+      'Numer telefonu widać wyłącznie przy aktywnym PRO — chronisz bazę, a sąsiedzi i tak Cię znajdą.',
     ),
     (
       Icons.notifications_active_outlined,
@@ -26,31 +26,31 @@ class TradespersonProBenefitsScreen extends StatelessWidget {
     (
       Icons.handshake_outlined,
       'Przyjmowanie zleceń z giełdy',
-      'Odpowiadasz na „Szukam fachowca” i kontaktujesz się z klientem bez wycieku numeru poza aplikację.',
+      'Odpowiadasz na „Szukam oferty” i kontaktujesz się z klientem bez wycieku numeru poza aplikację.',
     ),
     (
       Icons.workspace_premium_outlined,
       'Zaufanie i wyróżnienia',
-      'Odznaka Zweryfikowany Fachowiec, Gwarancja Jakości i portfolio Przed/Po budują prestiż na osiedlu.',
+      'Odznaka Zweryfikowany PRO, Gwarancja Jakości i portfolio Przed/Po budują prestiż na osiedlu.',
     ),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Dlaczego warto zostać Fachowcem PRO')),
+      appBar: AppBar(title: const Text('Dlaczego warto mieć Konto PRO')),
       body: SingleChildScrollView(
         padding: WidzewUi.insetsWide.copyWith(bottom: 100),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Pakiet abonamentowy dla wykonawców z okolicy',
+              'Pakiet abonamentowy dla oferty z okolicy',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 8),
             const Text(
-              'Konto klienta jest darmowe. Konto Fachowca z aktywnym PRO otwiera katalog, giełdę zleceń i zaufanie sąsiadów — bez prowizji od każdej naprawy, tylko prosty abonament.',
+              'Przeglądanie katalogu jest darmowe. Konto PRO z aktywnym pakietem otwiera wizytówkę, giełdę zleceń i zaufanie sąsiadów — bez prowizji od każdej realizacji, tylko prosty abonament.',
             ),
             const SizedBox(height: 16),
             for (final item in _benefits)

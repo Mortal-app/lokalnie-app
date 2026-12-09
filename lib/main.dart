@@ -8251,8 +8251,8 @@ class _MainTabScreenState extends State<MainTabScreen>
       SnackBar(
         content: Text(
           request.isQuote
-              ? 'Wycena wysłana do fachowca. Odpowiedź przyjdzie w aplikacji.'
-              : 'Zlecenie wysłane wewnętrznie. Numer fachowca pozostaje ukryty.',
+              ? 'Wycena wysłana do oferty PRO. Odpowiedź przyjdzie w aplikacji.'
+              : 'Zlecenie wysłane wewnętrznie. Numer z wizytówki PRO pozostaje ukryty.',
         ),
       ),
     );

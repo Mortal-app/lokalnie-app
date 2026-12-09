@@ -256,7 +256,7 @@ void main() {
     );
     expect(
       find.text(
-        'Nie ma jeszcze wizytówek fachowców. Gdy ktoś opublikuje ofertę, pojawi się tutaj.',
+        'Nie ma jeszcze wizytówek PRO. Gdy ktoś opublikuje ofertę, pojawi się tutaj.',
       ),
       findsOneWidget,
     );
@@ -264,7 +264,7 @@ void main() {
     expect(find.text('+48 512 100 200'), findsNothing);
     expect(find.byKey(const ValueKey('tradesperson-catalog-list')), findsNothing);
 
-    await tester.tap(find.text('Szukam Fachowca'));
+    await tester.tap(find.text('Szukam oferty'));
     await tester.pumpAndSettle();
     expect(find.text('Brak zapytań. Dodaj pierwsze zlecenie.'), findsOneWidget);
   });

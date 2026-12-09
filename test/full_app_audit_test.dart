@@ -266,13 +266,13 @@ void main() {
           find.byKey(const ValueKey('category-Fachowcy')),
           listKey: 'home-list',
         );
-        expect(find.text('Katalog Fachowców'), findsOneWidget);
+        expect(find.text('Katalog PRO'), findsOneWidget);
         expect(find.text('Hydraulik – Marek Nowak'), findsOneWidget);
-        expect(find.text('Szukam Fachowca'), findsOneWidget);
+        expect(find.text('Szukam oferty'), findsOneWidget);
         expect(find.byType(BackButton), findsWidgets);
 
         await _appBarBack(tester);
-        expect(find.text('Katalog Fachowców'), findsNothing);
+        expect(find.text('Katalog PRO'), findsNothing);
         expect(find.text('Lokalnie'), findsWidgets);
         expect(find.byKey(const ValueKey('category-Fachowcy')), findsOneWidget);
 
@@ -281,9 +281,9 @@ void main() {
           find.byKey(const ValueKey('category-Fachowcy')),
           listKey: 'home-list',
         );
-        expect(find.text('Katalog Fachowców'), findsOneWidget);
+        expect(find.text('Katalog PRO'), findsOneWidget);
         await _systemBack(tester);
-        expect(find.text('Katalog Fachowców'), findsNothing);
+        expect(find.text('Katalog PRO'), findsNothing);
         expect(find.text('Lokalnie'), findsWidgets);
       },
     );
@@ -669,8 +669,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Abonament Fachowca'), findsOneWidget);
-      expect(find.text('Konto PRO'), findsOneWidget);
+      expect(find.text('Abonament PRO'), findsOneWidget);
+      expect(find.text('Konto PRO'), findsWidgets);
       expect(find.text('Status: nieaktywne'), findsOneWidget);
       expect(find.text(ProProduct.fallbackPriceLabel), findsOneWidget);
       expect(find.textContaining(ProProduct.id), findsOneWidget);
@@ -710,15 +710,15 @@ void main() {
       await tester.pumpAndSettle();
       await _tapVisible(
         tester,
-        find.text('Dlaczego warto zostać Fachowcem PRO'),
+        find.text('Dlaczego warto mieć Konto PRO'),
         listKey: 'profile-list',
       );
       expect(
-        find.text('Dlaczego warto zostać Fachowcem PRO'),
+        find.text('Dlaczego warto mieć Konto PRO'),
         findsWidgets,
       );
       await _tapVisible(tester, find.text('Chcę pakiet PRO'));
-      expect(find.text('Abonament Fachowca'), findsOneWidget);
+      expect(find.text('Abonament PRO'), findsOneWidget);
       expect(find.text(ProProduct.freePriceLabel), findsOneWidget);
       expect(find.textContaining(ProProduct.id), findsOneWidget);
     });
@@ -731,12 +731,12 @@ void main() {
       await tester.pumpAndSettle();
       await _reveal(
         tester,
-        find.text('Ulubieni Fachowcy'),
+        find.text('Polecani PRO'),
         listKey: 'profile-list',
       );
-      expect(find.text('Konto Fachowca'), findsOneWidget);
-      expect(find.text('Ulubieni Fachowcy'), findsOneWidget);
-      expect(find.text('Katalog Fachowców'), findsNothing);
+      expect(find.text('Konto PRO'), findsOneWidget);
+      expect(find.text('Polecani PRO'), findsOneWidget);
+      expect(find.text('Katalog PRO'), findsNothing);
       expect(
         find.text('Zweryfikowani fachowcy PRO w Twojej okolicy'),
         findsNothing,
@@ -760,7 +760,7 @@ void main() {
           find.descendant(of: switchTile, matching: find.byType(Switch)),
         );
         await tester.pumpAndSettle();
-        expect(find.text('Wizytówka fachowca'), findsOneWidget);
+        expect(find.text('Wizytówka PRO'), findsOneWidget);
         expect(find.text('Zapisz wizytówkę'), findsOneWidget);
 
         await _appBarBack(tester);
@@ -771,7 +771,7 @@ void main() {
           isFalse,
         );
         expect(
-          find.text('Konto klienta — zlecenia przez katalog'),
+          find.text('Przeglądaj katalog okolicy bez publikowania oferty'),
           findsOneWidget,
         );
       },

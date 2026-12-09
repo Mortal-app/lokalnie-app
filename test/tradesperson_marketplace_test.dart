@@ -220,15 +220,15 @@ void main() {
     await tester.pumpWidget(_catalog());
     await tester.pumpAndSettle();
 
-    expect(find.text('Katalog Fachowców'), findsOneWidget);
+    expect(find.text('Katalog PRO'), findsOneWidget);
     expect(
-      find.textContaining('Fachowcy w Twojej okolicy'),
+      find.textContaining('Oferty PRO w Twojej okolicy'),
       findsOneWidget,
     );
     expect(find.textContaining('remontowo-naprawcze'), findsNothing);
     expect(find.text('Hydraulik – Marek Nowak'), findsOneWidget);
     expect(find.text('Gwarancja Jakości'), findsWidgets);
-    expect(find.text('Szukam Fachowca'), findsOneWidget);
+    expect(find.text('Szukam oferty'), findsOneWidget);
     expect(find.text('Ulubieni'), findsOneWidget);
     expect(find.byKey(const ValueKey('district-filter-okolica')), findsNothing);
     expect(find.text('Osiedle'), findsNothing);
@@ -249,7 +249,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('PRO aktywne'), findsWidgets);
-    expect(find.text('Zweryfikowany Fachowiec'), findsWidgets);
+    expect(find.text('Zweryfikowany PRO'), findsWidgets);
     expect(
       find.byKey(const ValueKey('tradesperson-contact-pro-hydraulik-olechow')),
       findsOneWidget,
@@ -296,7 +296,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('PRO aktywne'), findsOneWidget);
-    expect(find.text('Zweryfikowany Fachowiec'), findsOneWidget);
+    expect(find.text('Zweryfikowany PRO'), findsOneWidget);
     expect(find.text('Gwarancja Jakości'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('tradesperson-contact-pro-hydraulik-olechow')),
@@ -331,10 +331,10 @@ void main() {
     await tester.pumpWidget(_catalog());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Szukam Fachowca'));
+    await tester.tap(find.text('Szukam oferty'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Szukam Fachowca'), findsWidgets);
+    expect(find.textContaining('Szukam oferty'), findsWidgets);
     expect(find.text('Pilne'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('help-post-help-zamek-janow')),
@@ -421,7 +421,7 @@ void main() {
       expect(find.text('PRO nieaktywne'), findsWidgets);
       expect(find.text('Specjalizacja'), findsOneWidget);
       expect(
-        find.text('Uzupełnij specjalizację w edycji wizytówki'),
+        find.text('Uzupełnij kategorię w edycji wizytówki PRO'),
         findsOneWidget,
       );
       expect(find.text('Okolica'), findsOneWidget);
@@ -510,13 +510,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Złota rączka'), findsNothing);
-      expect(find.text('Twoja wizytówka fachowca'), findsOneWidget);
+      expect(find.text('Twoja wizytówka PRO'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.text('Twoja wizytówka fachowca'),
+        find.text('Twoja wizytówka PRO'),
         300,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.tap(find.text('Twoja wizytówka fachowca'));
+      await tester.tap(find.text('Twoja wizytówka PRO'));
       await tester.pumpAndSettle();
       expect(find.text('Twoja wizytówka'), findsOneWidget);
       expect(find.text('Złota rączka'), findsNothing);
@@ -543,14 +543,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(listing.displayName), findsOneWidget);
     expect(find.text('Poproś o wycenę'), findsOneWidget);
-    expect(find.text('Zweryfikowany Fachowiec'), findsOneWidget);
+    expect(find.text('Zweryfikowany PRO'), findsOneWidget);
     expect(find.byTooltip('Udostępnij profil'), findsOneWidget);
 
     await tester.pumpWidget(
       MaterialApp(home: TradespersonProBenefitsScreen(onBecomePro: () {})),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Dlaczego warto zostać Fachowcem PRO'), findsOneWidget);
+    expect(find.text('Dlaczego warto mieć Konto PRO'), findsOneWidget);
     final becomePro = find.text('Chcę pakiet PRO');
     await tester.scrollUntilVisible(becomePro, 300);
     expect(becomePro, findsOneWidget);

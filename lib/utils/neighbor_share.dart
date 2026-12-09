@@ -24,7 +24,7 @@ class NeighborShare {
   }
 
   static String tradespersonMessage(TradespersonListing listing) {
-    return 'Polecam fachowca ${listing.displayName} — ${listing.trade} ${listing.subDistrict}.\n'
+    return 'Polecam profil PRO ${listing.displayName} — ${listing.trade} ${listing.subDistrict}.\n'
         '${listing.description}\n'
         'Lokalnie: https://lokalniewidzew.app/fachowiec/${listing.id}';
   }

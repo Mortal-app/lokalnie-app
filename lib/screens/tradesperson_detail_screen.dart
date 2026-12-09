@@ -103,7 +103,7 @@ class _TradespersonDetailScreenState extends State<TradespersonDetailScreen> {
             return StatefulBuilder(
               builder: (context, setDialogState) {
                 return AlertDialog(
-                  title: const Text('Opinia o fachowcu'),
+                  title: const Text('Opinia o ofercie PRO'),
                   content: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -145,7 +145,7 @@ class _TradespersonDetailScreenState extends State<TradespersonDetailScreen> {
                                   authorName: clientName,
                                   stars: stars,
                                   text: Utf8TextGuard.sanitize(text.text).isEmpty
-                                      ? 'Polecam tego fachowca z okolicy.'
+                                      ? 'Polecam tę ofertę PRO z okolicy.'
                                       : Utf8TextGuard.sanitize(text.text),
                                   createdAt: DateTime.now(),
                                 ),
@@ -183,8 +183,8 @@ class _TradespersonDetailScreenState extends State<TradespersonDetailScreen> {
               NeighborShare.shareText(
                 context,
                 text: NeighborShare.tradespersonMessage(listing),
-                subject: 'Polecam fachowca ${listing.displayName}',
-                copiedMessage: 'Skopiowano polecenie fachowca do schowka.',
+                subject: 'Polecam profil PRO ${listing.displayName}',
+                copiedMessage: 'Skopiowano polecenie oferty PRO do schowka.',
               );
             },
             icon: const Icon(Icons.share_outlined),
@@ -290,7 +290,7 @@ class _TradespersonDetailScreenState extends State<TradespersonDetailScreen> {
                     Text(
                       listing.isPro
                           ? 'Numer telefonu jest ukryty w katalogu. Skorzystaj z formularza zleceń w aplikacji.'
-                          : 'Bez aktywnego abonamentu fachowiec nie udostępnia numeru i nie publikuje oferty.',
+                          : 'Bez aktywnego abonamentu PRO oferta nie udostępnia numeru i nie publikuje wizytówki.',
                     ),
                     if (widget.onActivatePro != null && !listing.isMine) ...[
                       const SizedBox(height: 12),
@@ -387,7 +387,7 @@ class _TradespersonDetailScreenState extends State<TradespersonDetailScreen> {
           ),
           const SizedBox(height: 8),
           if (listing.priceList.isEmpty)
-            const Text('Brak stawek. Fachowiec uzupełni cennik w profilu.')
+            const Text('Brak stawek. Cennik uzupełnisz w profilu PRO.')
           else
             Card(
               child: Table(
@@ -505,7 +505,7 @@ class _MineSummary extends StatelessWidget {
     final scheme = theme.colorScheme;
     final specialty = listing.hasTrade
         ? listing.trade
-        : 'Uzupełnij specjalizację w edycji wizytówki';
+        : 'Uzupełnij kategorię w edycji wizytówki PRO';
     final visibility = listing.isPro
         ? 'Oferta i kontakt są widoczne w katalogu dla klientów.'
         : 'Oferta i kontakt nie są widoczne dla klientów. Aktywuj PRO, aby publikować wizytówkę.';
@@ -515,7 +515,7 @@ class _MineSummary extends StatelessWidget {
       children: [
         _InfoRow(
           icon: Icons.handyman_outlined,
-          label: 'Specjalizacja',
+          label: 'Kategoria',
           value: specialty,
         ),
         if (listing.subDistrict.trim().isNotEmpty)

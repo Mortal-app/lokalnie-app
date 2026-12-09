@@ -90,7 +90,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Abonament Fachowca'), findsOneWidget);
+    expect(find.text('Abonament PRO'), findsOneWidget);
     expect(find.text('Status: nieaktywne'), findsOneWidget);
     expect(find.byKey(const ValueKey('pro-price-label')), findsOneWidget);
     expect(find.text(ProProduct.fallbackPriceLabel), findsOneWidget);
@@ -107,11 +107,11 @@ void main() {
     expect(restored, isTrue);
 
     await tester.scrollUntilVisible(
-      find.text('Wizytówka w katalogu fachowców okolicy'),
+      find.text('Wizytówka PRO w katalogu okolicy'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Wizytówka w katalogu fachowców okolicy'), findsOneWidget);
+    expect(find.text('Wizytówka PRO w katalogu okolicy'), findsOneWidget);
   });
 
   testWidgets('active account shows status and extend action', (tester) async {

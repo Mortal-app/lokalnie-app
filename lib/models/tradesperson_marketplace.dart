@@ -897,7 +897,7 @@ class TradespersonCatalog {
       final mine = TradespersonListing(
         id: mineId,
         displayName: account.card.displayName.isEmpty
-            ? 'Twoja wizytówka fachowca'
+            ? 'Twoja wizytówka PRO'
             : account.card.displayName,
         trade: account.card.trade.trim(),
         description: account.card.description.isEmpty

@@ -61,7 +61,7 @@ class _NeighborhoodServicesScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Publikacja oferty wymaga aktywnego abonamentu PRO fachowca.',
+            'Publikacja oferty wymaga aktywnego abonamentu PRO.',
           ),
         ),
       );

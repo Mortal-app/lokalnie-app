@@ -7,9 +7,9 @@ class ProProduct {
   static String displayedPriceLabel({required bool proFreeForAll}) {
     return proFreeForAll ? freePriceLabel : fallbackPriceLabel;
   }
-  static const fallbackTitle = 'Lokalnie PRO — fachowiec';
+  static const fallbackTitle = 'Lokalnie PRO';
   static const fallbackDescription =
-      'Miesięczny abonament katalogu fachowców: wizytówka, numer telefonu, giełda zleceń i odznaka zaufania.';
+      'Miesięczny abonament: wizytówka w katalogu okolicy, numer telefonu, giełda zleceń i odznaka zaufania.';
   static const periodDays = 31;
 }
 

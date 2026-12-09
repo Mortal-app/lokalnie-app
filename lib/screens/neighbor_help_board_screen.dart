@@ -57,7 +57,7 @@ class NeighborHelpBoardScreen extends StatelessWidget {
             return StatefulBuilder(
               builder: (context, setDialogState) {
                 return AlertDialog(
-                  title: const Text('Szukam fachowca'),
+                  title: const Text('Szukam oferty'),
                   content: SingleChildScrollView(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -255,7 +255,7 @@ class NeighborHelpBoardScreen extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(16, 12, 16, 12),
               sliver: SliverToBoxAdapter(
                 child: Text(
-                  'Szukam Fachowca / Szukam Pomocy — krótkie zlecenia od mieszkańców okolicy. Kontakt z klientem po przyjęciu zlecenia mają tylko fachowcy PRO.',
+                  'Szukam oferty / Szukam pomocy — krótkie zlecenia od mieszkańców okolicy. Kontakt z klientem po przyjęciu zlecenia mają tylko Konta PRO.',
                 ),
               ),
             ),
@@ -266,7 +266,7 @@ class NeighborHelpBoardScreen extends StatelessWidget {
                   child: EmptyAnnouncements(
                     message: 'Brak zapytań. Dodaj pierwsze zlecenie.',
                     hint:
-                        'Opisz krótko, czego potrzebujesz — fachowcy z okolicy to zobaczą.',
+                        'Opisz krótko, czego potrzebujesz — oferty PRO z okolicy to zobaczą.',
                     icon: Icons.handyman_outlined,
                     onAddAnnouncement: () => _compose(context),
                     actionLabel: 'Dodaj zapytanie',

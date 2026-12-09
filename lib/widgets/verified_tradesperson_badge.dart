@@ -16,7 +16,7 @@ class VerifiedTradespersonBadge extends StatelessWidget {
     final color = Theme.of(context).colorScheme.primary;
     return Chip(
       avatar: Icon(Icons.verified, size: compact ? 16 : 18, color: color),
-      label: const Text('Zweryfikowany Fachowiec'),
+      label: const Text('Zweryfikowany PRO'),
       visualDensity: compact ? VisualDensity.compact : VisualDensity.standard,
     );
   }

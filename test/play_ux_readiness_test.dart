@@ -209,7 +209,7 @@ void main() {
     expect(find.byKey(const ValueKey('catalog-refresh')), findsOneWidget);
     expect(
       find.text(
-        'Nie ma jeszcze wizytówek fachowców. Gdy ktoś opublikuje ofertę, pojawi się tutaj.',
+        'Nie ma jeszcze wizytówek PRO. Gdy ktoś opublikuje ofertę, pojawi się tutaj.',
       ),
       findsOneWidget,
     );

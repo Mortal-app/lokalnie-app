@@ -34,11 +34,11 @@ class _TradespersonSubscriptionScreenState
   var _busy = false;
 
   static const _benefits = [
-    'Wizytówka w katalogu fachowców okolicy',
+    'Wizytówka PRO w katalogu okolicy',
     'Widoczny numer telefonu na profilu',
     'Alerty o nowych zleceniach z giełdy',
-    'Przyjmowanie zapytań „Szukam fachowca”',
-    'Odznaka Zweryfikowany Fachowiec',
+    'Przyjmowanie zapytań „Szukam oferty”',
+    'Odznaka Zweryfikowany PRO',
   ];
 
   @override
@@ -79,7 +79,7 @@ class _TradespersonSubscriptionScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Abonament Fachowca')),
+      appBar: AppBar(title: const Text('Abonament PRO')),
       body: ListView(
         padding: WidzewUi.insetsWide.copyWith(bottom: WidzewUi.scrollBottom),
         children: [
@@ -152,7 +152,7 @@ class _TradespersonSubscriptionScreenState
           Text(
             widget.account.proFreeForAll
                 ? 'Teraz możesz publikować ofertę w katalogu i udostępniać numer telefonu bez opłat. Wystarczy uzupełniona wizytówka. Płatna subskrypcja Google Play zostaje w aplikacji na później — bez prowizji od zleceń.'
-                : 'Tylko fachowcy z aktywnym abonamentem mogą publikować oferty w katalogu usług i udostępniać bezpośredni numer telefonu. Płatność idzie przez oficjalny Google Play Billing — bez prowizji od zleceń.',
+                : 'Tylko Konta PRO z aktywnym abonamentem mogą publikować oferty w katalogu okolicy i udostępniać bezpośredni numer telefonu. Płatność idzie przez oficjalny Google Play Billing — bez prowizji od zleceń.',
           ),
         ],
       ),

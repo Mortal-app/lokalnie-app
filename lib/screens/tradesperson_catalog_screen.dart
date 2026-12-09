@@ -229,7 +229,7 @@ class _TradespersonCatalogScreenState extends State<TradespersonCatalogScreen>
     return Scaffold(
       appBar: AppBar(
         leading: const AppBarBackButton(),
-        title: const Text('Katalog Fachowców'),
+        title: const Text('Katalog PRO'),
         bottom: TabBar(
           controller: _tabs,
           isScrollable: true,
@@ -255,7 +255,7 @@ class _TradespersonCatalogScreenState extends State<TradespersonCatalogScreen>
           ),
           tabs: const [
             Tab(text: 'Katalog'),
-            Tab(text: 'Szukam Fachowca'),
+            Tab(text: 'Szukam oferty'),
             Tab(text: 'Ulubieni'),
           ],
         ),
@@ -287,8 +287,8 @@ class _TradespersonCatalogScreenState extends State<TradespersonCatalogScreen>
                 sliver: SliverToBoxAdapter(
                   child: Text(
                     widget.account.proFreeForAll
-                        ? 'Fachowcy w Twojej okolicy. Teraz abonament PRO jest za darmo dla wszystkich.'
-                        : 'Fachowcy w Twojej okolicy. W katalogu tylko wykonawcy z aktywnym abonamentem PRO.',
+                        ? 'Oferty PRO w Twojej okolicy. Teraz abonament PRO jest za darmo dla wszystkich.'
+                        : 'Oferty PRO w Twojej okolicy. W katalogu tylko wizytówki z aktywnym abonamentem PRO.',
                   ),
                 ),
               ),
@@ -302,7 +302,7 @@ class _TradespersonCatalogScreenState extends State<TradespersonCatalogScreen>
                         controller: _search,
                         textInputAction: TextInputAction.search,
                         decoration: InputDecoration(
-                          hintText: 'Szukaj fachowca (np. hydraulik, zamek)',
+                          hintText: 'Szukaj oferty (np. opieka, remont, jedzenie)',
                           prefixIcon: const Icon(Icons.search),
                           suffixIcon: value.text.isEmpty
                               ? null
@@ -381,8 +381,8 @@ class _TradespersonCatalogScreenState extends State<TradespersonCatalogScreen>
                   sliver: SliverToBoxAdapter(
                     child: EmptyAnnouncements(
                       message: _searchQuery.trim().isEmpty
-                          ? 'Nie ma jeszcze wizytówek fachowców. Gdy ktoś opublikuje ofertę, pojawi się tutaj.'
-                          : 'Nie znaleziono fachowców dla tej frazy.',
+                          ? 'Nie ma jeszcze wizytówek PRO. Gdy ktoś opublikuje ofertę, pojawi się tutaj.'
+                          : 'Nie znaleziono ofert PRO dla tej frazy.',
                       hint: _searchQuery.trim().isEmpty
                           ? 'Opublikuj pierwszą ofertę albo wróć później — tablica działa bez katalogu.'
                           : 'Zmień frazę albo wyczyść wyszukiwanie.',
@@ -454,7 +454,7 @@ class _TradespersonCatalogScreenState extends State<TradespersonCatalogScreen>
                 padding: EdgeInsets.fromLTRB(16, 12, 16, 12),
                 sliver: SliverToBoxAdapter(
                   child: Text(
-                    'Ulubieni Fachowcy — Twoi zapisani, zaufani wykonawcy z okolicy.',
+                    'Polecani PRO — Twoje zapisane oferty z katalogu okolicy.',
                   ),
                 ),
               ),
@@ -464,9 +464,9 @@ class _TradespersonCatalogScreenState extends State<TradespersonCatalogScreen>
                   sliver: SliverToBoxAdapter(
                     child: EmptyAnnouncements(
                       message:
-                          'Brak ulubionych. Dodaj fachowca serduszkiem na karcie lub w profilu.',
+                          'Brak polecanych. Dodaj ofertę PRO serduszkiem na karcie lub w profilu.',
                       hint:
-                          'Otwórz katalog i zapisz zaufanego wykonawcę z okolicy.',
+                          'Otwórz katalog i zapisz zaufaną ofertę z okolicy.',
                       icon: Icons.favorite_border,
                       onAddAnnouncement: () => _tabs.animateTo(0),
                       actionLabel: 'Przeglądaj katalog',

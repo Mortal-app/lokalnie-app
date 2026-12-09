@@ -1305,12 +1305,12 @@ class ProfileScreen extends StatelessWidget {
           ),
           SwitchListTile(
                   key: const ValueKey('tradesperson-role-switch'),
-                  secondary: const Icon(Icons.handyman_outlined),
-                  title: const Text('Konto Fachowca'),
+                  secondary: const Icon(Icons.workspace_premium_outlined),
+                  title: const Text('Konto PRO'),
                   subtitle: Text(
                     marketplace.account.isTradesperson
-                        ? 'Wizytówka fachowca · PRO ${marketplace.account.subscriptionStatusLabel}'
-                        : 'Konto klienta — zlecenia przez katalog',
+                        ? 'Wizytówka PRO · ${marketplace.account.subscriptionStatusLabel}'
+                        : 'Przeglądaj katalog okolicy bez publikowania oferty',
                   ),
                   value: marketplace.account.isTradesperson,
                   onChanged: onTradespersonRoleChanged,
@@ -1318,11 +1318,11 @@ class ProfileScreen extends StatelessWidget {
                 if (marketplace.account.isTradesperson) ...[
           ListTile(
                     leading: const Icon(Icons.badge_outlined),
-                    title: const Text('Wizytówka fachowca'),
+                    title: const Text('Wizytówka PRO'),
                     subtitle: Text(
                       marketplace.account.card.isComplete
                           ? '${marketplace.account.card.displayName} · ${marketplace.account.card.trade}'
-                          : 'Uzupełnij nazwę, branżę, opis i stawkę',
+                          : 'Uzupełnij nazwę, kategorię, opis i stawkę',
                     ),
             trailing: const Icon(Icons.chevron_right),
                     onTap: onOpenTradespersonCard,
@@ -1339,7 +1339,7 @@ class ProfileScreen extends StatelessWidget {
                   else
           ListTile(
                       leading: const Icon(Icons.workspace_premium_outlined),
-                      title: const Text('Abonament Fachowca'),
+                      title: const Text('Abonament PRO'),
                       subtitle: Text(
                         'Status: ${marketplace.account.subscriptionStatusLabel}',
                       ),
@@ -1371,9 +1371,9 @@ class ProfileScreen extends StatelessWidget {
                 ],
                 ListTile(
                   leading: const Icon(Icons.workspace_premium_outlined),
-                  title: const Text('Dlaczego warto zostać Fachowcem PRO'),
+                  title: const Text('Dlaczego warto mieć Konto PRO'),
                   subtitle: const Text(
-                    'Korzyści pakietu abonamentowego dla wykonawców',
+                    'Wizytówka w katalogu okolicy, kontakt i własna oferta',
                   ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () {
@@ -1391,11 +1391,11 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 ListTile(
                   leading: const Icon(Icons.favorite_outline),
-                  title: const Text('Ulubieni Fachowcy'),
+                  title: const Text('Polecani PRO'),
                   subtitle: Text(
                     marketplace.favoriteListingIds.isEmpty
-                        ? 'Zapisani, zaufani wykonawcy'
-                        : '${marketplace.favoriteListingIds.length} zapisanych fachowców',
+                        ? 'Zapisane oferty z katalogu okolicy'
+                        : '${marketplace.favoriteListingIds.length} zapisanych ofert PRO',
                   ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: onOpenFavoriteTradespeople,
