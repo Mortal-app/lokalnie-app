@@ -1,14 +1,20 @@
 import '../config/pro_access.dart';
 import '../utils/play_demo_data.dart';
+import 'announcement.dart';
 
 class TradespersonTrade {
-  static const values = [
-    'Hydraulika',
-    'Remonty',
-    'Zamek w drzwiach',
-    'Elektryka',
-    'Złota rączka',
-  ];
+  static const values = Announcement.formCategories;
+
+  static String coerce(String trade) {
+    final trimmed = trade.trim();
+    if (trimmed.isEmpty) return '';
+    if (values.contains(trimmed)) return trimmed;
+    for (final item in values) {
+      if (item.toLowerCase() == trimmed.toLowerCase()) return item;
+    }
+    if (trimmed.toLowerCase() == 'remonty') return 'Remont';
+    return '';
+  }
 }
 
 class PortfolioPhoto {

@@ -36,9 +36,7 @@ class _TradespersonCardScreenState extends State<TradespersonCardScreen>
     _rate = TextEditingController(text: widget.initial.rateLabel);
     _phone = TextEditingController(text: widget.initial.phone);
     _links = TextEditingController(text: _joinedLinks(widget.initial));
-    _trade = TradespersonTrade.values.contains(widget.initial.trade)
-        ? widget.initial.trade
-        : '';
+    _trade = TradespersonTrade.coerce(widget.initial.trade);
   }
 
   @override
@@ -126,8 +124,8 @@ class _TradespersonCardScreenState extends State<TradespersonCardScreen>
           DropdownButtonFormField<String>(
             initialValue: _trade.isEmpty ? null : _trade,
             decoration: const InputDecoration(
-              labelText: 'Branża',
-              hintText: 'Wybierz specjalizację',
+              labelText: 'Kategoria',
+              hintText: 'Wybierz kategorię',
             ),
             items: [
               for (final trade in TradespersonTrade.values)
