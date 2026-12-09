@@ -26,6 +26,7 @@ import 'models/local_deal.dart';
 import 'models/neighbor_reminder.dart';
 import 'models/neighborhood_club.dart';
 import 'models/neighbor_badge.dart';
+import 'models/neighbor_trust.dart';
 import 'models/neighbor_message.dart';
 import 'models/neighbor_service.dart';
 import 'models/neighborhood_notification.dart';
@@ -2693,6 +2694,9 @@ class _MainTabScreenState extends State<MainTabScreen>
     });
     _persist();
     unawaited(_syncAnnouncementToCloud(updated));
+    if (!current.isMine) {
+      unawaited(_unlockBadges([BadgeIds.helpfulHand]));
+    }
     if (_inWidgetTest || !current.isMine) return;
     Future<void>.delayed(const Duration(seconds: 1), () {
       if (!mounted) return;
@@ -7800,11 +7804,14 @@ class _MainTabScreenState extends State<MainTabScreen>
           report.status == InfrastructureStatus.repaired,
     );
     await BadgeService.revoke(['garage_king', BadgeIds.gpsVerified]);
+    final likes = own.fold<int>(0, (sum, item) => sum + item.likesCount);
     await BadgeService.unlock(
       BadgeManager.idsFromCurrentState(
         createdCount: _createdAnnouncementCount,
         ownAnnouncements: own,
-        neighborTrusted: false,
+        neighborTrusted:
+            likes >= NeighborTrust.verifiedLikes ||
+            own.length >= NeighborTrust.verifiedListings,
         helpedRepairJob: helpedRepairJob,
         solvedCityReport: solvedCityReport,
       ),
@@ -8145,7 +8152,7 @@ class _MainTabScreenState extends State<MainTabScreen>
       );
     });
     _persistMarketplace();
-    unawaited(_unlockBadges([BadgeIds.goldenHand, BadgeIds.helpfulHand]));
+    unawaited(_unlockBadges([BadgeIds.helpfulHand]));
   }
 
   TradespersonAccount get _liveAccount => _marketplace.account.copyWith(

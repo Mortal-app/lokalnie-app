@@ -37,8 +37,10 @@ class NeighborReputation {
               .where((comment) => comment.authorName == userName)
               .length;
     });
-    final helpCount = ownAnnouncements.where((item) => item.isHelp).length;
-    final ecoCount = ownAnnouncements.where((item) => item.isFree).length;
+    final helpCount = ownAnnouncements
+        .where(NeighborAchievements.isHelpfulListing)
+        .length;
+    final ecoCount = ownAnnouncements.where(NeighborAchievements.isEco).length;
     final going = events.where((event) => event.isGoing).length;
     return createdAnnouncementCount * 15 +
         likes * 3 +
@@ -54,21 +56,20 @@ class NeighborReputation {
   }) {
     final hasFirst =
         createdAnnouncementCount > 0 || ownAnnouncements.isNotEmpty;
-    final helpful =
-        ownAnnouncements.any((item) => item.isHelp) ||
-        ownAnnouncements.any((item) => item.likesCount > 0);
+    final helpful = ownAnnouncements.any(NeighborAchievements.isHelpfulListing);
     return [
       NeighborBadge(
         id: 'first_listing',
         title: 'Pierwsze Ogłoszenie',
-        description: 'Opublikuj pierwsze ogłoszenie na tablicy.',
+        description: 'Dodaj pierwsze ogłoszenie na tablicy.',
         icon: Icons.campaign_outlined,
         unlocked: hasFirst,
       ),
       NeighborBadge(
         id: 'helpful_hand',
-        title: 'Pomocny Sąsiad',
-        description: 'Opublikuj pomoc sąsiedzką lub odpowiedz na ogłoszenie z prośbą o wsparcie w okolicy.',
+        title: 'Pomocna Dłoń',
+        description:
+            'Dodaj ogłoszenie w Jednorazowych zleceniach albo Opiece nad zwierzętami.',
         icon: Icons.volunteer_activism_outlined,
         unlocked: helpful,
       ),
@@ -93,18 +94,11 @@ class NeighborAchievements {
 
   factory NeighborAchievements.evaluate({
     required List<Announcement> ownAnnouncements,
-    bool helpedRepairJob = false,
     bool solvedCityReport = false,
   }) {
     return NeighborAchievements(
       fastDeal: ownAnnouncements.any(isFastDeal),
-      goldenHand:
-          helpedRepairJob ||
-          ownAnnouncements.any(
-            (item) =>
-                isGoldenHand(item) &&
-                item.status == AnnouncementStatus.resolved,
-          ),
+      goldenHand: ownAnnouncements.any(isGoldenHand),
       watchfulEye: solvedCityReport || ownAnnouncements.any(isWatchfulEye),
       popularNeighbor: ownAnnouncements.any(isPopular),
     );
@@ -120,20 +114,34 @@ class NeighborAchievements {
   }
 
   static bool isGoldenHand(Announcement item) {
-    final category = item.category.toLowerCase();
-    return category.contains('fachow') ||
+    final category = item.displayCategory.toLowerCase();
+    return category == 'złota rączka' ||
         category.contains('złota rącz') ||
         category.contains('zlota racz') ||
-        category.contains('remont') ||
-        category.contains('jednorazowe') ||
-        category.contains('napraw');
+        category == 'remont' ||
+        category == 'fachowcy';
+  }
+
+  static bool isHelpfulListing(Announcement item) {
+    final category = item.displayCategory.toLowerCase();
+    return category.contains('jednorazowe') ||
+        category.contains('opieka') ||
+        item.isHelp;
+  }
+
+  static bool isEco(Announcement item) {
+    final category = item.displayCategory.toLowerCase();
+    return category.contains('oddam') ||
+        category.contains('kupię') ||
+        category.contains('kupie') ||
+        item.isFree;
   }
 
   static bool isWatchfulEye(Announcement item) {
-    return (item.isAlert ||
-            item.category.toLowerCase().contains('awari') ||
-            item.category.toLowerCase().contains('zgłos')) &&
-        item.status == AnnouncementStatus.resolved;
+    final category = item.displayCategory.toLowerCase();
+    return item.isAlert ||
+        category.contains('awari') ||
+        category.contains('alert');
   }
 
   static bool isPopular(Announcement item) =>

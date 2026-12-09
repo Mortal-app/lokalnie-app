@@ -13,12 +13,12 @@ class NeighborQuestBadge {
     NeighborQuestBadge(
       id: 'nq-dlon',
       title: 'Pomocna Dłoń',
-      description: 'Interwencja domowa albo pomoc na klatce.',
+      description: 'Jednorazowe zlecenie, opieka nad zwierzętami albo odpowiedź na „Szukam oferty”.',
     ),
     NeighborQuestBadge(
       id: 'nq-eko',
       title: 'Eko-Sąsiad',
-      description: 'Zbiórka, gabaryt, LED albo szkolne puszki i nakrętki.',
+      description: 'Ogłoszenie Oddam/Kupię albo coś za darmo na tablicy.',
     ),
     NeighborQuestBadge(
       id: 'nq-autor',

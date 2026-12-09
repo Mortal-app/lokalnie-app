@@ -1,29 +1,37 @@
 class NeighborTrust {
-  final int monthsActive;
-  final int completedHelps;
+  static const verifiedLikes = 3;
+  static const verifiedListings = 3;
 
-  const NeighborTrust({
-    required this.monthsActive,
-    required this.completedHelps,
-  });
+  final int likesCount;
+  final int listingCount;
 
-  factory NeighborTrust.forAuthor(String authorName, {int likesCount = 0}) {
-    final seed = authorName.hashCode.abs();
+  const NeighborTrust({this.likesCount = 0, this.listingCount = 0});
+
+  factory NeighborTrust.forAuthor(
+    String authorName, {
+    int likesCount = 0,
+    int listingCount = 0,
+  }) {
     return NeighborTrust(
-      monthsActive: 2 + seed % 22,
-      completedHelps: likesCount + seed % 11,
+      likesCount: likesCount,
+      listingCount: listingCount,
     );
   }
 
-  String get membershipLabel => monthsActive == 1
-      ? 'Sąsiad od 1 miesiąca'
-      : 'Sąsiad od $monthsActive miesięcy';
+  bool get isVerified =>
+      likesCount >= verifiedLikes || listingCount >= verifiedListings;
 
-  String get helpsLabel => completedHelps == 1
-      ? '1 udana pomoc'
-      : '$completedHelps udanych pomocy';
-
-  String get summary => '$membershipLabel · $helpsLabel';
-
-  bool get isVerified => monthsActive >= 3 || completedHelps >= 3;
+  String get summary {
+    if (listingCount <= 0 && likesCount <= 0) {
+      return 'Autor ogłoszenia';
+    }
+    final parts = <String>[];
+    if (listingCount > 0) {
+      parts.add(listingCount == 1 ? '1 ogłoszenie' : '$listingCount ogłoszeń');
+    }
+    if (likesCount > 0) {
+      parts.add(likesCount == 1 ? '1 polubienie' : '$likesCount polubień');
+    }
+    return parts.join(' · ');
+  }
 }

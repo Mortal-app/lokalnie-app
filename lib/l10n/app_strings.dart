@@ -277,30 +277,34 @@ class AppStrings {
     'badgesLockedSection': 'Odznaki do zdobycia',
     'badgeActiveHint': 'Korzystasz z tablicy sąsiedzkiej — odznaka przyznana automatycznie.',
     'badgeVerifiedHint':
-        'Masz zaufanie sąsiedzkie: 3 miesiące aktywności albo 3 udane pomoce.',
+        'Zdobądź 3 polubienia albo dodaj 3 ogłoszenia.',
     'badgeVerifiedEarnedHint':
-        'Masz zaufanie sąsiedzkie: 3 miesiące aktywności albo 3 udane pomoce.',
+        'Masz 3 polubienia albo co najmniej 3 ogłoszenia na tablicy.',
     'badgeHelpingTitle': 'Pomocna Dłoń',
-    'badgeHelpingHint': 'Opublikuj pomoc sąsiedzką lub odpowiedz na ogłoszenie z prośbą o wsparcie w okolicy.',
-    'badgeHelpingEarnedHint': 'Opublikowałeś pomoc sąsiedzką albo odpowiedziałeś na prośbę o wsparcie.',
+    'badgeHelpingHint':
+        'Jednorazowe zlecenia, opieka nad zwierzętami, komentarz albo „Szukam oferty”.',
+    'badgeHelpingEarnedHint':
+        'Pomogłeś na tablicy ogłoszeniem, komentarzem albo „Szukam oferty”.',
     'badgeEcoTitle': 'Eko-Mieszkaniec',
-    'badgeEcoHint': 'Oddaj lub wypożycz coś za darmo na tablicy osiedla.',
-    'badgeEcoEarnedHint': 'Oddałeś albo wypożyczyłeś coś za darmo sąsiadom.',
+    'badgeEcoHint': 'Dodaj ogłoszenie w kategorii Oddam/Kupię albo oddaj coś za darmo.',
+    'badgeEcoEarnedHint': 'Dodałeś ogłoszenie Oddam/Kupię albo oddałeś coś za darmo.',
     'badgeExpertTitle': 'Lokalny Ekspert',
     'badgeExpertHint': 'Dodaj co najmniej 5 ogłoszeń na tablicy.',
     'badgeExpertEarnedHint':
         'Masz na koncie co najmniej 5 ogłoszeń na tablicy.',
     'badgeFastDealTitle': 'Szybka Transakcja',
-    'badgeFastDealHint': 'Oznacz ogłoszenie jako sprzedane lub oddane w ciągu 24 godzin od publikacji.',
+    'badgeFastDealHint':
+        'Oznacz swoje ogłoszenie jako zakończone w ciągu 24 godzin od publikacji.',
     'badgeFastDealEarnedHint':
-        'Zamknąłeś ogłoszenie w ciągu 24 godzin od publikacji.',
+        'Oznaczyłeś ogłoszenie jako zakończone w ciągu 24 godzin.',
     'badgeGoldenHandTitle': 'Złota Rączka',
-    'badgeGoldenHandHint': 'Pomóż sąsiadowi w usłudze lub naprawie i oznacz zlecenie jako zakończone.',
+    'badgeGoldenHandHint':
+        'Dodaj ogłoszenie w kategorii Złota Rączka, Remont albo Fachowcy.',
     'badgeGoldenHandEarnedHint':
-        'Pomogłeś sąsiadowi w usłudze albo naprawie i zakończyłeś zlecenie.',
+        'Masz ogłoszenie w kategorii Złota Rączka, Remont albo Fachowcy.',
     'badgeWatchfulEyeTitle': 'Czujne oko',
-    'badgeWatchfulEyeHint': 'Zgłoś ważny alert lub problem na osiedlu, pomagając innym mieszkańcom.',
-    'badgeWatchfulEyeEarnedHint': 'Zgłosiłeś ważny alert albo problem na osiedlu i pomogłeś innym mieszkańcom.',
+    'badgeWatchfulEyeHint': 'Dodaj ogłoszenie w kategorii Alerty / awarie.',
+    'badgeWatchfulEyeEarnedHint': 'Dodałeś ogłoszenie w kategorii Alerty / awarie.',
     'badgePopularTitle': 'Popularny Sąsiad',
     'badgePopularHint': 'Twoje ogłoszenie uzyskało ponad 50 wyświetleń.',
     'badgePopularEarnedHint': 'Twoje ogłoszenie przekroczyło 50 wyświetleń.',
@@ -577,29 +581,33 @@ class AppStrings {
     'badgesLockedSection': 'Відзнаки до здобуття',
     'badgeActiveHint': 'Ви користуєтесь сусідською дошкою — відзнаку надано автоматично.',
     'badgeVerifiedHint':
-        'Сусіська довіра: 3 місяці на дошці або 3 успішні допомоги.',
+        'Отримайте 3 вподобання або додайте 3 оголошення.',
     'badgeVerifiedEarnedHint':
-        'Маєте сусіську довіру: 3 місяці активності або 3 успішні допомоги.',
+        'Маєте 3 вподобання або щонайменше 3 оголошення на дошці.',
     'badgeHelpingTitle': 'Допомогаюча рука',
-    'badgeHelpingHint': 'Опублікуйте сусідську допомогу або відповідайте на оголошення з проханням про підтримку.',
-    'badgeHelpingEarnedHint': 'Ви опублікували сусідську допомогу або відповіли на прохання про підтримку.',
+    'badgeHelpingHint':
+        'Додайте оголошення в разових замовленнях чи догляді за тваринами, прокоментуйте чуже оголошення або відповідайте на «Шукаю пропозицію».',
+    'badgeHelpingEarnedHint':
+        'Ви допомогли на дошці: оголошення, коментар або прийнятий запит.',
     'badgeEcoTitle': 'Еко-мешканець',
-    'badgeEcoHint': 'Віддайте або позичте щось безкоштовно на дошці району.',
-    'badgeEcoEarnedHint': 'Ви віддали або позичили щось безкоштовно сусідам.',
+    'badgeEcoHint': 'Додайте оголошення в категорії Віддам/Куплю або віддайте щось безкоштовно.',
+    'badgeEcoEarnedHint': 'Ви додали оголошення Віддам/Куплю або віддали щось безкоштовно.',
     'badgeExpertTitle': 'Місцевий експерт',
     'badgeExpertHint': 'Додайте щонайменше 5 оголошень на дошці.',
     'badgeExpertEarnedHint': 'Маєте щонайменше 5 оголошень на дошці.',
     'badgeFastDealTitle': 'Швидка угода',
-    'badgeFastDealHint': 'Позначте оголошення як продане або віддане протягом 24 годин після публікації.',
+    'badgeFastDealHint':
+        'Позначте своє оголошення як завершене протягом 24 годин після публікації.',
     'badgeFastDealEarnedHint':
-        'Ви закрили оголошення протягом 24 годин після публікації.',
+        'Ви позначили оголошення як завершене протягом 24 годин.',
     'badgeGoldenHandTitle': 'Золоті руки',
-    'badgeGoldenHandHint': 'Допоможіть сусіду з послугою або ремонтом і позначте замовлення як завершене.',
+    'badgeGoldenHandHint':
+        'Додайте оголошення в категорії Золоті руки, Ремонт або Майстри.',
     'badgeGoldenHandEarnedHint':
-        'Ви допомогли сусіду з послугою або ремонтом і завершили замовлення.',
+        'Маєте оголошення в категорії Золоті руки, Ремонт або Майстри.',
     'badgeWatchfulEyeTitle': 'Чуйне око',
-    'badgeWatchfulEyeHint': 'Повідомте важливий алерт або проблему в районі, допомагаючи іншим мешканцям.',
-    'badgeWatchfulEyeEarnedHint': 'Ви повідомили важливий алерт або проблему в районі і допомогли мешканцям.',
+    'badgeWatchfulEyeHint': 'Додайте оголошення в категорії Алерти / аварії.',
+    'badgeWatchfulEyeEarnedHint': 'Ви додали оголошення в категорії Алерти / аварії.',
     'badgePopularTitle': 'Популярний сусід',
     'badgePopularHint': 'Ваше оголошення набрало понад 50 переглядів.',
     'badgePopularEarnedHint': 'Ваше оголошення перевищило 50 переглядів.',
@@ -875,34 +883,35 @@ class AppStrings {
     'badgesLockedSection': 'Badges to unlock',
     'badgeActiveHint': 'You use the neighborhood board — this badge is granted automatically.',
     'badgeVerifiedHint':
-        'Neighbor trust: 3 months on the board or 3 completed helps.',
+        'Get 3 likes or post 3 listings.',
     'badgeVerifiedEarnedHint':
-        'You have neighbor trust: 3 months of activity or 3 completed helps.',
+        'You have 3 likes or at least 3 listings on the board.',
     'badgeHelpingTitle': 'Helping Hand',
-    'badgeHelpingHint': 'Post a neighborhood help notice or reply to a request for support nearby.',
+    'badgeHelpingHint':
+        'Post in One-off jobs or Pet care, comment on someone else’s listing, or answer “Looking for an offer”.',
     'badgeHelpingEarnedHint':
-        'You posted neighborhood help or replied to a request for support.',
+        'You helped on the board: a listing, a comment, or an accepted request.',
     'badgeEcoTitle': 'Eco Resident',
     'badgeEcoHint':
-        'Give away or lend something for free on the neighborhood board.',
+        'Post in Give away / Buy or give something away for free.',
     'badgeEcoEarnedHint':
-        'You gave away or lent something for free to neighbors.',
+        'You posted in Give away / Buy or gave something away for free.',
     'badgeExpertTitle': 'Local Expert',
     'badgeExpertHint': 'Post at least 5 announcements on the board.',
     'badgeExpertEarnedHint': 'You have at least 5 announcements on the board.',
     'badgeFastDealTitle': 'Quick Deal',
     'badgeFastDealHint':
-        'Mark a listing as sold or given away within 24 hours of posting.',
+        'Mark your listing as finished within 24 hours of posting.',
     'badgeFastDealEarnedHint':
-        'You closed a listing within 24 hours of posting.',
+        'You marked a listing as finished within 24 hours.',
     'badgeGoldenHandTitle': 'Handyman',
     'badgeGoldenHandHint':
-        'Help a neighbor with a service or repair and mark the job as done.',
+        'Post a listing in Handyman, Renovation, or Tradespeople.',
     'badgeGoldenHandEarnedHint':
-        'You helped a neighbor with a service or repair and finished the job.',
+        'You have a listing in Handyman, Renovation, or Tradespeople.',
     'badgeWatchfulEyeTitle': 'Watchful Eye',
-    'badgeWatchfulEyeHint': 'Report an important alert or neighborhood issue to help other residents.',
-    'badgeWatchfulEyeEarnedHint': 'You reported an important alert or neighborhood issue and helped residents.',
+    'badgeWatchfulEyeHint': 'Post a listing in Alerts / outages.',
+    'badgeWatchfulEyeEarnedHint': 'You posted a listing in Alerts / outages.',
     'badgePopularTitle': 'Popular Neighbor',
     'badgePopularHint': 'Your listing reached more than 50 views.',
     'badgePopularEarnedHint': 'Your listing went past 50 views.',

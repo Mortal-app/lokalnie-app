@@ -51,7 +51,7 @@ class _NeighborQuestsScreenState extends State<NeighborQuestsScreen> {
           ),
           const SizedBox(height: 8),
           const Text(
-            'Pomocna Dłoń, Eko-Sąsiad i Lokalny Autor — odznaki w profilu.',
+            'Pomocna Dłoń, Eko-Mieszkaniec i pierwsze ogłoszenie — odznaki w profilu.',
           ),
           const SizedBox(height: 12),
           for (final badge in NeighborQuestBadge.catalog)

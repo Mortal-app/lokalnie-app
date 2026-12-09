@@ -661,7 +661,11 @@ class ProfileScreen extends StatelessWidget {
       0,
       (sum, announcement) => sum + announcement.likesCount,
     );
-    return NeighborTrust.forAuthor(userName, likesCount: likes);
+    return NeighborTrust.forAuthor(
+      userName,
+      likesCount: likes,
+      listingCount: ownAnnouncements.length,
+    );
   }
 
   void _openMyAnnouncements(BuildContext context) {
@@ -880,20 +884,20 @@ class ProfileScreen extends StatelessWidget {
     }
 
     final firstPost = reputationBadge('Pierwsze Ogłoszenie');
-    final helpful = reputationBadge('Pomocny Sąsiad');
     final verified = _trust.isVerified;
-    final helpingUnlocked =
-        (helpful?.unlocked ?? false) ||
-        unlockedNeighborQuestIds.contains('nq-dlon');
-    final ecoUnlocked = ownAnnouncements.any((item) => item.isFree);
-    final expertUnlocked =
-        createdAnnouncementCount >= 5 || ownAnnouncements.length >= 5;
     final helpedRepairJob =
         marketplace.helpPosts.any(
           (post) =>
               (post.acceptedBy ?? '').isNotEmpty && post.acceptedBy == userName,
         ) ||
         marketplace.jobRequests.any((job) => job.tradespersonName == userName);
+    final helpingUnlocked =
+        ownAnnouncements.any(NeighborAchievements.isHelpfulListing) ||
+        helpedRepairJob ||
+        unlockedNeighborQuestIds.contains('nq-dlon');
+    final ecoUnlocked = ownAnnouncements.any(NeighborAchievements.isEco);
+    final expertUnlocked =
+        createdAnnouncementCount >= 5 || ownAnnouncements.length >= 5;
     final solvedCityReport = infrastructureReports.any(
       (report) =>
           report.authorName == userName &&
@@ -901,7 +905,6 @@ class ProfileScreen extends StatelessWidget {
     );
     final achievements = NeighborAchievements.evaluate(
       ownAnnouncements: ownAnnouncements,
-      helpedRepairJob: helpedRepairJob,
       solvedCityReport: solvedCityReport,
     );
 

@@ -88,25 +88,22 @@ class BadgeManager {
     final ids = <String>[];
     if (createdCount >= 1) ids.add(BadgeIds.firstListing);
     if (createdCount >= 5) ids.add(BadgeIds.localExpert);
-    if (item.isHelp) ids.add(BadgeIds.helpfulHand);
+    if (NeighborAchievements.isHelpfulListing(item)) {
+      ids.add(BadgeIds.helpfulHand);
+    }
     if (NeighborAchievements.isGoldenHand(item)) ids.add(BadgeIds.goldenHand);
-    if (item.isFree) ids.add(BadgeIds.ecoResident);
+    if (NeighborAchievements.isEco(item)) ids.add(BadgeIds.ecoResident);
+    if (NeighborAchievements.isWatchfulEye(item)) ids.add(BadgeIds.watchfulEye);
     return ids;
   }
 
   static List<String> idsForHelpMessage(Announcement? related) {
-    final ids = <String>[BadgeIds.helpfulHand];
-    if (related != null && NeighborAchievements.isGoldenHand(related)) {
-      ids.add(BadgeIds.goldenHand);
-    }
-    return ids;
+    return const [BadgeIds.helpfulHand];
   }
 
   static List<String> idsForResolved(Announcement item) {
     final ids = <String>[];
     if (NeighborAchievements.isFastDeal(item)) ids.add(BadgeIds.fastDeal);
-    if (NeighborAchievements.isWatchfulEye(item)) ids.add(BadgeIds.watchfulEye);
-    if (NeighborAchievements.isGoldenHand(item)) ids.add(BadgeIds.goldenHand);
     return ids;
   }
 
@@ -127,17 +124,17 @@ class BadgeManager {
     if (neighborTrusted) ids.add(BadgeIds.verifiedNeighbor);
     final achievements = NeighborAchievements.evaluate(
       ownAnnouncements: ownAnnouncements,
-      helpedRepairJob: helpedRepairJob,
       solvedCityReport: solvedCityReport,
     );
     if (achievements.fastDeal) ids.add(BadgeIds.fastDeal);
     if (achievements.goldenHand) ids.add(BadgeIds.goldenHand);
     if (achievements.watchfulEye) ids.add(BadgeIds.watchfulEye);
     if (achievements.popularNeighbor) ids.add(BadgeIds.popularNeighbor);
-    if (ownAnnouncements.any((item) => item.isHelp)) {
+    if (helpedRepairJob ||
+        ownAnnouncements.any(NeighborAchievements.isHelpfulListing)) {
       ids.add(BadgeIds.helpfulHand);
     }
-    if (ownAnnouncements.any((item) => item.isFree)) {
+    if (ownAnnouncements.any(NeighborAchievements.isEco)) {
       ids.add(BadgeIds.ecoResident);
     }
     return ids;
