@@ -48,6 +48,7 @@ class HomeFeedCategory {
     aliases: [
       'zwierzaki',
       Announcement.petCategory,
+      Announcement.petsCareCategory,
       Announcement.wildlifeCategory,
     ],
   );
@@ -96,7 +97,11 @@ class HomeFeedCategory {
     id: 'sasiedzi',
     tileId: 'Sąsiedzi',
     title: 'Lokalne ogłoszenia',
-    aliases: ['sasiedzi', 'Sąsiedzi'],
+    aliases: [
+      'sasiedzi',
+      'Sąsiedzi',
+      Announcement.localListingsCategory,
+    ],
   );
 
   static const wydarzenia = HomeFeedCategory(
@@ -115,6 +120,7 @@ class HomeFeedCategory {
       'Więcej',
       Announcement.otherCategory,
       Announcement.lendingCategory,
+      Announcement.helpCategory,
     ],
   );
 

@@ -33,6 +33,8 @@ class AnnouncementComment {
 
 class Announcement {
   static const petCategory = 'Zwierzaki';
+  static const petsCareCategory = 'Opieka nad zwierzętami';
+  static const localListingsCategory = 'Lokalne ogłoszenia';
   static const wildlifeCategory = 'Dziki / Zwierzęta w mieście';
   static const alertCategory = 'Alerty / awarie';
   static const helpCategory = 'Potrzebuję pomocy / Zaoferuj pomoc';
@@ -40,18 +42,17 @@ class Announcement {
   static const lendingCategory = 'Wypożyczalnia / Dzielenie się';
   static const otherCategory = 'Inne';
   static const formCategories = [
-    'Fachowcy',
     'Złota Rączka',
     'Remont',
     'Jednorazowe zlecenia',
-    petCategory,
+    'Fachowcy',
+    petsCareCategory,
     'Zgubione / znalezione',
     'Oddam/Kupię',
-    'Jedzenie',
-    'Sąsiedzi',
-    'Wydarzenia',
-    helpCategory,
     alertCategory,
+    'Jedzenie',
+    localListingsCategory,
+    'Wydarzenia',
     otherCategory,
   ];
   static const subDistricts = [
@@ -77,9 +78,16 @@ class Announcement {
         lower.contains('znalezion')) {
       return 'Zgubione / znalezione';
     }
-    if (lower == wildlifeCategory.toLowerCase() ||
+    if (lower == petCategory.toLowerCase() ||
+        lower == wildlifeCategory.toLowerCase() ||
         lower == 'dzikie zwierzęta') {
-      return petCategory;
+      return petsCareCategory;
+    }
+    if (lower == 'sąsiedzi' || lower == 'sasiedzi') {
+      return localListingsCategory;
+    }
+    if (lower == helpCategory.toLowerCase() || lower.contains('pomoc')) {
+      return otherCategory;
     }
     if (lower.contains('uwaga') || lower.contains('ostrze')) {
       return alertCategory;

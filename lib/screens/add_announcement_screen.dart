@@ -51,7 +51,7 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
   final _descriptionController = TextEditingController();
   final _priceController = TextEditingController();
   final _placeController = TextEditingController();
-  String _category = 'Sąsiedzi';
+  String _category = Announcement.formCategories.first;
   String _subDistrict = Announcement.subDistricts.first;
   String? _imagePath;
   String? _imageUrl;
@@ -219,7 +219,8 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
         _category == Announcement.wildlifeCategory) {
       return Icons.warning_amber_rounded;
     }
-    if (_category == Announcement.petCategory) {
+    if (_category == Announcement.petCategory ||
+        _category == Announcement.petsCareCategory) {
       return Icons.pets_outlined;
     }
     if (_category == Announcement.otherCategory) {
@@ -526,6 +527,17 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
                 ),
               ],
               const SizedBox(height: 16),
+              OutlinedButton.icon(
+                key: const ValueKey('pick-map-location'),
+                onPressed: _pickMapLocation,
+                icon: const Icon(Icons.map_outlined),
+                label: Text(
+                  _mapLat != null && _mapLng != null
+                      ? 'Lokalizacja wskazana na mapie'
+                      : 'Wskaż lokalizację na mapie (opcjonalnie)',
+                ),
+              ),
+              const SizedBox(height: 16),
               DropdownButtonFormField<String>(
                 initialValue: _category,
                 decoration: const InputDecoration(
@@ -577,7 +589,7 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
                 controller: _descriptionController,
                 maxLength: FirestoreWriteLimits.description,
                 decoration: const InputDecoration(
-                  labelText: 'Opis (opcjonalnie)',
+                  labelText: 'Opis',
                   hintText: 'Szczegóły ogłoszenia — możesz zostawić puste',
                   alignLabelWithHint: true,
                   counterText: '',
@@ -595,17 +607,6 @@ class _AddAnnouncementScreenState extends State<AddAnnouncementScreen> {
                   }
                   return null;
                 },
-              ),
-              const SizedBox(height: 16),
-              OutlinedButton.icon(
-                key: const ValueKey('pick-map-location'),
-                onPressed: _pickMapLocation,
-                icon: const Icon(Icons.map_outlined),
-                label: Text(
-                  _mapLat != null && _mapLng != null
-                      ? 'Lokalizacja wskazana na mapie'
-                      : 'Wskaż lokalizację na mapie (opcjonalnie)',
-                ),
               ),
               const SizedBox(height: 16),
               Text(

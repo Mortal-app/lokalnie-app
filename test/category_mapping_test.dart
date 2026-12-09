@@ -25,10 +25,27 @@ void main() {
   test('form categories include Inne and a single Zwierzaki entry', () {
     expect(Announcement.formCategories, contains(Announcement.otherCategory));
     expect(Announcement.otherCategory, 'Inne');
+    expect(Announcement.formCategories.first, 'Złota Rączka');
     expect(
-      Announcement.formCategories.where((item) => item == Announcement.petCategory),
-      hasLength(1),
+      Announcement.formCategories,
+      [
+        'Złota Rączka',
+        'Remont',
+        'Jednorazowe zlecenia',
+        'Fachowcy',
+        Announcement.petsCareCategory,
+        'Zgubione / znalezione',
+        'Oddam/Kupię',
+        Announcement.alertCategory,
+        'Jedzenie',
+        Announcement.localListingsCategory,
+        'Wydarzenia',
+        Announcement.otherCategory,
+      ],
     );
+    expect(Announcement.formCategories, isNot(contains('Sąsiedzi')));
+    expect(Announcement.formCategories, isNot(contains(Announcement.helpCategory)));
+    expect(Announcement.formCategories, isNot(contains(Announcement.petCategory)));
     expect(Announcement.formCategories.toSet(), hasLength(Announcement.formCategories.length));
     expect(
       Announcement.formCategories,
@@ -47,6 +64,18 @@ void main() {
     expect(
       Announcement.canonicalizeCategory('Uwaga/Ostrzeżenie'),
       Announcement.alertCategory,
+    );
+    expect(
+      Announcement.canonicalizeCategory('Sąsiedzi'),
+      Announcement.localListingsCategory,
+    );
+    expect(
+      Announcement.canonicalizeCategory(Announcement.petCategory),
+      Announcement.petsCareCategory,
+    );
+    expect(
+      Announcement.canonicalizeCategory(Announcement.helpCategory),
+      Announcement.otherCategory,
     );
     expect(
       Announcement.canonicalizeCategory(Announcement.lendingCategory),
