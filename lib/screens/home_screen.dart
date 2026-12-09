@@ -24,7 +24,6 @@ import '../models/home_module_visibility.dart';
 import '../models/home_shortcuts.dart';
 import '../models/neighbor_hub.dart';
 import '../l10n/app_localizations.dart';
-import '../theme/widzew_colors.dart';
 import '../theme/widzew_ui.dart';
 import '../services/admin_access.dart';
 import '../services/announcements_firestore.dart';
@@ -1400,6 +1399,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return PopScope(
       canPop: !widget.handleSystemBack,
       onPopInvokedWithResult: (didPop, result) {
@@ -1451,13 +1451,12 @@ class _HomeScreenState extends State<HomeScreen> {
           titleSpacing: kChromeTitleSpacing,
           title: ChromeAppBarTitle(
                 context.tr('appTitle'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 20,
+                  color: scheme.onPrimary,
                 ),
             ),
-          backgroundColor: WidzewColors.red,
-        foregroundColor: Colors.white,
         actionsPadding: kChromeActionsPadding,
         actions: widget.appBarActions ??
             [
@@ -1542,13 +1541,13 @@ class _HomeScreenState extends State<HomeScreen> {
                               return Container(
             padding: const EdgeInsets.all(16),
                                 color: isDark
-                                    ? const Color(0xFF3E1C1C)
-                                    : Colors.red.shade50,
+                                    ? scheme.primary.withValues(alpha: 0.22)
+                                    : scheme.primaryContainer,
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.location_on,
-                                      color: WidzewColors.red,
+                                      color: scheme.primary,
                   size: 36,
                 ),
                 const SizedBox(width: 12),
@@ -1563,8 +1562,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                                               color: isDark
-                                                  ? const Color(0xFFFFCDD2)
-                                                  : Colors.red.shade900,
+                                                  ? scheme.onPrimary
+                                                  : scheme.primary,
                                             ),
                                           ),
                                           Text(
@@ -1733,8 +1732,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                       visualDensity: VisualDensity.compact,
                                       tapTargetSize:
                                           MaterialTapTargetSize.shrinkWrap,
-                                      selectedBackgroundColor: WidzewColors.red,
-                                      selectedForegroundColor: Colors.white,
+                                      selectedBackgroundColor: scheme.primary,
+                                      selectedForegroundColor: scheme.onPrimary,
                                     ),
                                     segments: [
                                       ButtonSegment(
@@ -1777,12 +1776,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                     ),
                                     selected:
                                         _dateFilter == HomeDateFilter.today,
-                                    selectedColor: WidzewColors.red,
-                                    checkmarkColor: Colors.white,
+                                    selectedColor: scheme.primary,
+                                    checkmarkColor: scheme.onPrimary,
                                     visualDensity: VisualDensity.compact,
                                     labelStyle: TextStyle(
                                       color: _dateFilter == HomeDateFilter.today
-                                          ? Colors.white
+                                          ? scheme.onPrimary
                                           : null,
                                     ),
                                     onSelected: (_) => setState(() {
@@ -1803,14 +1802,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                     selected:
                                         _statusFilter ==
                                         HomeStatusFilter.closed,
-                                    selectedColor: WidzewColors.red,
-                                    checkmarkColor: Colors.white,
+                                    selectedColor: scheme.primary,
+                                    checkmarkColor: scheme.onPrimary,
                                     visualDensity: VisualDensity.compact,
                                     labelStyle: TextStyle(
                                       color:
                                           _statusFilter ==
                                               HomeStatusFilter.closed
-                                          ? Colors.white
+                                          ? scheme.onPrimary
                                           : null,
                                     ),
                                     onSelected: (_) => setState(() {
@@ -1956,7 +1955,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 icon: Icon(
                                   Icons.favorite,
                                   color: _sortMode == HomeSortMode.likes
-                                      ? WidzewColors.red
+                                      ? scheme.primary
                                       : null,
                                 ),
                               ),

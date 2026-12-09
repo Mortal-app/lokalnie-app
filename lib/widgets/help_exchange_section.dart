@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../theme/widzew_colors.dart';
-
 class HelpExchangeSection extends StatelessWidget {
   final bool selected;
   final ValueChanged<bool> onSelected;
@@ -39,7 +37,7 @@ class HelpExchangeSection extends StatelessWidget {
             avatar: const Icon(Icons.volunteer_activism, size: 18),
             label: const Text('Potrzebuję pomocy / Zaoferuj pomoc'),
             selected: selected,
-            selectedColor: WidzewColors.redSoft,
+            selectedColor: Theme.of(context).colorScheme.secondaryContainer,
             onSelected: onSelected,
           ),
           const SizedBox(height: 8),

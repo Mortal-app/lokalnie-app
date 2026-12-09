@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/neighbor_badge.dart';
-import '../theme/widzew_colors.dart';
 import '../theme/widzew_ui.dart';
 
 class BadgesModal extends StatelessWidget {
@@ -125,9 +124,9 @@ class _BadgeTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final muted = scheme.onSurface.withValues(alpha: 0.45);
-    final ink = earned ? WidzewColors.red : muted;
+    final ink = earned ? scheme.primary : muted;
     final fill = earned
-        ? WidzewColors.red.withValues(alpha: 0.12)
+        ? scheme.primary.withValues(alpha: 0.12)
         : scheme.surfaceContainerHighest;
 
     return Padding(

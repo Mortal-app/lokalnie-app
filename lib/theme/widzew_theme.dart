@@ -86,7 +86,7 @@ class WidzewTheme {
     var scheme = ColorScheme.fromSeed(
       seedColor: accent,
       brightness: brightness,
-    ).copyWith(primary: accent);
+    ).copyWith(primary: accent, onPrimary: WidzewColors.white);
     if (isDark) {
       scheme = scheme.copyWith(surface: mixDark(0.14));
     }
@@ -153,7 +153,14 @@ class WidzewTheme {
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: accent,
-        foregroundColor: WidzewColors.white,
+        foregroundColor: scheme.onPrimary,
+        iconTheme: IconThemeData(color: scheme.onPrimary),
+        actionsIconTheme: IconThemeData(color: scheme.onPrimary),
+        titleTextStyle: TextStyle(
+          color: scheme.onPrimary,
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+        ),
         elevation: 0,
         systemOverlayStyle: overlayStyle(
           brightness: brightness,

@@ -38,11 +38,14 @@ class AboutScreen extends StatelessWidget {
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
-          const ListTile(
+          ListTile(
             contentPadding: EdgeInsets.zero,
             leading: CircleAvatar(
-              backgroundColor: Color(0xFFFDE0E0),
-              child: Icon(Icons.location_on, color: Color(0xFFD32F2F)),
+              backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
+              child: Icon(
+                Icons.location_on,
+                color: Theme.of(context).colorScheme.primary,
+              ),
             ),
             title: Text(AppInfo.name),
             subtitle: Text(AppInfo.tagline),

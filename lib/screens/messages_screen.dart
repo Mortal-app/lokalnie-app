@@ -334,8 +334,9 @@ class _ChatBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final mine = message.isMine;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
     final bubbleColor = mine
-        ? (isDark ? const Color(0xFF8B1A1A) : WidzewColors.redSoft)
+        ? scheme.secondaryContainer
         : (isDark ? const Color(0xFF2A2A2A) : WidzewColors.chipFill);
     final ink = isDark ? Colors.white : WidzewColors.ink;
     return RepaintBoundary(

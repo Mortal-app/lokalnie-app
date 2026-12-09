@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../models/neighborhood_event.dart';
-import '../theme/widzew_colors.dart';
 import '../theme/widzew_ui.dart';
 
 class EventsScreen extends StatefulWidget {
@@ -96,7 +95,8 @@ class _EventsScreenState extends State<EventsScreen> {
                           onPressed: () => widget.onAddToCalendar(event),
                           icon: const Icon(Icons.calendar_month_outlined),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: WidzewColors.red,
+                            foregroundColor:
+                                Theme.of(context).colorScheme.primary,
                           ),
                           label: const Text('Dodaj do kalendarza'),
                         ),

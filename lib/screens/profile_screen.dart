@@ -21,7 +21,6 @@ import '../widgets/community_stats_panel.dart';
 import '../models/neighbor_avatar.dart';
 import '../widgets/account_section.dart';
 import '../widgets/badges_modal.dart';
-import '../theme/widzew_colors.dart';
 import '../theme/widzew_ui.dart';
 import '../widgets/app_page_route.dart';
 import '../widgets/main_chrome_actions.dart';
@@ -825,7 +824,9 @@ class ProfileScreen extends StatelessWidget {
                               return Material(
                                 key: ValueKey('neighbor-avatar-$index'),
                                 color: selected
-                                    ? WidzewColors.redSoft
+                                    ? Theme.of(context)
+                                          .colorScheme
+                                          .secondaryContainer
                                     : Theme.of(context)
                                           .colorScheme
                                           .surfaceContainerHighest,
@@ -842,7 +843,9 @@ class ProfileScreen extends StatelessWidget {
                                   child: Icon(
                                     NeighborAvatar.at(index),
                                     size: 26,
-                                    color: selected ? WidzewColors.red : null,
+                                    color: selected
+                                        ? Theme.of(context).colorScheme.primary
+                                        : null,
                                   ),
                                 ),
                               );
@@ -1078,7 +1081,9 @@ class ProfileScreen extends StatelessWidget {
                               onTap: () => unawaited(_openAvatarSheet(context)),
                               child: CircleAvatar(
                                 radius: 52,
-                                backgroundColor: const Color(0xFFFDE0E0),
+                                backgroundColor: Theme.of(context)
+                                    .colorScheme
+                                    .secondaryContainer,
                                 backgroundImage: _avatarPhotoFile == null
                                     ? null
                                     : ResizeImage(
@@ -1097,7 +1102,9 @@ class ProfileScreen extends StatelessWidget {
                                     : Icon(
                                         NeighborAvatar.at(avatarIndex),
                                         size: 56,
-                                        color: const Color(0xFFD32F2F),
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .primary,
                                       ),
                               ),
                             ),
@@ -1107,7 +1114,7 @@ class ProfileScreen extends StatelessWidget {
                           right: 2,
                           bottom: 2,
                           child: Material(
-                            color: WidzewColors.red,
+                            color: Theme.of(context).colorScheme.primary,
                             shape: const CircleBorder(),
                             elevation: 2,
                             child: InkWell(
@@ -1115,12 +1122,14 @@ class ProfileScreen extends StatelessWidget {
                               onTap: () => unawaited(_openAvatarSheet(context)),
                               child: Tooltip(
                                 message: context.tr('changeAvatar'),
-                                child: const Padding(
-                                  padding: EdgeInsets.all(8),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(8),
                                   child: Icon(
                                     Icons.camera_alt_outlined,
                                     size: 18,
-                                    color: Colors.white,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onPrimary,
                                   ),
                                 ),
                               ),
@@ -1173,14 +1182,15 @@ class ProfileScreen extends StatelessWidget {
                                   width: 40,
                                   height: 40,
                                   decoration: BoxDecoration(
-                                    color: WidzewColors.red.withValues(
-                                      alpha: 0.12,
-                                    ),
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary
+                                        .withValues(alpha: 0.12),
                                     borderRadius: BorderRadius.circular(12),
                                   ),
-                                  child: const Icon(
+                                  child: Icon(
                                     Icons.military_tech,
-                                    color: WidzewColors.red,
+                                    color: Theme.of(context).colorScheme.primary,
                                     size: 22,
                                   ),
                                 ),

@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/development_notice_store.dart';
-import '../theme/widzew_colors.dart';
 import '../utils/flutter_runtime.dart';
 
 class DevelopmentNoticeDialog extends StatelessWidget {
@@ -89,7 +88,8 @@ class DevelopmentNoticeDialog extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 28,
-                  backgroundColor: WidzewColors.red.withValues(alpha: 0.12),
+                  backgroundColor:
+                      scheme.primary.withValues(alpha: 0.12),
                   child: const Text('🏠', style: TextStyle(fontSize: 28)),
                 ),
                 const SizedBox(height: 16),
@@ -118,8 +118,8 @@ class DevelopmentNoticeDialog extends StatelessWidget {
                   onPressed: () => unawaited(_dismiss(context)),
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(48),
-                    backgroundColor: WidzewColors.red,
-                    foregroundColor: Colors.white,
+                    backgroundColor: scheme.primary,
+                    foregroundColor: scheme.onPrimary,
                   ),
                   child: Text(
                     context.tr('devNoticeContinue'),

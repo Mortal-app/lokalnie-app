@@ -115,13 +115,16 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                   key: ValueKey('notice-${notification.readKey}'),
                   direction: DismissDirection.endToStart,
                   onDismissed: (_) => _dismiss(notification),
-                  background: const ColoredBox(
-                    color: Color(0xFFD32F2F),
+                  background: ColoredBox(
+                    color: Theme.of(context).colorScheme.error,
                     child: Align(
                       alignment: Alignment.centerRight,
                       child: Padding(
-                        padding: EdgeInsets.only(right: 20),
-                        child: Icon(Icons.delete_outline, color: Colors.white),
+                        padding: const EdgeInsets.only(right: 20),
+                        child: Icon(
+                          Icons.delete_outline,
+                          color: Theme.of(context).colorScheme.onError,
+                        ),
                       ),
                     ),
                   ),

@@ -35,11 +35,14 @@ class AchievementShareScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Card(
-            color: const Color(0xFFD32F2F),
+            color: Theme.of(context).colorScheme.primary,
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: DefaultTextStyle(
-                style: const TextStyle(color: Colors.white, height: 1.4),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onPrimary,
+                  height: 1.4,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

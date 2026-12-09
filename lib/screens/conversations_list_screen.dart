@@ -4,7 +4,6 @@ import '../l10n/app_localizations.dart';
 import '../models/neighbor_avatar.dart';
 import '../models/neighbor_conversation.dart';
 import '../models/neighbor_message.dart';
-import '../theme/widzew_colors.dart';
 import '../theme/widzew_ui.dart';
 import '../utils/relative_time.dart';
 import '../widgets/app_pull_refresh.dart';
@@ -188,10 +187,10 @@ class _ConversationTile extends StatelessWidget {
                   ],
                 ),
           leading: CircleAvatar(
-            backgroundColor: WidzewColors.redSoft,
+            backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
             child: Icon(
               NeighborAvatar.at(conversation.avatarIndex),
-              color: WidzewColors.red,
+              color: Theme.of(context).colorScheme.primary,
             ),
           ),
           title: Row(
@@ -211,7 +210,7 @@ class _ConversationTile extends StatelessWidget {
                 last == null ? '' : _formatTime(last.sentAt),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: unread > 0
-                      ? WidzewColors.red
+                      ? Theme.of(context).colorScheme.primary
                       : Theme.of(context).colorScheme.onSurfaceVariant,
                   fontWeight: unread > 0 ? FontWeight.w600 : FontWeight.w400,
                 ),
@@ -248,11 +247,11 @@ class _ConversationTile extends StatelessWidget {
                     const SizedBox(width: 8),
                     CircleAvatar(
                       radius: 11,
-                      backgroundColor: WidzewColors.red,
+                      backgroundColor: Theme.of(context).colorScheme.primary,
                       child: Text(
                         unread > 9 ? '9+' : '$unread',
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onPrimary,
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                         ),

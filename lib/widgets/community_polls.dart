@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../models/neighborhood_poll.dart';
-import '../theme/widzew_colors.dart';
 
 class CommunityPolls extends StatelessWidget {
   final List<NeighborhoodPoll> polls;
@@ -107,7 +106,9 @@ class _PollOptionRow extends StatelessWidget {
                 '${(percent * 100).round()}%',
                 style: TextStyle(
                   fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-                  color: selected ? WidzewColors.red : null,
+                  color: selected
+                      ? Theme.of(context).colorScheme.primary
+                      : null,
                 ),
               ),
           ],
@@ -122,8 +123,13 @@ class _PollOptionRow extends StatelessWidget {
               child: LinearProgressIndicator(
                 minHeight: 14,
                 value: value,
-                backgroundColor: WidzewColors.redSoft,
-                color: selected ? WidzewColors.red : const Color(0xFFE57373),
+                backgroundColor:
+                    Theme.of(context).colorScheme.secondaryContainer,
+                color: selected
+                    ? Theme.of(context).colorScheme.primary
+                    : Theme.of(context).colorScheme.primary.withValues(
+                        alpha: 0.45,
+                      ),
               ),
             );
           },

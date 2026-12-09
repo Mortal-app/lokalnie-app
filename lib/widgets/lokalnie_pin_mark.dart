@@ -11,11 +11,12 @@ class LokalniePinMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final houseColor = Theme.of(context).colorScheme.primary;
     return SizedBox(
       width: size,
       height: size,
-      child: const CustomPaint(
-        painter: LokalniePinPainter(),
+      child: CustomPaint(
+        painter: LokalniePinPainter(houseColor: houseColor),
         isComplex: true,
         willChange: false,
       ),
@@ -24,7 +25,9 @@ class LokalniePinMark extends StatelessWidget {
 }
 
 class LokalniePinPainter extends CustomPainter {
-  const LokalniePinPainter();
+  final Color houseColor;
+
+  const LokalniePinPainter({this.houseColor = WidzewColors.red});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -34,7 +37,7 @@ class LokalniePinPainter extends CustomPainter {
       ..isAntiAlias = true
       ..filterQuality = FilterQuality.high;
     final house = Paint()
-      ..color = WidzewColors.red
+      ..color = houseColor
       ..style = PaintingStyle.fill
       ..isAntiAlias = true
       ..filterQuality = FilterQuality.high;
@@ -45,7 +48,8 @@ class LokalniePinPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant LokalniePinPainter oldDelegate) =>
+      oldDelegate.houseColor != houseColor;
 }
 
 class LokalniePinGeometry {

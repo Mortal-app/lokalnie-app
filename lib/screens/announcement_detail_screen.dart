@@ -251,7 +251,9 @@ class _AnnouncementDetailScreenState extends State<AnnouncementDetailScreen> {
             },
             icon: Icon(
               _isFavorite ? Icons.favorite : Icons.favorite_border,
-              color: _isFavorite ? const Color(0xFFD32F2F) : null,
+              color: _isFavorite
+                  ? Theme.of(context).colorScheme.primary
+                  : null,
             ),
           ),
         ],

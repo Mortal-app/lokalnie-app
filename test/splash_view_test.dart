@@ -4,12 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalnie_widzew/app_info.dart';
 import 'package:lokalnie_widzew/theme/widzew_colors.dart';
+import 'package:lokalnie_widzew/theme/widzew_theme.dart';
 import 'package:lokalnie_widzew/widgets/lokalnie_pin_mark.dart';
 import 'package:lokalnie_widzew/widgets/splash_view.dart';
 
 void main() {
   testWidgets('splash view paints a centered vector pin on red', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: SplashView()));
+    await tester.pumpWidget(
+      MaterialApp(theme: WidzewTheme.light(), home: const SplashView()),
+    );
 
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
     expect(scaffold.backgroundColor, WidzewColors.red);

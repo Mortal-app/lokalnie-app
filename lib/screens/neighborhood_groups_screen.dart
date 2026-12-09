@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../models/neighborhood_club.dart';
 import '../services/board_safety.dart';
 import '../services/firestore_write_limits.dart';
-import '../theme/widzew_colors.dart';
 import '../widgets/app_page_route.dart';
 
 class NeighborhoodGroupsScreen extends StatelessWidget {
@@ -43,7 +42,7 @@ class NeighborhoodGroupsScreen extends StatelessWidget {
           final club = clubs[index];
           return ListTile(
             leading: CircleAvatar(
-              backgroundColor: WidzewColors.redSoft,
+              backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
               child: Text('${club.memberCount}'),
             ),
             title: Text(club.name),
@@ -175,7 +174,7 @@ class _ClubChatScreenState extends State<_ClubChatScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: mine
-                          ? WidzewColors.redSoft
+                          ? Theme.of(context).colorScheme.secondaryContainer
                           : Theme.of(context)
                                 .colorScheme
                                 .surfaceContainerHighest,
