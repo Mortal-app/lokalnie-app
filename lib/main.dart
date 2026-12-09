@@ -9252,44 +9252,67 @@ class _MainTabScreenState extends State<MainTabScreen>
             ),
           ],
         ),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFF1C1C1C)
+              : Colors.white,
+          border: const Border(
+            top: BorderSide(color: Color(0xFFE0D6D6), width: 1),
+          ),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x14000000),
+              blurRadius: 8,
+              offset: Offset(0, -2),
+            ),
+          ],
+        ),
+        child: NavigationBar(
           selectedIndex: _safeTabIndex,
           height: 68,
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          shadowColor: Colors.transparent,
+          indicatorColor: Theme.of(context).brightness == Brightness.dark
+              ? _widzewSkin.seed.withValues(alpha: 0.28)
+              : _widzewSkin.soft,
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        onDestinationSelected: (index) {
-          setState(() {
+          onDestinationSelected: (index) {
+            setState(() {
               _groupsLanding = false;
               _currentIndex = index.clamp(0, 4);
-          });
-        },
+            });
+          },
           destinations: [
-          NavigationDestination(
+            NavigationDestination(
               icon: const Icon(Icons.home_outlined),
               selectedIcon: Icon(Icons.home, color: _widzewSkin.seed),
               label: context.tr('navHome'),
-          ),
-          NavigationDestination(
+            ),
+            NavigationDestination(
               icon: const Icon(Icons.bookmark_border),
               selectedIcon: Icon(Icons.bookmark, color: _widzewSkin.seed),
               label: context.tr('navSaved'),
-          ),
-          NavigationDestination(
+            ),
+            NavigationDestination(
               icon: const Icon(Icons.map_outlined),
               selectedIcon: Icon(Icons.map, color: _widzewSkin.seed),
               label: context.tr('navMap'),
-          ),
-          NavigationDestination(
+            ),
+            NavigationDestination(
               icon: const Icon(Icons.chat_bubble_outline),
               selectedIcon: Icon(Icons.chat_bubble, color: _widzewSkin.seed),
               label: context.tr('navMessages'),
-          ),
-          NavigationDestination(
+            ),
+            NavigationDestination(
               icon: const Icon(Icons.person_outline),
               selectedIcon: Icon(Icons.person, color: _widzewSkin.seed),
               label: context.tr('navProfile'),
             ),
           ],
         ),
+      ),
       ),
     );
   }
