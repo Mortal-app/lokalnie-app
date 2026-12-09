@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lokalnie_widzew/l10n/app_locale.dart';
 import 'package:lokalnie_widzew/l10n/app_localizations.dart';
 import 'package:lokalnie_widzew/main.dart';
@@ -7,6 +8,7 @@ import 'package:lokalnie_widzew/models/announcement.dart';
 import 'package:lokalnie_widzew/models/community_stats.dart';
 import 'package:lokalnie_widzew/services/app_store.dart';
 import 'package:lokalnie_widzew/services/app_usage_tracker.dart';
+import 'package:lokalnie_widzew/services/user_session_firestore.dart';
 import 'package:lokalnie_widzew/services/network_gate.dart';
 import 'package:lokalnie_widzew/services/stats_service.dart';
 import 'package:lokalnie_widzew/widgets/community_stats_panel.dart';
@@ -71,6 +73,49 @@ void main() {
     expect(
       AppUsageTracker.format(const Duration(hours: 2, minutes: 5)),
       '2 godz. 5 min',
+    );
+  });
+
+  test('usage tracker keeps sub-minute seconds and merges the larger source', () {
+    expect(AppUsageTracker.secondsFromMs(45999), 45);
+    expect(AppUsageTracker.msFromSeconds(45), 45000);
+    expect(
+      AppUsageTracker.mergeMs(localMs: 12000, extraSeconds: 40),
+      40000,
+    );
+    expect(
+      AppUsageTracker.mergeMs(localMs: 90000, extraSeconds: 40),
+      90000,
+    );
+    expect(
+      AppUsageTracker.unsyncedSeconds(committedMs: 90500, syncedSeconds: 40),
+      50,
+    );
+    expect(
+      AppUsageTracker.unsyncedSeconds(committedMs: 39000, syncedSeconds: 40),
+      0,
+    );
+  });
+
+  test('usage tracker writes seconds to SharedPreferences', () async {
+    SharedPreferences.setMockInitialValues({});
+    await AppUsageTracker.saveLocalSeconds(45);
+    expect(await AppUsageTracker.loadLocalSeconds(), 45);
+  });
+
+  test('firestore timeSpentSeconds parser ignores junk and negatives', () {
+    expect(UserSessionFirestore.parseTimeSpentSeconds(null), isNull);
+    expect(
+      UserSessionFirestore.parseTimeSpentSeconds({'timeSpentSeconds': 77}),
+      77,
+    );
+    expect(
+      UserSessionFirestore.parseTimeSpentSeconds({'timeSpentSeconds': -3}),
+      0,
+    );
+    expect(
+      UserSessionFirestore.parseTimeSpentSeconds({'timeSpentSeconds': 12.9}),
+      12,
     );
   });
 

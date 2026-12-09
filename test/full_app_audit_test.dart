@@ -166,6 +166,7 @@ void main() {
       expect(rules, contains('isPro'));
       expect(rules, contains("match /users/{userId}"));
       expect(rules, contains('optionalProfileFields'));
+      expect(rules, contains('timeSpentSeconds'));
       expect(rules, contains('match /config/app_settings'));
       expect(rules, contains('freeProForEveryone'));
       expect(rules, contains('noRemoteLaunchFlag'));

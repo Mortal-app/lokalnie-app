@@ -63,6 +63,46 @@ class UserSessionFirestore {
     }
   }
 
+  static const timeSpentField = 'timeSpentSeconds';
+
+  static int? parseTimeSpentSeconds(Map<String, dynamic>? data) {
+    if (data == null) return null;
+    final value = data[timeSpentField];
+    if (value is int) return value < 0 ? 0 : value;
+    if (value is num) {
+      final seconds = value.floor();
+      return seconds < 0 ? 0 : seconds;
+    }
+    return null;
+  }
+
+  static Future<int?> readTimeSpentSeconds({required String uid}) async {
+    final data = await readProfile(uid: uid);
+    return parseTimeSpentSeconds(data);
+  }
+
+  static Future<bool> incrementTimeSpent({
+    required String uid,
+    required int seconds,
+  }) async {
+    if (isFlutterWidgetTest) return false;
+    final trimmedUid = uid.trim();
+    if (trimmedUid.isEmpty || seconds <= 0) return seconds <= 0;
+    try {
+      await FirebaseFirestore.instance.collection(collection).doc(trimmedUid).set(
+        {
+          timeSpentField: FieldValue.increment(seconds),
+          'timeSpentUpdatedAt': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true),
+      );
+      return true;
+    } catch (error) {
+      PrivacyLog.debug('timeSpent save FAILED', error);
+      return false;
+    }
+  }
+
   static Future<void> saveProfile({
     required String uid,
     String email = '',

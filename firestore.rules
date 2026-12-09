@@ -184,7 +184,12 @@ service cloud.firestore {
           || (data.authProvider is string && data.authProvider.size() <= 40))
         && (!('fcmToken' in data)
           || data.fcmToken == null
-          || (data.fcmToken is string && data.fcmToken.size() <= 4096));
+          || (data.fcmToken is string && data.fcmToken.size() <= 4096))
+        && (!('timeSpentSeconds' in data)
+          || (data.timeSpentSeconds is int && data.timeSpentSeconds >= 0))
+        && (!('timeSpentUpdatedAt' in data)
+          || data.timeSpentUpdatedAt == null
+          || data.timeSpentUpdatedAt is timestamp);
     }
 
     match /users/{userId} {

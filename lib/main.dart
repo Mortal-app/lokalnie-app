@@ -817,6 +817,10 @@ class _MainTabScreenState extends State<MainTabScreen>
   late int _timeBankHours;
   late int _appUsageMs;
   DateTime? _appUsageSessionStartedAt;
+  var _appUsageSyncedSeconds = 0;
+  var _appUsageFlushBusy = false;
+  var _appUsageFlushAgain = false;
+  Timer? _appUsagePersistTimer;
   late List<String> _favoriteStreets;
   late List<ParcelLocker> _parcelLockers;
   late List<CharityDrive> _charityDrives;
@@ -1467,6 +1471,8 @@ class _MainTabScreenState extends State<MainTabScreen>
     );
     unawaited(_hydrateAppSettings());
     unawaited(_hydrateProFromCloud());
+    unawaited(_hydrateAppUsage());
+    _startAppUsageTimer();
     LocalPushService.onTap = (payload) {
       _openFromPush(PushNavigation.dataFromPayload(payload));
     };
@@ -1498,28 +1504,123 @@ class _MainTabScreenState extends State<MainTabScreen>
     _appUsageSessionStartedAt = endSession ? null : now;
   }
 
+  void _startAppUsageTimer() {
+    _appUsagePersistTimer?.cancel();
+    if (_inWidgetTest) return;
+    _appUsagePersistTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      unawaited(_flushAppUsage(endSession: false));
+    });
+  }
+
+  void _stopAppUsageTimer() {
+    _appUsagePersistTimer?.cancel();
+    _appUsagePersistTimer = null;
+  }
+
+  Future<void> _hydrateAppUsage() async {
+    if (_inWidgetTest) return;
+    final localSeconds = await AppUsageTracker.loadLocalSeconds();
+    var remoteSeconds = 0;
+    final uid = FirebaseSession.uid;
+    if (uid.isNotEmpty) {
+      remoteSeconds =
+          await UserSessionFirestore.readTimeSpentSeconds(uid: uid) ?? 0;
+    }
+    if (!mounted) return;
+    final localMs = AppUsageTracker.mergeMs(
+      localMs: _appUsageMs,
+      extraSeconds: localSeconds,
+    );
+    final mergedMs = AppUsageTracker.mergeMs(
+      localMs: localMs,
+      extraSeconds: remoteSeconds,
+    );
+    final synced = remoteSeconds < 0 ? 0 : remoteSeconds;
+    setState(() {
+      _appUsageMs = mergedMs;
+      if (_appUsageSyncedSeconds < synced) {
+        _appUsageSyncedSeconds = synced;
+      }
+    });
+    final mergedSeconds = AppUsageTracker.secondsFromMs(mergedMs);
+    if (mergedSeconds > localSeconds) {
+      await AppUsageTracker.saveLocalSeconds(mergedSeconds);
+    }
+  }
+
+  Future<void> _flushAppUsage({
+    required bool endSession,
+    bool persistSnapshot = false,
+  }) async {
+    if (_appUsageFlushBusy) {
+      _appUsageFlushAgain = true;
+      return;
+    }
+    _appUsageFlushBusy = true;
+    try {
+      do {
+        _appUsageFlushAgain = false;
+        _commitAppUsage(endSession: endSession);
+        final seconds = AppUsageTracker.secondsFromMs(_appUsageMs);
+        await AppUsageTracker.saveLocalSeconds(seconds);
+        if (_inWidgetTest) {
+          if (persistSnapshot && mounted) {
+            widget.onSnapshotChanged(_currentSnapshot());
+          }
+          continue;
+        }
+        final unsynced = AppUsageTracker.unsyncedSeconds(
+          committedMs: _appUsageMs,
+          syncedSeconds: _appUsageSyncedSeconds,
+        );
+        if (unsynced > 0) {
+          final uid = FirebaseSession.uid;
+          if (uid.isNotEmpty) {
+            final ok = await UserSessionFirestore.incrementTimeSpent(
+              uid: uid,
+              seconds: unsynced,
+            );
+            if (ok) {
+              _appUsageSyncedSeconds += unsynced;
+            }
+          }
+        }
+        if (persistSnapshot && mounted) {
+          widget.onSnapshotChanged(_currentSnapshot());
+        }
+      } while (_appUsageFlushAgain);
+    } finally {
+      _appUsageFlushBusy = false;
+    }
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     switch (state) {
       case AppLifecycleState.resumed:
         _appUsageSessionStartedAt ??= DateTime.now();
+        _startAppUsageTimer();
+        unawaited(_hydrateAppUsage());
         unawaited(_reconcileNotificationPermission());
       case AppLifecycleState.inactive:
-        // Android/MIUI zgłasza inactive przy otwieraniu dialogów i tras.
-        // Persist w tym momencie przebudowywał InheritedWidget wokół Overlay.
-        break;
+        // Pełny snapshot tutaj przebudowywał Overlay na MIUI.
+        // Czas zapisujemy od razu w SharedPreferences / Firestore.
+        unawaited(_flushAppUsage(endSession: true));
       case AppLifecycleState.hidden:
       case AppLifecycleState.paused:
       case AppLifecycleState.detached:
-        _commitAppUsage(endSession: true);
-        if (mounted) _persist();
+        _stopAppUsageTimer();
+        unawaited(
+          _flushAppUsage(endSession: true, persistSnapshot: true),
+        );
     }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _commitAppUsage(endSession: true);
+    _stopAppUsageTimer();
+    unawaited(_flushAppUsage(endSession: true, persistSnapshot: true));
     _networkSubscription?.cancel();
     _announcementsSub?.cancel();
     unawaited(_proEntitlementSub?.cancel());
@@ -2778,6 +2879,7 @@ class _MainTabScreenState extends State<MainTabScreen>
     if (!mounted) return;
     setState(() {});
     unawaited(_hydrateProFromCloud());
+    unawaited(_hydrateAppUsage());
   }
 
   void _setAccountDisplayName(String name) {
@@ -8297,6 +8399,7 @@ class _MainTabScreenState extends State<MainTabScreen>
       _timeBankHours = initial.timeBankHours;
       _appUsageMs = initial.appUsageMs < 0 ? 0 : initial.appUsageMs;
       _appUsageSessionStartedAt = DateTime.now();
+      _appUsageSyncedSeconds = 0;
       _favoriteStreets = const [];
       _parcelLockers = List.of(initial.parcelLockers);
       _charityDrives = List.of(initial.charityDrives);
@@ -8576,6 +8679,7 @@ class _MainTabScreenState extends State<MainTabScreen>
       _activeConversationId = null;
     });
     widget.onSnapshotChanged(initial);
+    unawaited(AppUsageTracker.saveLocalSeconds(0));
     unawaited(
       _hydrateNotificationPreference(),
     );
