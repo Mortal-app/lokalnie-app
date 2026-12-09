@@ -584,6 +584,7 @@ import 'services/app_system_settings.dart';
 import 'services/local_push_service.dart';
 import 'services/push_navigation.dart';
 import 'services/badge_service.dart';
+import 'services/theme_skin_store.dart';
 import 'services/board_safety.dart';
 import 'services/firestore_write_limits.dart';
 import 'services/app_usage_tracker.dart';
@@ -647,6 +648,12 @@ class _LokalnieWidzewAppState extends State<LokalnieWidzewApp> {
       PrivacyLog.debug('Nie udało się odczytać danych lokalnych', error);
       snapshot = AppSnapshot.initial();
     }
+    final savedSkin = await ThemeSkinStore.loadSaved();
+    if (savedSkin != null && savedSkin != snapshot.widzewSkin) {
+      snapshot = snapshot.copyWith(widzewSkin: savedSkin);
+    } else if (savedSkin == null) {
+      unawaited(ThemeSkinStore.save(snapshot.widzewSkin));
+    }
     if (mounted) setState(() => _snapshot = snapshot);
   }
 
@@ -673,6 +680,7 @@ class _LokalnieWidzewAppState extends State<LokalnieWidzewApp> {
   }
 
   Future<void> _persistSnapshot(AppSnapshot snapshot) async {
+    unawaited(ThemeSkinStore.save(snapshot.widzewSkin));
     try {
       await _store.save(snapshot);
     } catch (error) {
@@ -2773,6 +2781,7 @@ class _MainTabScreenState extends State<MainTabScreen>
 
   void _setWidzewSkin(WidzewSkin skin) {
     setState(() => _widzewSkin = skin);
+    unawaited(ThemeSkinStore.save(skin));
     _persist();
   }
 
@@ -8704,6 +8713,7 @@ class _MainTabScreenState extends State<MainTabScreen>
       _activeConversationId = null;
     });
     widget.onSnapshotChanged(initial);
+    unawaited(ThemeSkinStore.save(initial.widzewSkin));
     unawaited(AppUsageTracker.saveLocalSeconds(0));
     unawaited(
       _hydrateNotificationPreference(),

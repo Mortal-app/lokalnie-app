@@ -23,7 +23,7 @@ extension WidzewSkinX on WidzewSkin {
   ];
 
   String get label => switch (this) {
-    WidzewSkin.classic => 'Czerwień tablicy',
+    WidzewSkin.classic => 'Karmazyn',
     WidzewSkin.redBrick => 'Czerwona Cegła',
     WidzewSkin.parkGreen => 'Zieleń Parkowa',
     WidzewSkin.cityNavy => 'Granat Miejski',
