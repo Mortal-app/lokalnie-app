@@ -85,7 +85,7 @@ class ProSubscriptionService {
   }
 
   Future<ProOffer> loadOffer() async {
-    if (_skipStore) return ProOffer.fallback;
+    if (freeProForEveryone || _skipStore) return ProOffer.fallback;
     try {
       final available = await _iap.isAvailable();
       if (!available) {
@@ -121,7 +121,13 @@ class ProSubscriptionService {
     }
   }
 
-  Future<ProPurchaseResult> buy() async {
+  Future<ProPurchaseResult> buy({bool paidActive = false}) async {
+    if (freeProForEveryone && !paidActive) {
+      return const ProPurchaseResult(
+        message:
+            'Na start Konto PRO jest darmowe. Zakup w Google Play będzie dostępny po zakończeniu darmowego okresu.',
+      );
+    }
     if (_skipStore) {
       return const ProPurchaseResult.unavailable(
         'Sklep Google Play jest niedostępny w tym środowisku.',

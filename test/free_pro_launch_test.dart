@@ -97,7 +97,11 @@ void main() {
   });
 
   test('account without purchase is PRO when launch flag is on', () {
-    const locked = TradespersonAccount(isTradesperson: true, card: _completeCard);
+    const locked = TradespersonAccount(
+      isTradesperson: true,
+      freeProForEveryone: false,
+      card: _completeCard,
+    );
     expect(locked.isProActive, isFalse);
     expect(locked.canPublishListing, isFalse);
     expect(locked.paidProActive, isFalse);
@@ -110,8 +114,28 @@ void main() {
     expect(open.isProActive, isTrue);
     expect(open.paidProActive, isFalse);
     expect(open.canPublishListing, isTrue);
+    expect(open.showsDirectPhone, isFalse);
     expect(open.subscriptionStatusLabel, 'Darmowy dostęp PRO');
     expect(open.expiryDateLabel, 'bezpłatnie na start');
+
+    const listed = TradespersonAccount(
+      isTradesperson: true,
+      freeProForEveryone: true,
+      listingPublished: true,
+      card: TradespersonCard(
+        displayName: 'Jan Kowalski',
+        trade: 'Hydraulika',
+        description: 'Awarie w okolicy',
+        rateLabel: 'od 120 zł',
+        phone: '500100200',
+        phonePublic: true,
+      ),
+    );
+    expect(listed.showsDirectPhone, isTrue);
+    expect(
+      listed.copyWith(card: listed.card.copyWith(phonePublic: false)).showsDirectPhone,
+      isFalse,
+    );
   });
 
   test('paid subscription still wins after the launch flag is turned off', () {
@@ -180,7 +204,8 @@ void main() {
     expect(find.text(ProProduct.freePriceLabel), findsOneWidget);
     expect(find.textContaining(ProProduct.id), findsOneWidget);
     expect(find.text('Przywróć zakupy'), findsOneWidget);
-    expect(find.text('Aktywuj abonament PRO'), findsOneWidget);
+    expect(find.text('Aktywuj abonament PRO'), findsNothing);
+    expect(find.byKey(const ValueKey('activate-pro-subscription')), findsNothing);
     expect(find.text('Przedłuż subskrypcję'), findsNothing);
   });
 
@@ -190,7 +215,11 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: TradespersonSubscriptionScreen(
-          account: TradespersonAccount(isTradesperson: true, card: _completeCard),
+          account: TradespersonAccount(
+            isTradesperson: true,
+            freeProForEveryone: false,
+            card: _completeCard,
+          ),
           onRenew: _noop,
           offer: ProOffer.fallback,
         ),

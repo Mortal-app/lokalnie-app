@@ -109,6 +109,7 @@ class TradespersonCard {
   final String description;
   final String rateLabel;
   final String phone;
+  final bool phonePublic;
   final String website;
   final String socialUrl;
 
@@ -118,6 +119,7 @@ class TradespersonCard {
     this.description = '',
     this.rateLabel = '',
     this.phone = '',
+    this.phonePublic = false,
     this.website = '',
     this.socialUrl = '',
   });
@@ -148,6 +150,7 @@ class TradespersonCard {
     String? description,
     String? rateLabel,
     String? phone,
+    bool? phonePublic,
     String? website,
     String? socialUrl,
   }) {
@@ -157,6 +160,7 @@ class TradespersonCard {
       description: description ?? this.description,
       rateLabel: rateLabel ?? this.rateLabel,
       phone: phone ?? this.phone,
+      phonePublic: phonePublic ?? this.phonePublic,
       website: website ?? this.website,
       socialUrl: socialUrl ?? this.socialUrl,
     );
@@ -168,6 +172,7 @@ class TradespersonCard {
     'description': description,
     'rateLabel': rateLabel,
     'phone': phone,
+    'phonePublic': phonePublic,
     'website': website,
     'socialUrl': socialUrl,
   };
@@ -180,6 +185,7 @@ class TradespersonCard {
       description: json['description'] as String? ?? '',
       rateLabel: json['rateLabel'] as String? ?? '',
       phone: json['phone'] as String? ?? '',
+      phonePublic: json['phonePublic'] == true,
       website: json['website'] as String? ?? '',
       socialUrl: json['socialUrl'] as String? ?? '',
     );
@@ -201,7 +207,7 @@ class TradespersonAccount {
   const TradespersonAccount({
     this.isTradesperson = false,
     this.isPro = false,
-    this.freeProForEveryone = false,
+    this.freeProForEveryone = ProAccess.proFreeForAll,
     this.card = const TradespersonCard(),
     DateTime? subscriptionExpiryDate,
     DateTime? subscriptionExpiresAt,
@@ -243,7 +249,11 @@ class TradespersonAccount {
 
   bool get canPublishListing => isProActive && card.isComplete;
 
-  bool get showsDirectPhone => isProActive && listingPublished;
+  bool get showsDirectPhone =>
+      isProActive &&
+      listingPublished &&
+      card.phonePublic &&
+      card.phone.trim().isNotEmpty;
 
   bool get showsVerifiedBadge => isProActive;
 
@@ -906,7 +916,7 @@ class TradespersonCatalog {
         rateLabel: account.card.rateLabel.isEmpty
             ? 'stawka do uzupełnienia'
             : account.card.rateLabel,
-        phone: account.card.phone,
+        phone: account.showsDirectPhone ? account.card.phone.trim() : '',
         website: account.card.website,
         socialUrl: account.card.socialUrl,
         subDistrict: 'Twoja okolica',

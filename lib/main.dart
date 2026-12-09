@@ -8200,7 +8200,9 @@ class _MainTabScreenState extends State<MainTabScreen>
   }
 
   Future<void> _renewTradespersonSubscription() async {
-    final result = await ProSubscriptionService.instance.buy();
+    final result = await ProSubscriptionService.instance.buy(
+      paidActive: _marketplace.account.paidProActive,
+    );
     if (!mounted) return;
     if (result.granted && result.entitlement != null) {
       _applyProEntitlement(result.entitlement!);
@@ -8232,9 +8234,9 @@ class _MainTabScreenState extends State<MainTabScreen>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          _freeProForEveryone
-              ? 'Oferta jest w katalogu. Numer telefonu jest widoczny na wizytówce PRO.'
-              : 'Oferta jest w katalogu. Numer telefonu widać tylko w opłaconym profilu PRO.',
+          _liveAccount.showsDirectPhone
+              ? 'Oferta jest w katalogu. Numer telefonu jest widoczny, bo wpisałeś go i włączyłeś zgodę.'
+              : 'Oferta jest w katalogu. Numer telefonu pozostaje ukryty, dopóki go nie wpiszesz i nie włączysz zgody na wizytówce.',
         ),
       ),
     );

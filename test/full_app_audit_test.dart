@@ -658,7 +658,10 @@ void main() {
     ) async {
       _enlargeSurface(tester);
       var buying = false;
-      var account = const TradespersonAccount(isTradesperson: true);
+      var account = const TradespersonAccount(
+        isTradesperson: true,
+        freeProForEveryone: false,
+      );
       await tester.pumpWidget(
         MaterialApp(
           home: TradespersonSubscriptionScreen(

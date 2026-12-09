@@ -218,7 +218,9 @@ class _ContactBar extends StatelessWidget {
     }
 
     if (listing.phone.isEmpty) {
-      return const Text('Brak numeru telefonu w wizytówce.');
+      return const Text(
+        'Numer telefonu nie jest udostępniony na tej wizytówce.',
+      );
     }
 
     return DecoratedBox(

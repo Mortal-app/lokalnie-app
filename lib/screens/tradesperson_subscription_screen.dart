@@ -45,8 +45,8 @@ class _TradespersonSubscriptionScreenState
   void initState() {
     super.initState();
     _offer = widget.offer ?? ProOffer.fallback;
-    _loadingOffer = widget.offer == null;
-    if (widget.offer == null) {
+    _loadingOffer = widget.offer == null && !widget.account.proFreeForAll;
+    if (_loadingOffer) {
       unawaited(_loadOffer());
     }
   }
@@ -151,7 +151,7 @@ class _TradespersonSubscriptionScreenState
           const SizedBox(height: 16),
           Text(
             widget.account.proFreeForAll
-                ? 'Teraz możesz publikować ofertę w katalogu i udostępniać numer telefonu bez opłat. Wystarczy uzupełniona wizytówka. Płatna subskrypcja Google Play zostaje w aplikacji na później — bez prowizji od zleceń.'
+                ? 'Teraz możesz publikować ofertę w katalogu bez opłat. Numer telefonu pokażesz tylko po wpisaniu go na wizytówce i włączeniu zgody. Płatna subskrypcja Google Play zostaje w aplikacji na później — bez prowizji od zleceń.'
                 : 'Tylko Konta PRO z aktywnym abonamentem mogą publikować oferty w katalogu okolicy i udostępniać bezpośredni numer telefonu. Płatność idzie przez oficjalny Google Play Billing — bez prowizji od zleceń.',
           ),
         ],

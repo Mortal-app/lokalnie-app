@@ -40,6 +40,7 @@ void main() {
   test('account copyWith toggles Pro without dropping the card', () {
     var account = const TradespersonAccount(
       isTradesperson: true,
+      freeProForEveryone: false,
       card: TradespersonCard(displayName: 'Jan', trade: 'Hydraulika'),
     );
     expect(account.isProActive, isFalse);
@@ -63,10 +64,15 @@ void main() {
     expect(offer.fromStore, isFalse);
     expect(offer.priceLabel, ProProduct.fallbackPriceLabel);
 
+    ProSubscriptionService.instance.freeProForEveryone = false;
     final buy = await ProSubscriptionService.instance.buy();
     expect(buy.started, isFalse);
     expect(buy.granted, isFalse);
     expect(buy.message, contains('Google Play'));
+    ProSubscriptionService.instance.freeProForEveryone = true;
+    final freeBuy = await ProSubscriptionService.instance.buy();
+    expect(freeBuy.started, isFalse);
+    expect(freeBuy.message, contains('darmowe'));
 
     final restore = await ProSubscriptionService.instance.restore();
     expect(restore.granted, isFalse);
@@ -81,7 +87,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: TradespersonSubscriptionScreen(
-          account: const TradespersonAccount(isTradesperson: true),
+          account: const TradespersonAccount(
+            isTradesperson: true,
+            freeProForEveryone: false,
+          ),
           onRenew: () => buying = true,
           onRestore: () => restored = true,
           offer: ProOffer.fallback,

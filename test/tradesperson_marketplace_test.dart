@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lokalnie_widzew/config/pro_access.dart';
 import 'package:lokalnie_widzew/models/pro_subscription.dart';
 import 'package:lokalnie_widzew/models/tradesperson_marketplace.dart';
 import 'package:lokalnie_widzew/screens/neighbor_help_board_screen.dart';
@@ -47,12 +48,17 @@ void main() {
     expect(RelativeTime.format(DateTime(2026, 11, 3, 9), now: now), 'Wczoraj');
   });
 
-  test('tradesperson account defaults to inactive PRO', () {
+  test('tradesperson account defaults to launch free PRO without a purchase', () {
     const account = TradespersonAccount();
     expect(account.isPro, isFalse);
+    expect(account.paidProActive, isFalse);
     expect(account.subscriptionExpiryDate, isNull);
-    expect(account.isProActive, isFalse);
-    expect(account.subscriptionStatusLabel, 'Nieaktywny');
+    expect(account.freeProForEveryone, ProAccess.proFreeForAll);
+    expect(account.isProActive, ProAccess.proFreeForAll);
+    expect(
+      account.subscriptionStatusLabel,
+      ProAccess.proFreeForAll ? 'Darmowy dostęp PRO' : 'Nieaktywny',
+    );
   });
 
   test('pro flag and expiry date round-trip through json', () {
@@ -81,6 +87,7 @@ void main() {
     final account = TradespersonAccount(
       isTradesperson: true,
       isPro: false,
+      freeProForEveryone: false,
       card: const TradespersonCard(
         displayName: 'Jan Kowalski',
         trade: 'Hydraulika',
@@ -140,7 +147,9 @@ void main() {
       });
       final loaded = await TradespersonStore.load();
       expect(loaded.helpPosts, isEmpty);
-      expect(loaded.account.isProActive, isFalse);
+      expect(loaded.account.isPro, isFalse);
+      expect(loaded.account.paidProActive, isFalse);
+      expect(loaded.account.isProActive, ProAccess.proFreeForAll);
     },
   );
 
@@ -494,7 +503,10 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: TradespersonCatalogScreen(
-            account: const TradespersonAccount(isTradesperson: true),
+            account: const TradespersonAccount(
+              isTradesperson: true,
+              freeProForEveryone: false,
+            ),
             clientName: 'Sąsiad',
             helpPosts: const [],
             onSubmitJob: (_) {},
@@ -625,7 +637,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: TradespersonSubscriptionScreen(
-          account: const TradespersonAccount(isTradesperson: true),
+          account: const TradespersonAccount(
+            isTradesperson: true,
+            freeProForEveryone: false,
+          ),
           onRenew: () {},
           offer: ProOffer.fallback,
         ),

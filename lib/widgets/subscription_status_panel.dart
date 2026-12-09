@@ -93,14 +93,20 @@ class SubscriptionStatusPanel extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 12),
-            FilledButton.icon(
-              key: const ValueKey('activate-pro-subscription'),
-              onPressed: onRenew,
-              icon: const Icon(Icons.payments_outlined),
-              label: Text(
-                paid ? 'Przedłuż subskrypcję' : 'Aktywuj abonament PRO',
+            if (freeLaunch)
+              Text(
+                'Zakup w Google Play będzie potrzebny dopiero po zakończeniu darmowego okresu. Przywróć zakupy, jeśli masz już opłaconą subskrypcję.',
+                style: Theme.of(context).textTheme.bodySmall,
+              )
+            else
+              FilledButton.icon(
+                key: const ValueKey('activate-pro-subscription'),
+                onPressed: onRenew,
+                icon: const Icon(Icons.payments_outlined),
+                label: Text(
+                  paid ? 'Przedłuż subskrypcję' : 'Aktywuj abonament PRO',
+                ),
               ),
-            ),
             if (onRestore != null) ...[
               const SizedBox(height: 8),
               OutlinedButton.icon(

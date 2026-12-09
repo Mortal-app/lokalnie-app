@@ -27,6 +27,7 @@ class _TradespersonCardScreenState extends State<TradespersonCardScreen>
   late final TextEditingController _phone;
   late final TextEditingController _links;
   late String _trade;
+  late bool _phonePublic;
 
   @override
   void initState() {
@@ -37,6 +38,7 @@ class _TradespersonCardScreenState extends State<TradespersonCardScreen>
     _phone = TextEditingController(text: widget.initial.phone);
     _links = TextEditingController(text: _joinedLinks(widget.initial));
     _trade = TradespersonTrade.coerce(widget.initial.trade);
+    _phonePublic = widget.initial.phonePublic;
   }
 
   @override
@@ -88,6 +90,7 @@ class _TradespersonCardScreenState extends State<TradespersonCardScreen>
             ? MoneyInput.asRateLabel(rateText)
             : rateText,
         phone: _phone.text.trim(),
+        phonePublic: _phonePublic && _phone.text.trim().isNotEmpty,
         website: links.website,
         socialUrl: links.socialUrl,
       );
@@ -112,7 +115,7 @@ class _TradespersonCardScreenState extends State<TradespersonCardScreen>
         padding: WidzewUi.insetsWide.copyWith(bottom: 100),
         children: [
           const Text(
-            'Konto PRO — te dane trafią do katalogu okolicy. Przy aktywnym PRO widać ofertę i numer telefonu (opieka, drobne usługi, lokalna sprzedaż i inne kategorie).',
+            'Konto PRO — oferta trafi do katalogu okolicy. Numer telefonu zobaczą inni tylko wtedy, gdy go wpiszesz i włączysz zgodę (opieka, drobne usługi, lokalna sprzedaż i inne kategorie).',
           ),
           const SizedBox(height: 16),
           TextField(
@@ -158,8 +161,37 @@ class _TradespersonCardScreenState extends State<TradespersonCardScreen>
             controller: _phone,
             keyboardType: TextInputType.phone,
             decoration: const InputDecoration(
-              labelText: 'Telefon (widoczny na wizytówce PRO)',
+              labelText: 'Telefon (opcjonalnie)',
+              helperText:
+                  'Numer nie trafi do katalogu, dopóki go nie wpiszesz i nie włączysz zgody poniżej.',
             ),
+            onChanged: (value) {
+              if (value.trim().isEmpty && _phonePublic) {
+                setState(() => _phonePublic = false);
+              }
+            },
+          ),
+          SwitchListTile(
+            key: const ValueKey('pro-phone-public'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Pokaż numer na wizytówce'),
+            subtitle: const Text(
+              'Włącz tylko, jeśli chcesz, żeby sąsiedzi widzieli ten telefon w katalogu.',
+            ),
+            value: _phonePublic,
+            onChanged: (enabled) {
+              if (enabled && _phone.text.trim().isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Najpierw wpisz numer telefonu, potem włącz widoczność.',
+                    ),
+                  ),
+                );
+                return;
+              }
+              setState(() => _phonePublic = enabled);
+            },
           ),
           const SizedBox(height: 12),
           TextField(
