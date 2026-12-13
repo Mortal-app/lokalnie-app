@@ -3,19 +3,23 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalnie_widzew/app_info.dart';
-import 'package:lokalnie_widzew/theme/widzew_colors.dart';
 import 'package:lokalnie_widzew/theme/widzew_theme.dart';
 import 'package:lokalnie_widzew/widgets/lokalnie_pin_mark.dart';
 import 'package:lokalnie_widzew/widgets/splash_view.dart';
 
 void main() {
-  testWidgets('splash view paints a centered vector pin on red', (tester) async {
+  testWidgets('splash view paints a centered vector pin on the theme color', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(theme: WidzewTheme.light(), home: const SplashView()),
     );
 
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-    expect(scaffold.backgroundColor, WidzewColors.red);
+    expect(
+      scaffold.backgroundColor,
+      WidzewTheme.light().colorScheme.primary,
+    );
     expect(find.byType(LokalniePinMark), findsOneWidget);
     expect(find.byType(CustomPaint), findsWidgets);
     expect(find.text(AppInfo.name), findsOneWidget);
@@ -63,18 +67,18 @@ void main() {
       'android/app/src/main/res/values-v31/styles.xml',
     ).readAsStringSync();
 
-    expect(launch, contains('@color/splash_red'));
+    expect(launch, contains('@color/splash_background'));
     expect(launch, contains('@drawable/splash_pin'));
     expect(launch, isNot(contains('<bitmap')));
     expect(v21, contains('@drawable/splash_pin'));
     expect(pin, contains('<vector'));
     expect(pin, contains('#FFFFFF'));
-    expect(pin, contains('#D32F2F'));
+    expect(pin, contains('#1A365D'));
     expect(android12, contains('@drawable/splash_pin'));
     expect(android12, contains('48dp'));
     expect(android12, isNot(contains('%')));
     expect(v31, contains('@drawable/android12splash'));
-    expect(v31, contains('#D32F2F'));
+    expect(v31, contains('splash_background'));
 
     expect(
       File('android/app/src/main/res/drawable-xxxhdpi/splash.png').existsSync(),
