@@ -25,6 +25,7 @@ import '../theme/widzew_ui.dart';
 import '../widgets/app_page_route.dart';
 import '../widgets/main_chrome_actions.dart';
 import '../utils/flutter_runtime.dart';
+import '../utils/profile_display_name.dart';
 import '../services/admin_access.dart';
 import 'admin_feedback_screen.dart';
 import 'my_announcements_screen.dart';
@@ -1149,7 +1150,14 @@ class ProfileScreen extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: Text(
-                    userName,
+                    ProfileDisplayName.resolve(
+                      isAnonymous: accountIsAnonymous,
+                      email: accountEmail,
+                      storedName: userName,
+                      guestLabel: context.tr('accountGuestShort'),
+                      userFallback: context.tr('accountUserFallback'),
+                    ),
+                    key: const ValueKey('profile-display-name'),
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.headlineSmall
                         ?.copyWith(fontWeight: FontWeight.w700, height: 1.2),
@@ -1158,7 +1166,9 @@ class ProfileScreen extends StatelessWidget {
                 AccountSection(
                   isAnonymous: accountIsAnonymous,
                   email: accountEmail,
-                  currentDisplayName: userName,
+                  currentDisplayName: ProfileDisplayName.isCustom(userName)
+                      ? userName.trim()
+                      : '',
                   onSessionChanged: onAccountSessionChanged,
                   onDisplayName: onAccountDisplayName,
                 ),

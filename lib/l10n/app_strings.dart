@@ -185,6 +185,8 @@ class AppStrings {
     'userBlocked': 'Użytkownik zablokowany. Jego wpisy i wiadomości są ukryte.',
     'accountTitle': 'Konto',
     'accountGuest': 'Gość — sesja na tym telefonie',
+    'accountGuestShort': 'Gość',
+    'accountUserFallback': 'Użytkownik',
     'accountGuestHint':
         'Tablicę możesz przeglądać bez rejestracji. Zaloguj się przez Google albo e-mail, żeby zachować ogłoszenia na innych urządzeniach.',
     'accountGoogle': 'Kontynuuj z Google',
@@ -489,6 +491,8 @@ class AppStrings {
     'userBlocked': 'Користувача заблоковано. Його записи та повідомлення приховано.',
     'accountTitle': 'Обліковий запис',
     'accountGuest': 'Гість — сесія на цьому телефоні',
+    'accountGuestShort': 'Гість',
+    'accountUserFallback': 'Користувач',
     'accountGuestHint':
         'Оголошення можна переглядати без реєстрації. Увійдіть через Google або е-пошту, щоб зберегти їх на інших пристроях.',
     'accountGoogle': 'Продовжити з Google',
@@ -792,6 +796,8 @@ class AppStrings {
     'userBlocked': 'User blocked. Their posts and messages are hidden.',
     'accountTitle': 'Account',
     'accountGuest': 'Guest — session on this phone',
+    'accountGuestShort': 'Guest',
+    'accountUserFallback': 'User',
     'accountGuestHint':
         'You can browse the board without registering. Sign in with Google or email to keep listings on other devices.',
     'accountGoogle': 'Continue with Google',
