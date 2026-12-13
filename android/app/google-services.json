@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "425824923906-edj60ttvo7p0pgqo8k85uhoomj2ktf7a.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.lokalniewidzew.app",
+            "certificate_hash": "aaaf98f61ce4d6af87a75ab5751e5c62cade0388"
+          }
+        },
+        {
           "client_id": "425824923906-smoe2u4r6fm8kfop3i4nuirr3tdifkka.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
@@ -71,6 +79,14 @@
           "android_info": {
             "package_name": "pl.patryk.lokalnie",
             "certificate_hash": "96882a1b0afb05f7a883759fd4f0da1c47ae8411"
+          }
+        },
+        {
+          "client_id": "425824923906-mvf19l5m5bdf9u35jqtl0gj196plnv8h.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "pl.patryk.lokalnie",
+            "certificate_hash": "aaaf98f61ce4d6af87a75ab5751e5c62cade0388"
           }
         },
         {
