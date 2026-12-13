@@ -51,13 +51,12 @@ class GoogleAuthService {
           'Logowanie Google nie jest dostępne na tej platformie.',
         );
       }
-      final account = await GoogleSignIn.instance.authenticate(
-        scopeHint: const ['openid', 'email', 'profile'],
-      );
+      await _clearGoogleSession();
+      final account = await _authenticateClearingReauth();
       return await _completeWithAccount(account);
     } on GoogleSignInException catch (error) {
       PrivacyLog.debug('Google signIn FAILED', error);
-      return AuthActionResult.failure(_fullError('GoogleSignInException', error));
+      return AuthActionResult.failure(_messageFor(error));
     } on FirebaseAuthException catch (error) {
       PrivacyLog.debug('Google FirebaseAuth FAILED', error);
       return AuthActionResult.failure(_fullError('FirebaseAuthException', error));
@@ -66,7 +65,34 @@ class GoogleAuthService {
       return AuthActionResult.failure(_fullError('PlatformException', error));
     } catch (error) {
       PrivacyLog.debug('Google signIn FAILED', error);
-      return AuthActionResult.failure(_fullError(error.runtimeType.toString(), error));
+      return AuthActionResult.failure(
+        _fullError(error.runtimeType.toString(), error),
+      );
+    }
+  }
+
+  static Future<void> _clearGoogleSession() async {
+    try {
+      await GoogleSignIn.instance.signOut();
+    } catch (error) {
+      PrivacyLog.debug('Google pre-auth signOut FAILED', error);
+    }
+  }
+
+  /// Credential Manager na Androidzie wpada w [16] Account reauth failed,
+  /// gdy zostaje stara sesja. Czyścimy ją i logujemy bez scopeHint (bez reauth).
+  static Future<GoogleSignInAccount> _authenticateClearingReauth() async {
+    try {
+      return await GoogleSignIn.instance.authenticate();
+    } on GoogleSignInException catch (error) {
+      if (!_isReauthFailure(error)) rethrow;
+      PrivacyLog.debug('Google reauth failed, retry after disconnect', error);
+      try {
+        await GoogleSignIn.instance.disconnect();
+      } catch (_) {
+        await _clearGoogleSession();
+      }
+      return GoogleSignIn.instance.authenticate();
     }
   }
 
@@ -113,6 +139,32 @@ class GoogleAuthService {
     );
   }
 
+  static bool _isReauthFailure(GoogleSignInException error) {
+    final blob = '${error.description} ${error.details} $error'.toLowerCase();
+    return blob.contains('reauth') || blob.contains('account reauth failed');
+  }
+
+  static bool _isUserCancel(GoogleSignInException error) {
+    if (error.code != GoogleSignInExceptionCode.canceled) return false;
+    if (_isReauthFailure(error)) return false;
+    final blob = '${error.description} $error'.toLowerCase();
+    return blob.contains('cancelled by user') ||
+        blob.contains('canceled by user') ||
+        blob.contains('sign_in_canceled');
+  }
+
+  static String _messageFor(GoogleSignInException error) {
+    if (_isUserCancel(error)) {
+      return 'Anulowano logowanie przez Google.';
+    }
+    if (_isReauthFailure(error)) {
+      return 'Google nie dokończyło logowania (Account reauth failed). '
+          'Zamknij wybór konta i spróbuj ponownie. Jeśli wraca, w Firebase '
+          'przy pl.patryk.lokalnie dodaj SHA-1 i SHA-256 klucza z Play App Signing.';
+    }
+    return _fullError('GoogleSignInException', error);
+  }
+
   static String _fullError(String kind, Object error) {
     final parts = <String>['Google: $kind'];
     if (error is GoogleSignInException) {
@@ -155,9 +207,7 @@ class GoogleAuthService {
     if (isFlutterWidgetTest || !FirebaseSession.usesGoogle) return;
     try {
       await ensureReady();
-      final account = await GoogleSignIn.instance.authenticate(
-        scopeHint: const ['email', 'profile'],
-      );
+      final account = await GoogleSignIn.instance.authenticate();
       final idToken = account.authentication.idToken;
       if (idToken == null || idToken.isEmpty) return;
       final user = FirebaseAuth.instance.currentUser;

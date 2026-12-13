@@ -100,17 +100,7 @@ class _AccountSectionState extends State<AccountSection> {
       _busy = false;
       _error = result.ok ? null : result.message;
     });
-    if (!result.ok) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(result.message),
-            duration: const Duration(seconds: 12),
-          ),
-        );
-      return;
-    }
+    if (!result.ok) return;
     _persistRemembered();
     if (saveAutofill) {
       TextInput.finishAutofillContext(shouldSave: true);
@@ -314,14 +304,6 @@ class _AccountSectionState extends State<AccountSection> {
                           style: theme.textTheme.bodyMedium,
                         ),
                       ),
-                      if (_error != null) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          _error!,
-                          key: const ValueKey('account-error'),
-                          style: TextStyle(color: theme.colorScheme.error),
-                        ),
-                      ],
                       const SizedBox(height: 12),
                       FilledButton(
                         key: const ValueKey('account-register-button'),
