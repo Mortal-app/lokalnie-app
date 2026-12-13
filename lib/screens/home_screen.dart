@@ -359,11 +359,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _prepareLiveBoard() async {
-    try {
-      await FirebaseSession.ensureSignedIn().timeout(
-        const Duration(seconds: 8),
-      );
-    } catch (_) {}
+    unawaited(FirebaseSession.ensureSignedIn());
     if (!mounted) return;
     setState(() => _liveBoard = AnnouncementsFirestore.watch());
   }

@@ -8803,13 +8803,7 @@ class _MainTabScreenState extends State<MainTabScreen>
 
   Future<void> _startCloudAnnouncements() async {
     if (_inWidgetTest) return;
-    try {
-      await FirebaseSession.ensureSignedIn().timeout(
-        const Duration(seconds: 8),
-      );
-    } catch (error) {
-      PrivacyLog.debug('Firestore auth before board FAILED', error);
-    }
+    unawaited(FirebaseSession.ensureSignedIn());
     _announcementsSub?.cancel();
     _announcementsSub = AnnouncementsFirestore.watch().listen(
       _applyRemoteAnnouncements,

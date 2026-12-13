@@ -57,15 +57,13 @@ class GoogleAuthService {
     } on GoogleSignInException catch (error) {
       return AuthActionResult.failure(_messageForGoogleException(error));
     } on FirebaseAuthException catch (error) {
-      return AuthActionResult.failure(
-        '${EmailAuthService.messageFor(error.code)} (${error.code})',
-      );
+      return AuthActionResult.failure(_messageForFirebase(error));
     } on PlatformException catch (error) {
       return AuthActionResult.failure(_messageForPlatform(error));
     } catch (error) {
       PrivacyLog.debug('Google signIn FAILED', error);
       return AuthActionResult.failure(
-        'Nie udało się zalogować przez Google (${_shortErrorCode(error)}).',
+        'Nie udało się zalogować przez Google (${_errorDetail(error)}).',
       );
     }
   }
@@ -117,18 +115,7 @@ class GoogleAuthService {
         !_looksLikeConfigFailure(error)) {
       return 'Anulowano logowanie przez Google.';
     }
-    final code = error.code.name;
-    return switch (error.code) {
-      GoogleSignInExceptionCode.interrupted =>
-        'Logowanie przez Google zostało przerwane. Spróbuj ponownie ($code).',
-      GoogleSignInExceptionCode.clientConfigurationError ||
-      GoogleSignInExceptionCode.providerConfigurationError ||
-      GoogleSignInExceptionCode.canceled =>
-        'Nie udało się zalogować przez Google ($code). Sprawdź SHA w Firebase.',
-      GoogleSignInExceptionCode.uiUnavailable =>
-        'Nie można otworzyć okna logowania Google ($code).',
-      _ => 'Nie udało się zalogować przez Google ($code).',
-    };
+    return 'Nie udało się zalogować przez Google (${_errorDetail(error)}).';
   }
 
   static bool _looksLikeConfigFailure(Object error) {
@@ -138,25 +125,47 @@ class GoogleAuthService {
         blob.contains('developer_error') ||
         blob.contains('10:') ||
         blob.contains('api_exception') ||
-        blob.contains('configuration');
+        blob.contains('configuration') ||
+        blob.contains('sign_in_failed');
+  }
+
+  static String _messageForFirebase(FirebaseAuthException error) {
+    final code = error.code.trim();
+    final hint = EmailAuthService.messageFor(code);
+    final extra = (error.message ?? '').trim();
+    if (extra.isEmpty || extra == hint) return '$hint ($code)';
+    return '$hint ($code: $extra)';
   }
 
   static String _messageForPlatform(PlatformException error) {
     final code = error.code.trim();
-    if (code == 'sign_in_canceled' ||
-        code == 'sign_in_cancelled' ||
-        code == 'ERROR_ABORTED_BY_USER' ||
-        code == 'canceled') {
+    if ((code == 'sign_in_canceled' ||
+            code == 'sign_in_cancelled' ||
+            code == 'ERROR_ABORTED_BY_USER' ||
+            code == 'canceled') &&
+        !_looksLikeConfigFailure(error)) {
       return 'Anulowano logowanie przez Google.';
     }
-    final shown = code.isEmpty ? 'platform' : code;
-    return 'Nie udało się zalogować przez Google ($shown).';
+    return 'Nie udało się zalogować przez Google (${_errorDetail(error)}).';
   }
 
-  static String _shortErrorCode(Object error) {
-    final raw = error.runtimeType.toString();
-    if (raw.length <= 24) return raw;
-    return raw.substring(0, 24);
+  static String _errorDetail(Object error) {
+    if (error is PlatformException) {
+      final code = error.code.trim();
+      final message = (error.message ?? '').trim();
+      if (code.isEmpty) return message.isEmpty ? 'platform' : message;
+      if (message.isEmpty) return code;
+      return '$code: $message';
+    }
+    if (error is GoogleSignInException) {
+      final code = error.code.name;
+      final text = error.toString().trim();
+      if (text.isEmpty || text == code) return code;
+      return '$code: $text';
+    }
+    final text = error.toString().trim();
+    if (text.length <= 160) return text;
+    return text.substring(0, 160);
   }
 
   static Future<void> signOutSilently({bool disconnect = false}) async {
