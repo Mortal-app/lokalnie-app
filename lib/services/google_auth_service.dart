@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../utils/flutter_runtime.dart';
@@ -54,13 +55,17 @@ class GoogleAuthService {
       );
       return await _completeWithAccount(account);
     } on GoogleSignInException catch (error) {
-      return AuthActionResult.failure(_messageFor(error));
+      return AuthActionResult.failure(_messageForGoogleException(error));
     } on FirebaseAuthException catch (error) {
-      return AuthActionResult.failure(EmailAuthService.messageFor(error.code));
+      return AuthActionResult.failure(
+        '${EmailAuthService.messageFor(error.code)} (${error.code})',
+      );
+    } on PlatformException catch (error) {
+      return AuthActionResult.failure(_messageForPlatform(error));
     } catch (error) {
       PrivacyLog.debug('Google signIn FAILED', error);
-      return const AuthActionResult.failure(
-        'Nie udało się zalogować przez Google. Spróbuj ponownie.',
+      return AuthActionResult.failure(
+        'Nie udało się zalogować przez Google (${_shortErrorCode(error)}).',
       );
     }
   }
@@ -107,19 +112,51 @@ class GoogleAuthService {
     );
   }
 
-  static String _messageFor(GoogleSignInException error) {
+  static String _messageForGoogleException(GoogleSignInException error) {
+    if (error.code == GoogleSignInExceptionCode.canceled &&
+        !_looksLikeConfigFailure(error)) {
+      return 'Anulowano logowanie przez Google.';
+    }
+    final code = error.code.name;
     return switch (error.code) {
-      GoogleSignInExceptionCode.canceled =>
-        'Anulowano logowanie przez Google.',
       GoogleSignInExceptionCode.interrupted =>
-        'Logowanie przez Google zostało przerwane. Spróbuj ponownie.',
+        'Logowanie przez Google zostało przerwane. Spróbuj ponownie ($code).',
       GoogleSignInExceptionCode.clientConfigurationError ||
-      GoogleSignInExceptionCode.providerConfigurationError =>
-        'Brak konfiguracji Google. Wklej SHA w Firebase i pobierz nowy google-services.json.',
+      GoogleSignInExceptionCode.providerConfigurationError ||
+      GoogleSignInExceptionCode.canceled =>
+        'Nie udało się zalogować przez Google ($code). Sprawdź SHA w Firebase.',
       GoogleSignInExceptionCode.uiUnavailable =>
-        'Nie można otworzyć okna logowania Google.',
-      _ => 'Nie udało się zalogować przez Google. Spróbuj ponownie.',
+        'Nie można otworzyć okna logowania Google ($code).',
+      _ => 'Nie udało się zalogować przez Google ($code).',
     };
+  }
+
+  static bool _looksLikeConfigFailure(Object error) {
+    final blob = error.toString().toLowerCase();
+    return blob.contains('sha') ||
+        blob.contains('12500') ||
+        blob.contains('developer_error') ||
+        blob.contains('10:') ||
+        blob.contains('api_exception') ||
+        blob.contains('configuration');
+  }
+
+  static String _messageForPlatform(PlatformException error) {
+    final code = error.code.trim();
+    if (code == 'sign_in_canceled' ||
+        code == 'sign_in_cancelled' ||
+        code == 'ERROR_ABORTED_BY_USER' ||
+        code == 'canceled') {
+      return 'Anulowano logowanie przez Google.';
+    }
+    final shown = code.isEmpty ? 'platform' : code;
+    return 'Nie udało się zalogować przez Google ($shown).';
+  }
+
+  static String _shortErrorCode(Object error) {
+    final raw = error.runtimeType.toString();
+    if (raw.length <= 24) return raw;
+    return raw.substring(0, 24);
   }
 
   static Future<void> signOutSilently({bool disconnect = false}) async {

@@ -12,6 +12,7 @@ import '../models/neighborhood_geo.dart';
 import '../services/announcements_firestore.dart';
 import '../theme/widzew_ui.dart';
 import '../utils/flutter_runtime.dart';
+import '../utils/privacy_log.dart';
 import '../utils/relative_time.dart';
 import '../widgets/main_chrome_actions.dart';
 import '../widgets/osm_map_tiles.dart';
@@ -45,10 +46,15 @@ class _AnnouncementsMapScreenState extends State<AnnouncementsMapScreen> {
   void initState() {
     super.initState();
     if (!_isWidgetTest) {
-      _remoteSub = AnnouncementsFirestore.watchForMap().listen((items) {
-        if (!mounted) return;
-        setState(() => _remote = items);
-      });
+      _remoteSub = AnnouncementsFirestore.watchForMap().listen(
+        (items) {
+          if (!mounted) return;
+          setState(() => _remote = items);
+        },
+        onError: (Object error) {
+          PrivacyLog.debug('Firestore map FAILED', error);
+        },
+      );
     }
   }
 

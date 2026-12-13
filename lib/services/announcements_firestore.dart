@@ -50,9 +50,6 @@ class AnnouncementsFirestore {
             }
           }
           return items;
-        })
-        .handleError((error, stackTrace) {
-          PrivacyLog.debug('Firestore map watch: $error');
         });
   }
 
@@ -86,9 +83,6 @@ class AnnouncementsFirestore {
           }
           items.sort((a, b) => b.publishedAt.compareTo(a.publishedAt));
           return items;
-        })
-        .handleError((error, stackTrace) {
-          PrivacyLog.debug('Firestore watch: $error');
         });
   }
 

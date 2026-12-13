@@ -135,15 +135,18 @@ class FirebaseSession {
   static Future<void> _ensureSignedInBody() async {
     try {
       final auth = FirebaseAuth.instance;
-      final existing = auth.currentUser;
-      if (existing != null) {
+      if (auth.currentUser != null) {
         syncFromAuth();
       } else {
-        final credential = await auth.signInAnonymously();
-        _uid = credential.user?.uid ?? '';
-        _email = '';
-        _isAnonymous = true;
-        _provider = 'anonymous';
+        try {
+          final credential = await auth.signInAnonymously();
+          _uid = credential.user?.uid ?? '';
+          _email = '';
+          _isAnonymous = true;
+          _provider = 'anonymous';
+        } catch (error) {
+          PrivacyLog.debug('Anonymous signIn FAILED', error);
+        }
       }
       PrivacyLog.debug(
         'Firebase Auth OK uid=${_uid.isEmpty ? 'brak' : _uid} '

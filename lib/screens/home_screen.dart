@@ -359,7 +359,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _prepareLiveBoard() async {
-    await FirebaseSession.ensureSignedIn();
+    try {
+      await FirebaseSession.ensureSignedIn().timeout(
+        const Duration(seconds: 8),
+      );
+    } catch (_) {}
     if (!mounted) return;
     setState(() => _liveBoard = AnnouncementsFirestore.watch());
   }
@@ -900,12 +904,14 @@ class _HomeScreenState extends State<HomeScreen> {
       initialData: widget.announcements,
       builder: (context, snapshot) {
         final visible = _ensureVisibleFeed(snapshot.data);
+        final boardError = snapshot.hasError;
         final loading = !_isWidgetTest &&
             _liveBoard == null &&
-            visible.isEmpty;
+            visible.isEmpty &&
+            !boardError;
         return SliverMainAxisGroup(
           slivers: [
-            if (snapshot.hasError && widget.isOnline)
+            if (boardError && widget.isOnline)
               SliverToBoxAdapter(
                 child: StatusBanner(
                   icon: Icons.cloud_off_outlined,
