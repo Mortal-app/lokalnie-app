@@ -6,6 +6,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_native_splash/flutter_native_splash.dart';
 
 import 'app_info.dart';
 import 'firebase_options.dart';
@@ -603,19 +604,31 @@ import 'widgets/offline_banner.dart';
 import 'widgets/splash_view.dart';
 import 'widgets/widzew_system_ui.dart';
 
-void main() async {
+Future<void>? _backendReady;
+
+Future<void> ensureBackendReady() => _backendReady ??= _bootstrapBackend();
+
+Future<void> _bootstrapBackend() async {
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    FirestoreLocalCache.apply();
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+    unawaited(FirebaseSession.ensureSignedIn());
+    unawaited(FirebaseSession.initMessaging());
+    unawaited(FirestorePing.run());
+  } catch (error) {
+    PrivacyLog.debug('Firebase bootstrap FAILED', error);
+  }
+}
+
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
   AppImagePicker.ensureAndroidPhotoPicker();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
-  FirestoreLocalCache.apply();
-  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
-  unawaited(FirebaseSession.ensureSignedIn());
-  unawaited(FirebaseSession.initMessaging());
-  unawaited(FirestorePing.run());
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   runApp(LokalnieWidzewApp(networkGate: ConnectivityNetworkGate()));
+  unawaited(ensureBackendReady());
 }
 
 class LokalnieWidzewApp extends StatefulWidget {
@@ -637,18 +650,31 @@ class _LokalnieWidzewAppState extends State<LokalnieWidzewApp> {
   void initState() {
     super.initState();
     _store = widget.store ?? AppStoreFactory.local();
-    _loadSnapshot();
+    if (isFlutterWidgetTest) {
+      unawaited(_loadSnapshot());
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        FlutterNativeSplash.remove();
+        unawaited(_loadSnapshot());
+      });
+    }
   }
 
   Future<void> _loadSnapshot() async {
     AppSnapshot snapshot;
+    WidzewSkin? savedSkin;
     try {
-      snapshot = await _store.load();
+      final loaded = await (
+        _store.load(),
+        ThemeSkinStore.loadSaved(),
+      ).wait;
+      snapshot = loaded.$1;
+      savedSkin = loaded.$2;
     } catch (error) {
       PrivacyLog.debug('Nie udało się odczytać danych lokalnych', error);
       snapshot = AppSnapshot.initial();
+      savedSkin = await ThemeSkinStore.loadSaved();
     }
-    final savedSkin = await ThemeSkinStore.loadSaved();
     if (savedSkin != null && savedSkin != snapshot.widzewSkin) {
       snapshot = snapshot.copyWith(widzewSkin: savedSkin);
     } else if (savedSkin == null) {
@@ -1467,6 +1493,23 @@ class _MainTabScreenState extends State<MainTabScreen>
     _hiddenAnnouncementKeys.addAll(_blockedAnnouncementKeys);
     _groupsLanding = initial.startDestination == StartDestination.groups;
     _isOnline = widget.networkGate.current;
+    WidgetsBinding.instance.addObserver(this);
+    if (_inWidgetTest) {
+      _attachBackgroundServices();
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(_attachBackgroundServicesAfterBackend());
+      });
+    }
+  }
+
+  Future<void> _attachBackgroundServicesAfterBackend() async {
+    await ensureBackendReady();
+    if (!mounted) return;
+    _attachBackgroundServices();
+  }
+
+  void _attachBackgroundServices() {
     unawaited(LocalPushService.init());
     unawaited(_hydrateNotificationPreference());
     unawaited(_loadNeighborProfile());
@@ -1495,7 +1538,6 @@ class _MainTabScreenState extends State<MainTabScreen>
         unawaited(_hydrateAppSettings());
       }
     });
-    WidgetsBinding.instance.addObserver(this);
   }
 
   int get _displayedAppUsageMs => AppUsageTracker.commitMs(
