@@ -385,7 +385,7 @@ class Announcement {
     final status = json['status'] == AnnouncementStatus.resolved.name
         ? AnnouncementStatus.resolved
         : AnnouncementStatus.current;
-    final publishedAt = DateTime.tryParse(json['publishedAt'] as String? ?? '');
+    final publishedAt = _parseDate(json['publishedAt']);
     return Announcement(
       title: json['title'] as String? ?? '',
       category: json['category'] as String? ?? 'Sąsiedzi',
@@ -465,6 +465,13 @@ class Announcement {
   static String? _httpImageUrl(String? value) {
     final url = value?.trim() ?? '';
     if (url.startsWith('http://') || url.startsWith('https://')) return url;
+    return null;
+  }
+
+  static DateTime? _parseDate(Object? value) {
+    if (value is DateTime) return value;
+    if (value is String) return DateTime.tryParse(value);
+    if (value is int) return DateTime.fromMillisecondsSinceEpoch(value);
     return null;
   }
 

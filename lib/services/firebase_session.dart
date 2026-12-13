@@ -8,6 +8,8 @@ import 'package:flutter/foundation.dart';
 import '../firebase_options.dart';
 import '../utils/flutter_runtime.dart';
 import '../utils/privacy_log.dart';
+import 'firestore_local_cache.dart';
+import 'firestore_ping.dart';
 import 'local_push_service.dart';
 import 'push_navigation.dart';
 import 'user_session_firestore.dart';
@@ -125,7 +127,31 @@ class FirebaseSession {
     await ensureSignedIn();
   }
 
+  static Future<void>? _bootstrapFuture;
   static Future<void>? _ensureFuture;
+
+  static Future<void> bootstrap() {
+    if (isFlutterWidgetTest) return Future.value();
+    return _bootstrapFuture ??= _bootstrapBody();
+  }
+
+  static Future<void> _bootstrapBody() async {
+    try {
+      if (Firebase.apps.isEmpty) {
+        await Firebase.initializeApp(
+          options: DefaultFirebaseOptions.currentPlatform,
+        );
+      }
+      FirestoreLocalCache.apply();
+      FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+      unawaited(ensureSignedIn());
+      unawaited(initMessaging());
+      unawaited(FirestorePing.run());
+    } catch (error) {
+      _bootstrapFuture = null;
+      PrivacyLog.debug('Firebase bootstrap FAILED', error);
+    }
+  }
 
   static Future<void> ensureSignedIn() {
     if (isFlutterWidgetTest) return Future.value();

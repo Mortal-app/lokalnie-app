@@ -1,15 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 
 import 'app_info.dart';
-import 'firebase_options.dart';
 import 'utils/flutter_runtime.dart';
 import 'utils/play_demo_data.dart';
 import 'utils/privacy_log.dart';
@@ -579,8 +576,6 @@ import 'services/app_settings_firestore.dart';
 import 'services/pro_subscription_service.dart';
 import 'services/user_session_firestore.dart';
 import 'models/pro_subscription.dart';
-import 'services/firestore_local_cache.dart';
-import 'services/firestore_ping.dart';
 import 'services/app_system_settings.dart';
 import 'services/local_push_service.dart';
 import 'services/push_navigation.dart';
@@ -604,31 +599,12 @@ import 'widgets/offline_banner.dart';
 import 'widgets/splash_view.dart';
 import 'widgets/widzew_system_ui.dart';
 
-Future<void>? _backendReady;
-
-Future<void> ensureBackendReady() => _backendReady ??= _bootstrapBackend();
-
-Future<void> _bootstrapBackend() async {
-  try {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
-    FirestoreLocalCache.apply();
-    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
-    unawaited(FirebaseSession.ensureSignedIn());
-    unawaited(FirebaseSession.initMessaging());
-    unawaited(FirestorePing.run());
-  } catch (error) {
-    PrivacyLog.debug('Firebase bootstrap FAILED', error);
-  }
-}
-
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   AppImagePicker.ensureAndroidPhotoPicker();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   runApp(LokalnieWidzewApp(networkGate: ConnectivityNetworkGate()));
-  unawaited(ensureBackendReady());
+  unawaited(FirebaseSession.bootstrap());
 }
 
 class LokalnieWidzewApp extends StatefulWidget {
@@ -1504,7 +1480,7 @@ class _MainTabScreenState extends State<MainTabScreen>
   }
 
   Future<void> _attachBackgroundServicesAfterBackend() async {
-    await ensureBackendReady();
+    await FirebaseSession.bootstrap();
     if (!mounted) return;
     _attachBackgroundServices();
   }

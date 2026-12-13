@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
@@ -29,61 +31,112 @@ class AnnouncementsFirestore {
     if (isFlutterWidgetTest) return const Stream.empty();
     final category = categoryEquals?.trim() ?? '';
     if (category.isNotEmpty) {
-      return _queryStream(categoryEquals: category);
+      return _watchAfterReady(categoryEquals: category, limit: pageSize);
     }
-    return _sharedWatch ??= _queryStream().asBroadcastStream();
+    return _sharedWatch ??= _watchAfterReady(
+      limit: pageSize,
+    ).asBroadcastStream();
   }
 
   static Stream<List<Announcement>> watchForMap() {
     if (isFlutterWidgetTest) return const Stream.empty();
-    return _col
-        .orderBy('publishedAt', descending: true)
-        .limit(mapPageSize)
-        .snapshots()
-        .map((snapshot) {
-          final items = <Announcement>[];
-          for (final doc in snapshot.docs) {
-            try {
-              items.add(fromDoc(doc));
-            } catch (error) {
-              PrivacyLog.debug('Firestore map skip ${doc.id}: $error');
-            }
-          }
-          return items;
-        });
+    return _watchAfterReady(limit: mapPageSize);
   }
 
-  static Stream<List<Announcement>> _queryStream({String categoryEquals = ''}) {
+  static Stream<List<Announcement>> _watchAfterReady({
+    String categoryEquals = '',
+    required int limit,
+  }) {
+    return Stream.fromFuture(FirebaseSession.bootstrap()).asyncExpand((_) {
+      return _listenWithFallback(
+        categoryEquals: categoryEquals,
+        limit: limit,
+      );
+    });
+  }
+
+  static Stream<List<Announcement>> _listenWithFallback({
+    String categoryEquals = '',
+    required int limit,
+  }) {
+    final controller = StreamController<List<Announcement>>();
+    StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? sub;
+    var fellBack = false;
+
+    void attach(Query<Map<String, dynamic>> query) {
+      sub?.cancel();
+      sub = query.snapshots().listen(
+        (snapshot) {
+          if (!controller.isClosed) {
+            controller.add(_itemsFrom(snapshot, prefetchImages: limit == pageSize));
+          }
+        },
+        onError: (Object error, StackTrace stack) {
+          PrivacyLog.debug('Firestore watch: $error');
+          if (!fellBack) {
+            fellBack = true;
+            attach(_plainQuery(categoryEquals: categoryEquals, limit: limit));
+            return;
+          }
+          if (!controller.isClosed) controller.addError(error, stack);
+        },
+      );
+    }
+
+    attach(_orderedQuery(categoryEquals: categoryEquals, limit: limit));
+    controller.onCancel = () async {
+      await sub?.cancel();
+    };
+    return controller.stream;
+  }
+
+  static Query<Map<String, dynamic>> _orderedQuery({
+    String categoryEquals = '',
+    required int limit,
+  }) {
     Query<Map<String, dynamic>> query = _col;
     if (categoryEquals.isNotEmpty) {
       query = query.where('category', isEqualTo: categoryEquals);
     }
-    return query
-        .orderBy('publishedAt', descending: true)
-        .limit(pageSize)
-        .snapshots()
-        .map((snapshot) {
-          final items = <Announcement>[];
-          for (final doc in snapshot.docs) {
-            try {
-              final item = fromDoc(doc);
-              items.add(item);
-              final embedded = item.imageBase64;
-              if (embedded != null && embedded.isNotEmpty) {
-                Base64ImageCache.decodeFor(id: item.id, raw: embedded);
-              } else {
-                final url = item.imageUrl;
-                if (url != null && url.startsWith('data:image')) {
-                  Base64ImageCache.decodeFor(id: item.id, raw: url);
-                }
-              }
-            } catch (error) {
-              PrivacyLog.debug('Firestore skip ${doc.id}: $error');
-            }
+    return query.orderBy('publishedAt', descending: true).limit(limit);
+  }
+
+  static Query<Map<String, dynamic>> _plainQuery({
+    String categoryEquals = '',
+    required int limit,
+  }) {
+    Query<Map<String, dynamic>> query = _col;
+    if (categoryEquals.isNotEmpty) {
+      query = query.where('category', isEqualTo: categoryEquals);
+    }
+    return query.limit(limit);
+  }
+
+  static List<Announcement> _itemsFrom(
+    QuerySnapshot<Map<String, dynamic>> snapshot, {
+    required bool prefetchImages,
+  }) {
+    final items = <Announcement>[];
+    for (final doc in snapshot.docs) {
+      try {
+        final item = fromDoc(doc);
+        items.add(item);
+        if (!prefetchImages) continue;
+        final embedded = item.imageBase64;
+        if (embedded != null && embedded.isNotEmpty) {
+          Base64ImageCache.decodeFor(id: item.id, raw: embedded);
+        } else {
+          final url = item.imageUrl;
+          if (url != null && url.startsWith('data:image')) {
+            Base64ImageCache.decodeFor(id: item.id, raw: url);
           }
-          items.sort((a, b) => b.publishedAt.compareTo(a.publishedAt));
-          return items;
-        });
+        }
+      } catch (error) {
+        PrivacyLog.debug('Firestore skip ${doc.id}: $error');
+      }
+    }
+    items.sort((a, b) => b.publishedAt.compareTo(a.publishedAt));
+    return items;
   }
 
   /// Cudze ogłoszenia: polubienia, zapisane i komentarze zostają lokalnie.
@@ -179,14 +232,8 @@ class AnnouncementsFirestore {
   static Announcement _fromData(String id, Map<String, dynamic> source) {
     final data = Map<String, dynamic>.from(source);
     data['id'] = id;
-    final published = data['publishedAt'];
-    if (published is Timestamp) {
-      data['publishedAt'] = published.toDate().toIso8601String();
-    }
-    final resolved = data['resolvedAt'];
-    if (resolved is Timestamp) {
-      data['resolvedAt'] = resolved.toDate().toIso8601String();
-    }
+    data['publishedAt'] = _dateIso(data['publishedAt']);
+    data['resolvedAt'] = _dateIso(data['resolvedAt']);
     final item = Announcement.fromJson(data);
     final uid = FirebaseSession.uid;
     return item.copyWith(
@@ -260,8 +307,19 @@ class AnnouncementsFirestore {
     json['authorUid'] = announcement.authorUid.isNotEmpty
         ? announcement.authorUid
         : FirebaseSession.uid;
+    json['publishedAt'] = Timestamp.fromDate(announcement.publishedAt);
     json['titleLower'] = (json['title'] as String).toLowerCase();
     json['descriptionLower'] = (json['description'] as String).toLowerCase();
     return json;
+  }
+
+  static String? _dateIso(Object? value) {
+    if (value is Timestamp) return value.toDate().toIso8601String();
+    if (value is DateTime) return value.toIso8601String();
+    if (value is String) return value;
+    if (value is int) {
+      return DateTime.fromMillisecondsSinceEpoch(value).toIso8601String();
+    }
+    return null;
   }
 }

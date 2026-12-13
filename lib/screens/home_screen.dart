@@ -364,6 +364,11 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _liveBoard = AnnouncementsFirestore.watch());
   }
 
+  String _boardErrorDetail(Object? error) {
+    final text = '${error ?? 'unknown'}';
+    return text.length <= 220 ? text : '${text.substring(0, 220)}…';
+  }
+
   Future<void> _refreshFeed() async {
     await widget.onRefresh?.call();
     if (!mounted) return;
@@ -901,17 +906,20 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (context, snapshot) {
         final visible = _ensureVisibleFeed(snapshot.data);
         final boardError = snapshot.hasError;
+        final errorText = boardError
+            ? '${context.tr('boardLoadError')} (${_boardErrorDetail(snapshot.error)})'
+            : '';
         final loading = !_isWidgetTest &&
             _liveBoard == null &&
             visible.isEmpty &&
             !boardError;
         return SliverMainAxisGroup(
           slivers: [
-            if (boardError && widget.isOnline)
+            if (boardError)
               SliverToBoxAdapter(
                 child: StatusBanner(
                   icon: Icons.cloud_off_outlined,
-                  message: context.tr('boardLoadError'),
+                  message: errorText,
                   color: const Color(0xFF6D4C41),
                 ),
               ),

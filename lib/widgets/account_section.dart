@@ -100,7 +100,17 @@ class _AccountSectionState extends State<AccountSection> {
       _busy = false;
       _error = result.ok ? null : result.message;
     });
-    if (!result.ok) return;
+    if (!result.ok) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(result.message),
+            duration: const Duration(seconds: 12),
+          ),
+        );
+      return;
+    }
     _persistRemembered();
     if (saveAutofill) {
       TextInput.finishAutofillContext(shouldSave: true);
@@ -221,6 +231,14 @@ class _AccountSectionState extends State<AccountSection> {
                     ),
                   ),
                 ),
+                if (_error != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    _error!,
+                    key: const ValueKey('account-google-error'),
+                    style: TextStyle(color: theme.colorScheme.error),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 Row(
                   children: [

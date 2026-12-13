@@ -44,6 +44,7 @@ class GoogleAuthService {
       );
     }
     try {
+      await FirebaseSession.bootstrap();
       await ensureReady();
       if (!GoogleSignIn.instance.supportsAuthenticate()) {
         return const AuthActionResult.failure(
@@ -51,20 +52,21 @@ class GoogleAuthService {
         );
       }
       final account = await GoogleSignIn.instance.authenticate(
-        scopeHint: const ['email', 'profile'],
+        scopeHint: const ['openid', 'email', 'profile'],
       );
       return await _completeWithAccount(account);
     } on GoogleSignInException catch (error) {
-      return AuthActionResult.failure(_messageForGoogleException(error));
+      PrivacyLog.debug('Google signIn FAILED', error);
+      return AuthActionResult.failure(_fullError('GoogleSignInException', error));
     } on FirebaseAuthException catch (error) {
-      return AuthActionResult.failure(_messageForFirebase(error));
+      PrivacyLog.debug('Google FirebaseAuth FAILED', error);
+      return AuthActionResult.failure(_fullError('FirebaseAuthException', error));
     } on PlatformException catch (error) {
-      return AuthActionResult.failure(_messageForPlatform(error));
+      PrivacyLog.debug('Google PlatformException FAILED', error);
+      return AuthActionResult.failure(_fullError('PlatformException', error));
     } catch (error) {
       PrivacyLog.debug('Google signIn FAILED', error);
-      return AuthActionResult.failure(
-        'Nie udało się zalogować przez Google (${_errorDetail(error)}).',
-      );
+      return AuthActionResult.failure(_fullError(error.runtimeType.toString(), error));
     }
   }
 
@@ -74,7 +76,8 @@ class GoogleAuthService {
     final idToken = account.authentication.idToken;
     if (idToken == null || idToken.isEmpty) {
       return const AuthActionResult.failure(
-        'Brak tokenu Google. Dodaj odciski SHA w Firebase i pobierz nowy google-services.json.',
+        'Brak tokenu Google (idToken=null). Sprawdź SHA-1/SHA-256 w Firebase '
+        'oraz Web client ID (serverClientId).',
       );
     }
     final credential = GoogleAuthProvider.credential(idToken: idToken);
@@ -110,62 +113,25 @@ class GoogleAuthService {
     );
   }
 
-  static String _messageForGoogleException(GoogleSignInException error) {
-    if (error.code == GoogleSignInExceptionCode.canceled &&
-        !_looksLikeConfigFailure(error)) {
-      return 'Anulowano logowanie przez Google.';
-    }
-    return 'Nie udało się zalogować przez Google (${_errorDetail(error)}).';
-  }
-
-  static bool _looksLikeConfigFailure(Object error) {
-    final blob = error.toString().toLowerCase();
-    return blob.contains('sha') ||
-        blob.contains('12500') ||
-        blob.contains('developer_error') ||
-        blob.contains('10:') ||
-        blob.contains('api_exception') ||
-        blob.contains('configuration') ||
-        blob.contains('sign_in_failed');
-  }
-
-  static String _messageForFirebase(FirebaseAuthException error) {
-    final code = error.code.trim();
-    final hint = EmailAuthService.messageFor(code);
-    final extra = (error.message ?? '').trim();
-    if (extra.isEmpty || extra == hint) return '$hint ($code)';
-    return '$hint ($code: $extra)';
-  }
-
-  static String _messageForPlatform(PlatformException error) {
-    final code = error.code.trim();
-    if ((code == 'sign_in_canceled' ||
-            code == 'sign_in_cancelled' ||
-            code == 'ERROR_ABORTED_BY_USER' ||
-            code == 'canceled') &&
-        !_looksLikeConfigFailure(error)) {
-      return 'Anulowano logowanie przez Google.';
-    }
-    return 'Nie udało się zalogować przez Google (${_errorDetail(error)}).';
-  }
-
-  static String _errorDetail(Object error) {
-    if (error is PlatformException) {
-      final code = error.code.trim();
-      final message = (error.message ?? '').trim();
-      if (code.isEmpty) return message.isEmpty ? 'platform' : message;
-      if (message.isEmpty) return code;
-      return '$code: $message';
-    }
+  static String _fullError(String kind, Object error) {
+    final parts = <String>['Google: $kind'];
     if (error is GoogleSignInException) {
-      final code = error.code.name;
-      final text = error.toString().trim();
-      if (text.isEmpty || text == code) return code;
-      return '$code: $text';
+      parts.add('code=${error.code.name}');
+      final description = error.description?.trim() ?? '';
+      if (description.isNotEmpty) parts.add('message=$description');
+      if (error.details != null) parts.add('details=${error.details}');
+    } else if (error is FirebaseAuthException) {
+      parts.add('code=${error.code}');
+      final message = (error.message ?? '').trim();
+      if (message.isNotEmpty) parts.add('message=$message');
+    } else if (error is PlatformException) {
+      parts.add('code=${error.code}');
+      final message = (error.message ?? '').trim();
+      if (message.isNotEmpty) parts.add('message=$message');
+      if (error.details != null) parts.add('details=${error.details}');
     }
-    final text = error.toString().trim();
-    if (text.length <= 160) return text;
-    return text.substring(0, 160);
+    parts.add('toString=$error');
+    return parts.join(' · ');
   }
 
   static Future<void> signOutSilently({bool disconnect = false}) async {
