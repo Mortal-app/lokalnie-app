@@ -63,7 +63,10 @@ class GoogleAuthService {
       return await _completeWithAccount(account);
     } on GoogleSignInException catch (error) {
       PrivacyLog.debug('Google signIn FAILED', error);
-      return AuthActionResult.failure(_messageFor(error));
+      return AuthActionResult.failure(
+        _messageFor(error),
+        googleReset: _isReauthFailure(error),
+      );
     } on FirebaseAuthException catch (error) {
       PrivacyLog.debug('Google FirebaseAuth FAILED', error);
       return AuthActionResult.failure(_fullError('FirebaseAuthException', error));
@@ -78,25 +81,15 @@ class GoogleAuthService {
     }
   }
 
-  /// Nie wołamy signOut przed pierwszym authenticate — to samo wpycha
-  /// Credential Manager w [16] Account reauth failed. Czyścimy sesję
-  /// tylko po tym błędzie albo przy wylogowaniu.
+  /// Po [16] Account reauth failed czyścimy sesję przez signOut i
+  /// powtarzamy authenticate raz w tym samym kliknięciu.
   static Future<GoogleSignInAccount> _authenticateForFirebase() async {
-    try {
-      final silent = GoogleSignIn.instance.attemptLightweightAuthentication();
-      if (silent != null) {
-        final restored = await silent;
-        if (restored != null) return restored;
-      }
-    } catch (error) {
-      PrivacyLog.debug('Google lightweight auth skipped', error);
-    }
     try {
       return await GoogleSignIn.instance.authenticate();
     } on GoogleSignInException catch (error) {
       if (!_isReauthFailure(error)) rethrow;
-      PrivacyLog.debug('Google reauth failed, clearing session', error);
-      await _clearGoogleSessionSafely(disconnect: true);
+      PrivacyLog.debug('Google reauth failed, signOut then retry', error);
+      await _clearGoogleSessionSafely();
       return GoogleSignIn.instance.authenticate();
     }
   }
@@ -183,8 +176,8 @@ class GoogleAuthService {
     }
     if (_isReauthFailure(error)) {
       return 'Google nie dokończyło logowania (Account reauth failed). '
-          'Zamknij wybór konta i spróbuj ponownie. Jeśli wraca, w Firebase '
-          'przy pl.patryk.lokalnie dodaj SHA-1 i SHA-256 klucza z Play App Signing.';
+          'Wyczyść sesję Google poniżej, potem kliknij ponownie '
+          '„Kontynuuj z Google”.';
     }
     return _fullError('GoogleSignInException', error);
   }

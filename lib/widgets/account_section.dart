@@ -40,6 +40,7 @@ class _AccountSectionState extends State<AccountSection> {
   var _remember = LoginRememberStore.defaultRemember;
   var _rememberReady = false;
   String? _error;
+  var _googleReset = false;
 
   @override
   void initState() {
@@ -93,12 +94,14 @@ class _AccountSectionState extends State<AccountSection> {
     setState(() {
       _busy = true;
       _error = null;
+      _googleReset = false;
     });
     final result = await action();
     if (!mounted) return;
     setState(() {
       _busy = false;
       _error = result.ok ? null : result.message;
+      _googleReset = !result.ok && result.googleReset;
     });
     if (!result.ok) return;
     _persistRemembered();
@@ -142,6 +145,19 @@ class _AccountSectionState extends State<AccountSection> {
   }
 
   Future<void> _signInGoogle() => _run(GoogleAuthService.signIn);
+
+  Future<void> _resetGoogleSession() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    await GoogleAuthService.signOutSilently(disconnect: true);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _googleReset = false;
+      _error =
+          'Sesja Google została wyczyszczona. Kliknij ponownie „Kontynuuj z Google”.';
+    });
+  }
 
   Future<void> _signOut() {
     return _run(() async {
@@ -302,6 +318,15 @@ class _AccountSectionState extends State<AccountSection> {
                           _error!,
                           key: const ValueKey('account-error'),
                           style: TextStyle(color: theme.colorScheme.error),
+                        ),
+                      ],
+                      if (_googleReset) ...[
+                        const SizedBox(height: 8),
+                        OutlinedButton(
+                          key: const ValueKey('account-google-reset'),
+                          onPressed:
+                              _busy ? null : () => unawaited(_resetGoogleSession()),
+                          child: const Text('Wyczyść sesję Google'),
                         ),
                       ],
                       const SizedBox(height: 12),

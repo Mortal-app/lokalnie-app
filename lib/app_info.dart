@@ -1,8 +1,8 @@
 class AppInfo {
   static const name = 'Lokalnie';
   static const applicationId = 'pl.patryk.lokalnie';
-  static const version = '1.0.17';
-  static const buildNumber = '18';
+  static const version = '1.0.18';
+  static const buildNumber = '19';
   static const fullVersion = 'v$version+$buildNumber';
   static const adminEmail = 'sfgame1818@gmail.com';
   static const tagline = 'Ogłoszenia sąsiedzkie';

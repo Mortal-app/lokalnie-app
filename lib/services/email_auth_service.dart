@@ -11,11 +11,15 @@ class AuthActionResult {
   final bool ok;
   final String message;
   final String displayName;
+  final bool googleReset;
 
   const AuthActionResult.success(this.message, {this.displayName = ''})
-    : ok = true;
+    : ok = true,
+      googleReset = false;
 
-  const AuthActionResult.failure(this.message) : ok = false, displayName = '';
+  const AuthActionResult.failure(this.message, {this.googleReset = false})
+    : ok = false,
+      displayName = '';
 }
 
 /// Rejestracja i logowanie e-mail/hasło na Spark (Auth + Firestore, bez Storage).
