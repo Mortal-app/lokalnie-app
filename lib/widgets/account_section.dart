@@ -221,14 +221,6 @@ class _AccountSectionState extends State<AccountSection> {
                     ),
                   ),
                 ),
-                if (_error != null) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    _error!,
-                    key: const ValueKey('account-google-error'),
-                    style: TextStyle(color: theme.colorScheme.error),
-                  ),
-                ],
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -304,6 +296,14 @@ class _AccountSectionState extends State<AccountSection> {
                           style: theme.textTheme.bodyMedium,
                         ),
                       ),
+                      if (_error != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          _error!,
+                          key: const ValueKey('account-error'),
+                          style: TextStyle(color: theme.colorScheme.error),
+                        ),
+                      ],
                       const SizedBox(height: 12),
                       FilledButton(
                         key: const ValueKey('account-register-button'),

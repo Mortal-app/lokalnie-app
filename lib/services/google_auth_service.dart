@@ -10,7 +10,7 @@ import 'user_session_firestore.dart';
 
 /// Logowanie Google na Spark (Auth + Firestore, bez Storage).
 class GoogleAuthService {
-  static var _initialized = false;
+  static Future<void>? _ready;
   static var debugSignedIn = false;
   static const debugEmail = 'google-test@example.com';
   static const _webClientId =
@@ -20,10 +20,18 @@ class GoogleAuthService {
     debugSignedIn = false;
   }
 
-  static Future<void> ensureReady() async {
-    if (_initialized || isFlutterWidgetTest) return;
-    await GoogleSignIn.instance.initialize(serverClientId: _webClientId);
-    _initialized = true;
+  static Future<void> ensureReady() {
+    if (isFlutterWidgetTest) return Future.value();
+    return _ready ??= _initializeOnce();
+  }
+
+  static Future<void> _initializeOnce() async {
+    try {
+      await GoogleSignIn.instance.initialize(serverClientId: _webClientId);
+    } catch (error) {
+      _ready = null;
+      rethrow;
+    }
   }
 
   static Future<AuthActionResult> signIn() async {
@@ -51,8 +59,7 @@ class GoogleAuthService {
           'Logowanie Google nie jest dostępne na tej platformie.',
         );
       }
-      await _clearGoogleSession();
-      final account = await _authenticateClearingReauth();
+      final account = await _authenticateForFirebase();
       return await _completeWithAccount(account);
     } on GoogleSignInException catch (error) {
       PrivacyLog.debug('Google signIn FAILED', error);
@@ -71,28 +78,45 @@ class GoogleAuthService {
     }
   }
 
-  static Future<void> _clearGoogleSession() async {
+  /// Nie wołamy signOut przed pierwszym authenticate — to samo wpycha
+  /// Credential Manager w [16] Account reauth failed. Czyścimy sesję
+  /// tylko po tym błędzie albo przy wylogowaniu.
+  static Future<GoogleSignInAccount> _authenticateForFirebase() async {
     try {
-      await GoogleSignIn.instance.signOut();
+      final silent = GoogleSignIn.instance.attemptLightweightAuthentication();
+      if (silent != null) {
+        final restored = await silent;
+        if (restored != null) return restored;
+      }
     } catch (error) {
-      PrivacyLog.debug('Google pre-auth signOut FAILED', error);
+      PrivacyLog.debug('Google lightweight auth skipped', error);
     }
-  }
-
-  /// Credential Manager na Androidzie wpada w [16] Account reauth failed,
-  /// gdy zostaje stara sesja. Czyścimy ją i logujemy bez scopeHint (bez reauth).
-  static Future<GoogleSignInAccount> _authenticateClearingReauth() async {
     try {
       return await GoogleSignIn.instance.authenticate();
     } on GoogleSignInException catch (error) {
       if (!_isReauthFailure(error)) rethrow;
-      PrivacyLog.debug('Google reauth failed, retry after disconnect', error);
-      try {
-        await GoogleSignIn.instance.disconnect();
-      } catch (_) {
-        await _clearGoogleSession();
-      }
+      PrivacyLog.debug('Google reauth failed, clearing session', error);
+      await _clearGoogleSessionSafely(disconnect: true);
       return GoogleSignIn.instance.authenticate();
+    }
+  }
+
+  static Future<void> _clearGoogleSessionSafely({bool disconnect = false}) async {
+    try {
+      if (disconnect) {
+        await GoogleSignIn.instance.disconnect();
+      } else {
+        await GoogleSignIn.instance.signOut();
+      }
+    } catch (error) {
+      PrivacyLog.debug('Google session clear FAILED', error);
+      if (disconnect) {
+        try {
+          await GoogleSignIn.instance.signOut();
+        } catch (signOutError) {
+          PrivacyLog.debug('Google signOut FAILED', signOutError);
+        }
+      }
     }
   }
 
@@ -182,7 +206,6 @@ class GoogleAuthService {
       if (message.isNotEmpty) parts.add('message=$message');
       if (error.details != null) parts.add('details=${error.details}');
     }
-    parts.add('toString=$error');
     return parts.join(' · ');
   }
 
@@ -193,11 +216,7 @@ class GoogleAuthService {
     }
     try {
       await ensureReady();
-      if (disconnect) {
-        await GoogleSignIn.instance.disconnect();
-      } else {
-        await GoogleSignIn.instance.signOut();
-      }
+      await _clearGoogleSessionSafely(disconnect: disconnect);
     } catch (error) {
       PrivacyLog.debug('Google signOut FAILED', error);
     }
